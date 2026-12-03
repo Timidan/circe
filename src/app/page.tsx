@@ -10,9 +10,8 @@ import { LiveRefresh } from "@/components/live";
 import { Logo } from "@/components/logo";
 import { Ticker } from "@/components/ticker";
 import { Tabs } from "@/components/tabs";
-import { Change, Coin, SolanaMark, Spark, button } from "@/components/ui";
+import { Attribution, Change, Coin, SolanaMark, Spark, button } from "@/components/ui";
 import { SLOT_SHORT } from "@/components/week-lists";
-import { ATTRIBUTION } from "@/lib/coingecko";
 import { now } from "@/lib/db";
 import { ensureRound, getRound, openRoundId, roundAssets, squads, table, type Round, type RoundAsset } from "@/lib/rounds";
 import { MIN_LIST, SLOTS } from "@/lib/scoring";
@@ -124,7 +123,9 @@ export default async function Landing() {
 
       <footer className="mx-auto mt-16 max-w-[1200px] px-4 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line py-6 text-[13px] text-soft">
-          <p>A game, not advice. {ATTRIBUTION}.</p>
+          <p>
+            A game, not advice. <Attribution />.
+          </p>
           <Link href="/app" className="flex min-h-11 items-center font-semibold text-chalk">
             Open app
           </Link>
@@ -178,6 +179,10 @@ function ThisWeek({ round, lists, players }: { round: Round; lists: RoundAsset[]
       ) : (
         <p className="mt-5 border-t border-line pt-3 text-[15px] text-soft">Lists being prepared</p>
       )}
+      {/* The credit sits under the prices it covers, as Coingecko's attribution guide asks. */}
+      <p className="mt-3 text-[13px] text-soft">
+        <Attribution />
+      </p>
     </section>
   );
 }
@@ -251,7 +256,7 @@ function Players({ round, names, live }: { round: Round; names: string[]; live?:
 function InPlay({ lists }: { lists: RoundAsset[][] }) {
   const count = lists.reduce((n, l) => n + l.length, 0);
   return (
-    <Stat i={1} value={<Tally n={count} />} label={count ? `Assets in ${plural(lists.length, "list")}` : "Lists being prepared"} source="Prices from Coingecko">
+    <Stat i={1} value={<Tally n={count} />} label={count ? `Assets in ${plural(lists.length, "list")}` : "Lists being prepared"} source={<Attribution />}>
       {count ? (
         <span className="flex" aria-hidden="true">
           {lists.map(([a], i) => (
@@ -280,7 +285,7 @@ async function Leader({ latest, open }: { latest: Round; open: Round }) {
         <Flash value={first.total!}>{first.total!.toFixed(1)}</Flash>
       }
       label={`${first.nickname} ${final ? "won" : "leads"} week ${latest.id}`}
-      source={final ? "Final" : "Live, on Coingecko prices"}
+      source={final ? "Final" : "Live"}
     >
       <ol className="grid w-full max-w-64 grid-cols-[minmax(0,4.5rem)_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 text-[13px] leading-4">
         {top.map((s, i) => (

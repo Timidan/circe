@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Countdown } from "@/components/countdown";
 import { Result } from "@/components/result";
-import { Panel, Section, button } from "@/components/ui";
-import { ATTRIBUTION } from "@/lib/coingecko";
+import { Attribution, Panel, Section, button } from "@/components/ui";
 import { now } from "@/lib/db";
 import { getRound, openRoundId } from "@/lib/rounds";
 import { ordinal } from "@/lib/time";
@@ -69,7 +68,7 @@ export default async function SharedWeek({ params }: { params: Promise<{ id: str
           </Link>
         </Panel>
       </div>
-      <footer className="mt-10 text-[13px] text-soft">A game, not advice. {ATTRIBUTION}.</footer>
+      <footer className="mt-10 text-[13px] text-soft">A game, not advice. <Attribution />.</footer>
     </main>
   );
 }

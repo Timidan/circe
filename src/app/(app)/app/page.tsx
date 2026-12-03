@@ -6,10 +6,9 @@ import { ShareButton } from "@/components/forms";
 import { LiveRefresh } from "@/components/live";
 import { Reminders } from "@/components/reminders";
 import { Result, WeekState } from "@/components/result";
-import { Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
+import { Attribution, Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
 import { Tabs, type Tab } from "@/components/tabs";
 import { WeekLists } from "@/components/week-lists";
-import { ATTRIBUTION } from "@/lib/coingecko";
 import { now } from "@/lib/db";
 import { leaguesOf } from "@/lib/leagues";
 import { pushKey } from "@/lib/push";
@@ -95,7 +94,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <footer className="mt-12 text-[13px] text-soft">A game, not advice. {ATTRIBUTION}.</footer>
+      <footer className="mt-12 text-[13px] text-soft">A game, not advice. <Attribution />.</footer>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { LiveRefresh } from "@/components/live";
 import { Picker } from "@/components/picker";
-import { ATTRIBUTION } from "@/lib/coingecko";
+import { Attribution } from "@/components/ui";
 import { now } from "@/lib/db";
 import { getLeague } from "@/lib/leagues";
 import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf } from "@/lib/rounds";
@@ -51,7 +51,7 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
       ) : (
         <p className="mt-8 text-[17px]">Lists not ready yet. Check back soon.</p>
       )}
-      <p className="mt-6 text-[13px] text-soft lg:mt-12">Hidden until the deadline. A game, not advice. {ATTRIBUTION}.</p>
+      <p className="mt-6 text-[13px] text-soft lg:mt-12">Hidden until the deadline. A game, not advice. <Attribution />.</p>
     </main>
   );
 }

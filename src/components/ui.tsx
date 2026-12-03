@@ -1,5 +1,6 @@
 import Image, { getImageProps } from "next/image";
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { ATTRIBUTION, ATTRIBUTION_URL } from "@/lib/brand";
 
 // Small shared pieces, so every page uses the same surfaces, buttons, coins, changes and charts.
 
@@ -146,6 +147,15 @@ export function Section({ children, delay = 0, className = "" }: { children: Rea
     <section className={`rise mt-4 ${className}`} style={{ "--d": `${delay}s` } as CSSProperties}>
       {children}
     </section>
+  );
+}
+
+/** Coingecko's credit, linked as its attribution guide asks. It sits under the data it covers. */
+export function Attribution() {
+  return (
+    <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer" className="underline decoration-edge underline-offset-2 transition-colors hover:text-chalk">
+      {ATTRIBUTION}
+    </a>
   );
 }
 

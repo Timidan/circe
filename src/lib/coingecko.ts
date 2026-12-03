@@ -5,7 +5,7 @@ const KEY = process.env.COINGECKO_API_KEY;
 const BASE = KEY ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
 const GAP_MS = KEY ? 150 : 4500; // the keyless public API allows only a few calls a minute
 
-export const ATTRIBUTION = "Data by Coingecko API";
+export { ATTRIBUTION } from "./brand.ts";
 export const hasKey = Boolean(KEY);
 
 let last = 0;

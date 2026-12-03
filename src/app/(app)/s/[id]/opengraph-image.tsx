@@ -108,7 +108,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             </div>
           ))}
         </div>
-        <span style={{ display: "flex", justifyContent: "flex-end", fontSize: 18, color: BRAND.soft }}>Sealed on Solana. Data by Coingecko API.</span>
+        <span style={{ display: "flex", justifyContent: "flex-end", fontSize: 18, color: BRAND.soft }}>Sealed on Solana. Powered by Coingecko API.</span>
       </div>
     </div>,
     options,

@@ -1,3 +1,8 @@
+// Coingecko's credit, in the wording and with the link its attribution guide asks for
+// (brand.coingecko.com/resources/attribution-guide). One wording for prices and onchain data alike.
+export const ATTRIBUTION = "Powered by Coingecko API";
+export const ATTRIBUTION_URL = "https://www.coingecko.com/en/api?utm_source=circe&utm_medium=referral";
+
 // The brand colours for places CSS cannot reach, such as the share image. Keep them equal to the tokens in globals.css.
 export const BRAND = {
   night: "#000000",

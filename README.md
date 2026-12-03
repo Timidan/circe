@@ -1,36 +1,125 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# circe
 
-## Getting Started
+A free weekly market game. Pick five assets, name a captain, and beat your friends on points.
 
-First, run the development server:
+**Live:** https://circe.timidan.xyz
+
+Built for Long Tail, the Coingecko API hackathon on Solana (Consumer Apps track). Everything here was built from
+1 December 2026.
+
+![The landing page](docs/screens/landing.png)
+
+| The week taking picks | Picking on a phone |
+| --- | --- |
+| ![The dashboard](docs/screens/dashboard.png) | ![The picker](docs/screens/pick-phone.png) |
+
+![A week in play](docs/screens/live-week-rehearsal.png)
+
+The last screenshot is a local rehearsal with seeded test players, so a week in play can be shown before the first
+real week ends. The other three are the live site.
+
+## How the game works
+
+1. Each week you pick one asset from each of five lists: a blue-chip coin, a Solana token, a new Solana token, a
+   tokenized stock, and gold or a fund.
+2. You name a captain, whose points count double, and a vice-captain who covers if the captain has no price.
+3. Picks close on Sunday at 18:00 Lagos time. For the next seven days each pick is ranked inside its own list by how
+   far its price moves. First in a list of ten or more scores 10 and last scores 1; a shorter list has a narrower
+   range, and a list with fewer than four assets sits out that week.
+4. You play in private leagues with friends: most points over a season, head to head, or last one standing.
+
+It is free. There is no money in or out, and no wallet is needed: a nickname is enough to play.
+
+## How Coingecko API is used
+
+Every list, price and score in the game comes from Coingecko API. The lists are built by published rules, never by
+hand, and each list's rule is shown to players in the picker.
+
+| Endpoint | What circe does with it |
+| --- | --- |
+| `/coins/markets` | Builds the blue-chip list (the 15 largest coins, without stablecoins and wrapped or staked copies), with each coin's 7-day change and sparkline. |
+| `/onchain/pools/megafilter` (network `solana`) | Builds both Solana lists from DEX pools. "Solana token": the busiest pools older than 90 days with at least $250,000 of liquidity. "New on Solana": pools 7 to 90 days old with at least $250,000 of liquidity and $50,000 traded in a day, on tokens Coingecko lists. |
+| `/onchain/networks/solana/tokens/{address}/info` | Screens every new token before it can be picked: at least 1,000 holders, the top 10 holding 35% or less, and no live mint or freeze authority. |
+| `/rwas/markets` | Builds the stock list (the 15 largest tokenized stocks with at least $500,000 traded in a day) and the gold-or-fund list (tokenized commodities and unleveraged funds), and prices them. |
+| `/simple/price` | Prices every coin every five minutes while a week is open or in play, and fixes the starting price at the deadline and the final price when the week ends. |
+
+How the data drives the game:
+
+- **Scoring is rank, not return.** A pick's points come from where its price move finishes within its own list, so a
+  token that doubles and a stock that rises 4% can both come first. That is what lets a tokenized stock, gold and a
+  two-month-old Solana token sit in one game.
+- **Prices are stored with their time.** A price older than an hour at the deadline is not used: that asset is void
+  for the week instead. A week locks only after fresh prices arrive, so an outage delays the lock and never corrupts it.
+- **Without an API key** the app still runs on the public API: four lists are built and "New on Solana" stays empty,
+  because the pool filter and token data need a paid or Analyst key.
+
+Data is credited wherever it is shown, as "Powered by Coingecko API", linked to Coingecko.
+
+## How Solana is used
+
+1. **Solana onchain data.** Two of the five lists are built from Solana DEX pools and token data: pool age,
+   liquidity and volume, holders, and mint and freeze authority.
+2. **Wallet sign-in.** A player can link a Solana wallet by signing a message (Wallet Standard on desktop, Mobile
+   Wallet Adapter on Android). Signing is free and sends no transaction. The wallet then signs the player in on any
+   device. Other players never see the address.
+3. **Each week is sealed on Solana.** At the deadline the server writes the Merkle root of every entry to Solana as
+   a memo transaction, so no squad can be changed or added afterwards. When the week ends it writes a second memo
+   with the root of the final standings. Every player can check their own squad against the published root on the
+   week page ("Check my squad"), in the browser or by hand, and both transactions link to Solana Explorer.
+
+Seals currently go to devnet. The server's seal path was checked there on 3 December 2026 with a memo that marks
+itself as a test:
+[5hieM3V9…nczv](https://explorer.solana.com/tx/5hieM3V9WCG6d1PGe1ZuGar3KAfVXmsdX2VJ3Lt3DSFCD76nj7ohhcvjWCFtMZk9fJcu7XXHq33PapbeqyV8nczv?cluster=devnet).
+The first real seal is written at the first deadline, Sunday 6 December 2026, 17:00 UTC.
+
+## Run it
+
+You need Node 22.18 or newer and pnpm (`corepack enable` provides it).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then build this week's lists once. In development the tick needs no secret:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+curl -X POST http://localhost:3000/api/tick
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open http://localhost:3000. Without an API key the tick takes about a minute, because the public API allows only a
+few calls a minute. With `COINGECKO_API_KEY` set in `.env.local` (a paid or hackathon Analyst key) it takes seconds
+and builds all five lists.
 
-## Learn More
+Everything else in `.env.example` is optional when running locally: sealing needs a funded Solana key, and
+reminders need a push key pair. Each variable is explained in that file.
 
-To learn more about Next.js, take a look at the following resources:
+To see every screen with a week already in play, seed a development database with made-up players and run against it:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+node scripts/seed-dev.ts
+DATABASE_FILE=data/dev.db LONGBALL_FIRST_DEADLINE=$(cat data/dev-first-deadline.txt) pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Tests
 
-## Deploy on Vercel
+```bash
+pnpm test
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The tests run a whole week on a database in memory with a fixed price table: lists, entries, the deadline, live
+scores, the result, the three league formats, the seal and the reminders.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Deploy
+
+`Dockerfile` and `compose.yaml` run the site and a second small container that calls the tick every five minutes.
+The site keeps its data in one SQLite file under `./data`.
+
+## How it is built
+
+Next.js 16, React 19, Tailwind 4 and TypeScript, with SQLite through Node's built-in `node:sqlite`. There is no
+other database or service. [docs/backend.md](docs/backend.md) describes the rules, the scoring, the weekly job, the
+seal and the API in full.
+
+A game, not advice.

@@ -7,8 +7,7 @@ import { ProofCheck, ShareButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
 import { Result, SealChip, WeekState } from "@/components/result";
-import { Change, Coin, Panel, Section, Spark, WalletMark, button } from "@/components/ui";
-import { ATTRIBUTION } from "@/lib/coingecko";
+import { Attribution, Change, Coin, Panel, Section, Spark, WalletMark, button } from "@/components/ui";
 import { now } from "@/lib/db";
 import { benchmark, getRound, openRoundId, pricePaths, roundAssets, squadOf, table, tieBreakActual, type RoundAsset } from "@/lib/rounds";
 import { SLOTS, change, squadScore, type Entry } from "@/lib/scoring";
@@ -62,7 +61,7 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
       Back to this week
     </Link>
   );
-  const footer = <footer className="mt-10 text-[13px] text-soft">A game, not advice. {ATTRIBUTION}.</footer>;
+  const footer = <footer className="mt-10 text-[13px] text-soft">A game, not advice. <Attribution />.</footer>;
 
   // Before the deadline only the names are public: the picks stay hidden until the week locks.
   if (round.status === "open") {
