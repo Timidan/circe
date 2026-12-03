@@ -127,9 +127,9 @@ export default async function Landing() {
             </h2>
             {/* The cards' pictures wait for a script to say they are on screen. Without scripts, show them as they end. */}
             <noscript>
-              <style>{".sf-a { animation: none !important; }"}</style>
+              <style>{".sf-a, .si { animation: none !important; }"}</style>
             </noscript>
-            <PlayInView className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <PlayInView className="mt-3 grid auto-rows-fr grid-cols-2 gap-2 lg:auto-rows-auto lg:grid-cols-4">
               <Players round={open} names={entered.map((s) => s.nickname)} live={live} />
               <InPlay lists={lists} />
               <Leader latest={latest} open={open} />
@@ -224,38 +224,111 @@ function Tally({ n }: { n: number }) {
 }
 
 /** Empty places, while there is nothing to show yet. */
-function Seats() {
-  return (
-    <span className="flex gap-1.5" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="size-9 rounded-full border border-dashed border-edge" />
-      ))}
-    </span>
-  );
-}
 
 /**
  * One figure from the game: the number, what it counts, a picture of it, and where it comes from. The four cards share
  * rows (subgrid), so their numbers, labels, pictures and sources line up and the cards stay one height. Each card's
  * picture plays once as it comes into view (`.sf-a` in globals.css), a beat after the card before.
  */
-function Stat({ i, value, label, source, children }: { i: number; value: ReactNode; label: string; source: ReactNode; children?: ReactNode }) {
+type StatKind = "players" | "assets" | "leader" | "starts" | "seals";
+
+/**
+ * A card's own icon, in the navbar icons' line. The violet part replays one small action that says what the card
+ * counts: a player joining, a coin landing on the stack, the cup lifted, the day dropping onto the calendar, the tick
+ * drawn onto the seal.
+ */
+function StatIcon({ kind, day }: { kind: StatKind; day?: number }) {
   return (
-    <li className="card row-span-4 grid grid-rows-subgrid gap-y-0 p-5" style={rise(i * 0.12)}>
-      <span className="display num text-[56px] lg:text-[64px] xl:text-[76px]">{value}</span>
-      <span className="mt-1 text-[17px] font-semibold">{label}</span>
-      <div className="mt-5 flex items-center">{children}</div>
-      <p className="mt-4 text-[13px] text-soft">{source}</p>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-[clamp(30px,24cqi,48px)] shrink-0 overflow-visible text-soft"
+    >
+      {kind === "players" && (
+        <>
+          <circle cx="9" cy="8" r="3.25" />
+          <path d="M3 19.5c1-3.4 3.2-5.2 6-5.2s5 1.8 6 5.2" />
+          <g className="si si-join text-volt">
+            <circle cx="17.5" cy="9" r="2.5" />
+            <path d="M17.6 13.7c2 .4 3.4 1.9 4 4.3" />
+          </g>
+        </>
+      )}
+      {kind === "assets" && (
+        <>
+          <path d="M5 15.8V18c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-2.2" />
+          <path d="M5 11.6v2.2c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-2.2" />
+          <g className="si si-drop text-volt">
+            <ellipse cx="12" cy="7.4" rx="7" ry="2.5" />
+            <path d="M5 7.4v2.2c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V7.4" />
+          </g>
+        </>
+      )}
+      {kind === "leader" && (
+        <>
+          <path d="M12 13v3.5M8.5 20h7l-1-3.5h-5Z" />
+          <g className="si si-lift text-volt">
+            <path d="M8 4h8v5a4 4 0 0 1-8 0Z" />
+            <path d="M8 6H5.6A1.6 1.6 0 0 0 4 7.6 3.4 3.4 0 0 0 7.4 11H8M16 6h2.4A1.6 1.6 0 0 1 20 7.6 3.4 3.4 0 0 1 16.6 11H16" />
+          </g>
+        </>
+      )}
+      {kind === "starts" && (
+        <>
+          <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+          <path d="M8 3.5v4M16 3.5v4M4 10.5h16" />
+          <text className="si si-flip fill-volt" x="12" y="18.3" textAnchor="middle" fontSize="7" fontWeight="600" stroke="none">
+            {day}
+          </text>
+        </>
+      )}
+      {kind === "seals" && (
+        <>
+          <circle cx="12" cy="9.5" r="5.75" />
+          <path d="M8.6 14.3 7.6 20.5l4.4-2 4.4 2-1-6.2" />
+          <path className="si si-check text-volt" d="M9.6 9.6 11.3 11.3 14.6 8" pathLength={1} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function Stat({ i, kind, day, chars, value, label, source, children }: { i: number; kind: StatKind; day?: number; chars: number; value: ReactNode; label: string; source: ReactNode; children?: ReactNode }) {
+  // The figure takes the room the icon leaves on its row and never more than 30% of the row per line of type, so a
+  // long one ("6 Dec", "102.5") is set smaller and a short one is not set huge. `chars` is how many characters it has.
+  const figure = `clamp(22px, min(30cqi, calc((100cqi - clamp(30px, 24cqi, 48px) - 0.5rem) / ${(chars * 0.56).toFixed(2)})), 76px)`;
+  return (
+    // Two across on a phone, four on a wide screen, every card the same size. The figure is sized from the card's own
+    // width, so it stays in proportion to the card whatever the screen. Four across, the cards share their rows, so
+    // figures, labels and pictures line up; two across, each card pins its last line to its foot instead.
+    <li className="card flex flex-col p-4 sm:p-5 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-y-0" style={rise(i * 0.12)}>
+      {/* The rows inside the card are the containers, not the card: a card that is one could not share its rows. */}
+      <div className="@container flex items-start justify-between gap-2">
+        <span className="display num whitespace-nowrap" style={{ fontSize: figure }}>
+          {value}
+        </span>
+        <StatIcon kind={kind} day={day} />
+      </div>
+      <span className="mt-1 text-[15px] font-semibold sm:text-[17px]">{label}</span>
+      <div className="@container mt-4 flex min-w-0 items-center sm:mt-5">{children}</div>
+      <p className="mt-auto pt-3 text-[13px] text-soft sm:pt-4 lg:mt-4 lg:pt-0">{source}</p>
     </li>
   );
 }
 
 function Players({ round, names, live }: { round: Round; names: string[]; live?: Round }) {
   const playing = live ? squads(live.id).length : 0;
-  const shown = names.slice(0, 6);
+  const shown = names.slice(0, 5);
   return (
     <Stat
       i={0}
+      kind="players"
+      chars={String(names.length).length}
       value={<Tally n={names.length} />}
       label={`${names.length === 1 ? "Player" : "Players"} in week ${round.id}`}
       source={playing ? `${playing} playing week ${live!.id} now` : names.length ? "Free to enter" : "Nobody in yet"}
@@ -263,19 +336,17 @@ function Players({ round, names, live }: { round: Round; names: string[]; live?:
       {names.length ? (
         <span className="flex" aria-hidden="true">
           {shown.map((n, i) => (
-            <span key={i} className="sf-a sf-join -ml-2 flex size-9 items-center justify-center rounded-full bg-raised text-[14px] font-semibold ring-2 ring-pitch first:ml-0" style={{ "--i": i } as CSSProperties}>
+            <span key={i} className="sf-a sf-join -ml-2 flex size-7 items-center justify-center rounded-full bg-raised text-[12px] font-semibold ring-2 ring-pitch first:ml-0 sm:size-9 sm:text-[14px]" style={{ "--i": i } as CSSProperties}>
               {[...n][0]?.toUpperCase()}
             </span>
           ))}
           {names.length > shown.length && (
-            <span className="sf-a sf-join -ml-2 flex h-9 items-center rounded-full bg-raised px-2.5 text-[14px] text-soft ring-2 ring-pitch" style={{ "--i": shown.length } as CSSProperties}>
+            <span className="sf-a sf-join -ml-2 flex h-7 items-center rounded-full bg-raised px-2 text-[12px] text-soft ring-2 ring-pitch sm:h-9 sm:px-2.5 sm:text-[14px]" style={{ "--i": shown.length } as CSSProperties}>
               +{names.length - shown.length}
             </span>
           )}
         </span>
-      ) : (
-        <Seats />
-      )}
+      ) : null}
     </Stat>
   );
 }
@@ -284,18 +355,17 @@ function Players({ round, names, live }: { round: Round; names: string[]; live?:
 function InPlay({ lists }: { lists: RoundAsset[][] }) {
   const count = lists.reduce((n, l) => n + l.length, 0);
   return (
-    <Stat i={1} value={<Tally n={count} />} label={count ? `Assets in ${plural(lists.length, "list")}` : "Lists being prepared"} source={<Attribution />}>
+    <Stat i={1} kind="assets" chars={String(count).length} value={<Tally n={count} />} label={count ? `Assets in ${plural(lists.length, "list")}` : "Lists being prepared"} source={<Attribution />}>
       {count ? (
-        <span className="flex" aria-hidden="true">
+        // Five 36px coins are wider than a phone's card, so there they are drawn smaller.
+        <span className="flex max-sm:origin-left max-sm:scale-[0.72]" aria-hidden="true">
           {lists.map(([a], i) => (
             <span key={a.slot} className="sf-a sf-fan -ml-2 rounded-full ring-2 ring-pitch first:ml-0" style={{ "--i": i, zIndex: lists.length - i } as CSSProperties}>
               <Coin src={a.image} name={a.name} size={36} />
             </span>
           ))}
         </span>
-      ) : (
-        <Seats />
-      )}
+      ) : null}
     </Stat>
   );
 }
@@ -303,12 +373,14 @@ function InPlay({ lists }: { lists: RoundAsset[][] }) {
 /** The top of the latest week with scores, as bars against the leader; before any week has been played, when the first one starts. */
 async function Leader({ latest, open }: { latest: Round; open: Round }) {
   const top = latest.id !== open.id ? (await table(latest)).list.filter((s) => s.total != null).slice(0, 3) : [];
-  if (!top.length) return <Stat i={2} value={day(open.starts_at)} label={`Week ${open.id} starts`} source="Sunday 18:00 Lagos" />;
+  if (!top.length) return <Stat i={2} kind="starts" day={parseInt(day(open.starts_at), 10)} chars={day(open.starts_at).length} value={day(open.starts_at)} label={`Week ${open.id} starts`} source="Sunday 18:00 Lagos" />;
   const [first] = top;
   const final = latest.status === "final";
   return (
     <Stat
       i={2}
+      kind="leader"
+      chars={first.total!.toFixed(1).length}
       value={
         <Flash value={first.total!}>{first.total!.toFixed(1)}</Flash>
       }
@@ -344,13 +416,14 @@ function Seals({ open }: { open: Round }) {
     </span>
   );
   return (
-    <Stat i={3} value={<Tally n={txs.length} />} label={txs.length === 1 ? "Seal on Solana" : "Seals on Solana"} source={latest ? "Each week's entries and results" : "First seal at Sunday's deadline"}>
+    <Stat i={3} kind="seals" chars={String(txs.length).length} value={<Tally n={txs.length} />} label={txs.length === 1 ? "Seal on Solana" : "Seals on Solana"} source={latest ? "Each week's entries and results" : "First seal at Sunday's deadline"}>
       {latest ? (
-        <a href={explorerUrl(latest)} target="_blank" rel="noopener noreferrer" className="-my-2 flex min-h-11 w-fit items-center gap-2 text-[14px] text-chalk hover:text-volt">
+        <a href={explorerUrl(latest)} target="_blank" rel="noopener noreferrer" className="-my-2 flex min-h-11 w-fit max-w-full items-center gap-2 text-[14px] text-chalk hover:text-volt">
           {stamp}
           <span className="sr-only">Latest seal: </span>
           {/* The hash types itself in: a cover the colour of the card steps off it one character at a time. */}
-          <span className="mono relative overflow-hidden">
+          {/* A phone's card has no room for the hash, so there the link is the Solana mark and the arrow. */}
+          <span className="mono relative hidden min-w-0 truncate @[11rem]:block">
             {short(latest)}
             <span aria-hidden="true" className="sf-a sf-type absolute inset-0 bg-pitch" style={{ "--n": short(latest).length } as CSSProperties} />
           </span>

@@ -35,7 +35,7 @@ function Pick({ coins }: { coins: SceneCoin[] }) {
   return (
     <div className="flex h-full items-center justify-center pt-4">
       {/* Drawn larger once the steps sit four across, so the logos read at a glance. */}
-      <div className="flex w-full max-w-[140px] justify-between @xl:scale-125">
+      <div className="flex w-full max-w-[140px] justify-between @4xl:scale-125">
         {five.map((coin, i) => (
           <span key={i} className="relative size-[22px] rounded-full border border-dashed border-edge" style={css({ "--i": i })}>
             <span className="ex-a ex-pick-x absolute -inset-px">
@@ -162,17 +162,21 @@ export function Explainer({ coins }: { coins?: SceneCoin[] }) {
 
   return (
     <div className="@container">
-      <ol ref={steps} data-paused={held || !onScreen ? "" : undefined} className="ex grid grid-cols-2 gap-2 @xl:grid-cols-4">
+      {/* By the room the steps have, not the screen: on a phone each step is one row, picture beside words, all the
+          same height; with more room they stand two across, then four, picture above words. */}
+      <ol ref={steps} data-paused={held || !onScreen ? "" : undefined} className="ex grid auto-rows-fr grid-cols-1 gap-2 @[30rem]:grid-cols-2 @4xl:grid-cols-4">
         {STEPS.map(({ title, line, Scene }, i) => (
-          <li key={title} className="rounded-[18px] bg-pitch p-3" style={css({ "--d": `${i * 1.2}s` })}>
-            <div aria-hidden="true" className="h-[116px]">
+          <li key={title} className="flex items-center gap-4 rounded-[18px] bg-pitch p-3 @[30rem]:block" style={css({ "--d": `${i * 1.2}s` })}>
+            <div aria-hidden="true" className="h-[116px] w-[42%] max-w-[150px] shrink-0 @[30rem]:w-auto @[30rem]:max-w-none">
               <Scene coins={shown} />
             </div>
-            <h3 className="mt-3 flex gap-2 text-[16px] leading-snug font-semibold">
-              <span className="num text-soft">{i + 1}</span>
-              {title}
-            </h3>
-            <p className="mt-1 text-[14px] leading-snug text-soft">{line}</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="flex gap-2 text-[16px] leading-snug font-semibold @[30rem]:mt-3">
+                <span className="num text-soft">{i + 1}</span>
+                {title}
+              </h3>
+              <p className="mt-1 text-[14px] leading-snug text-soft">{line}</p>
+            </div>
           </li>
         ))}
       </ol>

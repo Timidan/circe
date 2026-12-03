@@ -385,8 +385,73 @@ html.seen .rise {
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
   animation-delay: calc(var(--d, 0s) + 0.15s + var(--i, 0) * var(--beat, 0.08s));
 }
-.sf > li:not([data-in]) :is(.sf-a, .count) {
+.sf > li:not([data-in]) :is(.sf-a, .count, .si) {
   animation-play-state: paused;
+}
+/* Each card also has its own icon, in the navbar icons' line. One part of it, in violet, replays the one small action
+   that says what the card counts, every eight seconds and a beat after the card before, so no two move together.
+   The ticker's pause button holds them. With motion off the icon is simply whole. */
+.si {
+  animation-duration: 8s;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+  animation-delay: calc(var(--d, 0s) * 6 + 0.4s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:root:has(.ticker[data-paused]) .si {
+  animation-play-state: paused;
+}
+/* Players: one more person steps in beside the first, a little past their place and back. */
+.si-join {
+  animation-name: si-join;
+}
+@keyframes si-join {
+  0% { opacity: 0; transform: translateX(6px) scale(0.6); }
+  6% { opacity: 1; transform: translateX(-1px) scale(1.08); }
+  10%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+/* Assets: one more coin drops onto the stack, squashes as it lands and settles. */
+.si-drop {
+  animation-name: si-drop;
+  transform-origin: center bottom;
+}
+@keyframes si-drop {
+  0% { opacity: 0; transform: translateY(-7px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  5% { opacity: 1; transform: scale(1.06, 0.78); animation-timing-function: ease-out; }
+  8% { transform: scale(0.98, 1.06); }
+  11%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+/* Leader: the cup is lifted off its stand and set back down. */
+.si-lift {
+  animation-name: si-lift;
+}
+@keyframes si-lift {
+  0%, 12%, 100% { transform: none; }
+  5% { transform: translateY(-3px) rotate(-6deg); }
+  9% { transform: translateY(0.6px); }
+}
+/* The first week's date: the day drops onto the calendar page. */
+.si-flip {
+  animation-name: si-flip;
+}
+@keyframes si-flip {
+  0% { opacity: 0; transform: translateY(-4px); }
+  6% { opacity: 1; transform: translateY(0.6px); }
+  9%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+/* Seals: the tick is drawn onto the seal. */
+.si-check {
+  stroke-dasharray: 1;
+  animation-name: si-check;
+}
+@keyframes si-check {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  8%, 94% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
 /* Players: each one slides in from behind the one before, overshoots a little and settles. */
 .sf-join {
