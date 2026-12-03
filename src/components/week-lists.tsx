@@ -7,10 +7,11 @@ import { usd } from "@/lib/time";
 
 /** Each list's name on a tab. */
 export const SLOT_SHORT: Record<Slot, string> = { blue: "Blue chip", sol: "Solana", new: "New", stock: "Stock", gold: "Gold or fund" };
-// Asset, size, price, 7-day chart, move. Below the wide layout the column is phone-width, so only the move stays;
-// the size (market value, trading or liquidity) joins in the widest column.
+// Asset, size, price, 7-day chart, move. The columns follow the table's own width, not the screen's: narrow, only the
+// move stays; from 34rem the price and chart join; from 46rem the size (market value, trading or liquidity) too.
+// The number columns share any spare width with the name, so a wide table spreads out instead of opening a gap.
 const ROW =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:grid-cols-[minmax(0,1fr)_7rem_7.5rem_5.5rem] xl:grid-cols-[minmax(0,1fr)_7.5rem_7rem_7.5rem_5.5rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 @[34rem]:grid-cols-[minmax(0,2fr)_minmax(7rem,1fr)_minmax(7.5rem,1fr)_5.5rem] @[46rem]:grid-cols-[minmax(0,2fr)_minmax(7.5rem,1fr)_minmax(7rem,1fr)_minmax(7.5rem,1fr)_5.5rem]";
 
 const UNIT = /([\d.,]+)([KMBT]?)\s+(market value|traded today|liquidity)/;
 
@@ -33,7 +34,7 @@ export function WeekLists({ round }: { round: Round }) {
   const tabs = SLOTS.map((slot) => ({ slot, list: assets.filter((a) => a.slot === slot) })).filter((t) => t.list.length);
   if (!tabs.length) return null;
   return (
-    <section aria-labelledby="week-lists" className="rise mt-12" style={{ "--d": "0.2s" } as React.CSSProperties}>
+    <section aria-labelledby="week-lists" className="rise @container mt-12" style={{ "--d": "0.2s" } as React.CSSProperties}>
       <h2 id="week-lists" className="text-[22px] font-semibold">
         Week {round.id} pick lists
       </h2>
@@ -50,9 +51,9 @@ export function WeekLists({ round }: { round: Round }) {
           ),
           panel: (
             <>
-              <p className={`${ROW} hidden pb-2 text-[13px] text-soft lg:grid`} aria-hidden="true">
+              <p className={`${ROW} hidden pb-2 text-[13px] text-soft @[34rem]:grid`} aria-hidden="true">
                 <span>Asset</span>
-                <span className="hidden text-right xl:block">{list.map((a) => size(a.note)).find(Boolean)?.label}</span>
+                <span className="hidden text-right @[46rem]:block">{list.map((a) => size(a.note)).find(Boolean)?.label}</span>
                 <span className="text-right">Price</span>
                 <span className="text-right">7 days</span>
                 <span className="text-right">Move</span>
@@ -69,15 +70,15 @@ export function WeekLists({ round }: { round: Round }) {
                           <span className="block truncate text-[13px] text-soft">{a.name}</span>
                         </span>
                       </span>
-                      <span className="mono hidden text-right text-[15px] text-soft xl:block">{size(a.note)?.amount}</span>
-                      <span className="hidden text-right lg:block">
+                      <span className="mono hidden text-right text-[15px] text-soft @[46rem]:block">{size(a.note)?.amount}</span>
+                      <span className="hidden text-right @[34rem]:block">
                         {price != null && (
                           <Flash value={price} className="mono text-[15px]">
                             {usd(price)}
                           </Flash>
                         )}
                       </span>
-                      <span className="hidden justify-end lg:flex">
+                      <span className="hidden justify-end @[34rem]:flex">
                         <Spark values={a.spark ? (JSON.parse(a.spark) as number[]) : null} width={112} height={30} />
                       </span>
                       <span className="flex justify-end">

@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   openGraph: { siteName: "circe", type: "website" },
-  title: "circe: pick five, beat your friends",
+  title: "circe: pick five from coins, stocks and gold",
   description:
     "A free weekly game. Pick five from coins, stocks and gold, name a captain, and see who called the week best. No money in or out.",
 };

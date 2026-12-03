@@ -44,7 +44,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ];
 
   return (
-    <main className="mx-auto max-w-md lg:max-w-none">
+    <main>
       <LiveRefresh seconds={60} />
       <h1 className="sr-only">{player ? "Your week on circe" : "This week on circe"}</h1>
       {saved && player && (
@@ -63,9 +63,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/*
         Three blocks, in the order you act on a phone: your week, the rail (next week, standings, last result), the
-        long lists. On a wide screen the rail sits beside the other two and scrolls with the page.
+        long lists. On a wide screen the rail sits beside the other two and scrolls with the page. On a very wide
+        one all three stand side by side: your week, the lists, the rail.
       */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-x-10">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-x-10 3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_var(--rail)] 3xl:gap-x-12">
         <div className="lg:col-start-1">
           {playing && player ? <YourWeek round={playing} player={player} /> : <OpenWeek round={open} player={player} hero delay={0.05} />}
           {!player && (
@@ -75,7 +76,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </div>
 
-        <div className="mt-12 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <div className="mt-12 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 3xl:col-start-3">
           {playing && <OpenWeek round={open} player={player} delay={0.1} />}
           {railTabs.length === 1 ? (
             <Panel title={railTabs[0].label} delay={0.15}>
@@ -89,7 +90,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {player && before && <LastResult round={before} player={player} />}
         </div>
 
-        <div className="lg:col-start-1">
+        <div className="lg:col-start-1 3xl:col-start-2 3xl:row-start-1 3xl:[&>section]:mt-0">
           <WeekLists round={open} />
         </div>
       </div>

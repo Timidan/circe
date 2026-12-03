@@ -20,6 +20,8 @@
   --color-down: #ff6b6b;
   --color-sol-a: #9945ff;
   --color-sol-b: #14f195;
+  /* A very wide desktop: enough room for a third column. */
+  --breakpoint-3xl: 112.5rem;
   /* Lean type: the heavy steps are pulled down, so nothing on the page is set heavier than 600. */
   --font-weight-black: 600;
   --font-weight-extrabold: 600;
@@ -35,6 +37,10 @@ html {
   /* Keyboard focus and in-page links stop clear of the top bar and the phone's tab bar, never underneath them. */
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
+  /* The page's side gutter, for the page column and for anything pinned to the window that must line up with it. */
+  --gutter: clamp(1rem, 3.2vw, 5rem);
+  /* The side column beside a page's main column: 360px on a laptop, wider as the screen grows. */
+  --rail: clamp(22.5rem, 24vw, 32rem);
   background: var(--color-night);
   color: var(--color-chalk);
   color-scheme: dark;
@@ -72,6 +78,13 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* The page column. It is as wide as the window, less a gutter that grows with the window (16px on a phone, 80px
+   on a very wide screen). There is no fixed maximum: the pages lay themselves out for the width they are given. */
+@utility shell {
+  width: 100%;
+  padding-inline: var(--gutter);
+}
+
 /* A box: one step lighter than the page. No border, no gradient, no shadow. */
 .card {
   border-radius: 18px;
@@ -82,6 +95,40 @@ body {
    Motion. Every piece explains or confirms something, and every element's resting state is its final state:
    with motion off, or if an animation never runs, the page is complete.
 */
+
+/* The landing headline's rolling pick: one line of the headline, where the next pick rises in as the last leaves
+   upward. The window is taller than the line, so letters with tails are not cut, and gives the extra back as
+   margin, so the headline's three lines stay evenly spaced. */
+.roll {
+  position: relative;
+  display: block;
+  height: 1.3em;
+  margin-block: -0.13em;
+  overflow: hidden;
+}
+.roll > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  white-space: nowrap;
+  transition:
+    translate 420ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 420ms cubic-bezier(0.2, 0, 0, 1),
+    filter 420ms cubic-bezier(0.2, 0, 0, 1);
+}
+.roll > .below {
+  translate: 0 70%;
+  opacity: 0;
+  filter: blur(4px);
+}
+.roll > .above {
+  translate: 0 -70%;
+  opacity: 0;
+  filter: blur(4px);
+}
 
 /* A line that draws itself once, left to right, the way the week happened: the week chart and the small charts. */
 .arc-draw {

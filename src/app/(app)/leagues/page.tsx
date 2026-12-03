@@ -10,7 +10,7 @@ import { latestRound, leagueStanding } from "@/lib/views";
 
 const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" } as const;
 // One row's columns: the name, then format, players and place beside it on a wide screen.
-const COLS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 xl:grid-cols-[minmax(0,1fr)_10rem_6rem_9rem] xl:gap-x-6";
+const COLS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 xl:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)_minmax(6rem,1fr)_minmax(9rem,1fr)] xl:gap-x-6";
 
 export default async function Leagues() {
   await connection();
@@ -24,9 +24,9 @@ export default async function Leagues() {
     return { ...l, count, place };
   });
   return (
-    <main className="mx-auto max-w-md lg:max-w-none">
+    <main>
       {round.status === "live" && <LiveRefresh seconds={60} />}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
         <div>
           <Section className="mt-0 lg:mt-0">
             <h1 className={title}>Leagues</h1>

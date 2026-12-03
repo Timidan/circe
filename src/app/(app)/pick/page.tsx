@@ -29,7 +29,7 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
 
   return (
     // pb-24 on a phone: room under the last line for the next-step button pinned above the tab bar.
-    <main className="mx-auto max-w-md pt-2 pb-24 lg:max-w-none lg:pt-0 lg:pb-0">
+    <main className="pt-2 pb-24 lg:pt-0 lg:pb-0">
       <LiveRefresh seconds={60} />
       <h1 className="sr-only">Pick your five for week {round.id}</h1>
       {league && (

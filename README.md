@@ -1,6 +1,6 @@
 # circe
 
-A free weekly market game. Pick five assets, name a captain, and beat your friends on points.
+A free weekly market game. Pick five from coins, stocks and gold, name a captain, and beat your friends on points.
 
 **Live:** https://circe.timidan.xyz
 

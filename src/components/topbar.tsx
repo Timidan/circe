@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { TopNav } from "@/components/nav";
 import { WalletAvatar } from "@/components/ui";
@@ -17,7 +18,8 @@ export async function TopBar() {
     </Link>
   ) : (
     // A wallet is optional, so the header does not lead with one. This opens the page that offers a wallet or a code.
-    <Link href="/me" className="flex min-h-11 items-center rounded-full bg-raised px-5 text-[15px] font-semibold transition-colors hover:bg-[#262626]">
+    <Link href="/me" className="flex min-h-11 items-center gap-2 rounded-full bg-raised pr-5 pl-4 text-[15px] font-semibold transition-colors hover:bg-[#262626]">
+      <Icon name="you" size={18} />
       Sign in
     </Link>
   );
@@ -28,15 +30,16 @@ export async function TopBar() {
   );
   return (
     <>
-      <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 lg:hidden">
+      <header className="shell flex h-16 items-center justify-between lg:hidden">
         {home}
         {account}
       </header>
       <header className="sticky top-0 z-20 hidden border-b border-line bg-night lg:block">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-stretch gap-8 px-8">
-          {home}
+        {/* Three columns, the outer two equal, so the four icons sit in the middle of the bar whatever the name's length. */}
+        <div className="shell grid h-16 grid-cols-[1fr_auto_1fr] items-stretch">
+          <div className="flex items-center">{home}</div>
           <TopNav />
-          <div className="ml-auto flex items-center">{account}</div>
+          <div className="flex items-center justify-end">{account}</div>
         </div>
       </header>
     </>

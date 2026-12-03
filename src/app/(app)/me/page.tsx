@@ -40,10 +40,10 @@ export default async function Me() {
   const weeks = player ? await weeksOf(player.id, latest.id) : [];
   const row = "flex min-h-14 items-center justify-between gap-3 border-t border-line";
   return (
-    <main className="mx-auto max-w-md lg:max-w-none">
+    <main>
       {latest.status === "live" && <LiveRefresh seconds={60} />}
       {player && chips ? (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
           <div>
             <Section className="mt-0 lg:mt-0">
               <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ export default async function Me() {
           </div>
         </div>
       ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
           <Section className="mt-0 lg:mt-0">
             <h1 className={title}>Already playing?</h1>
             <p className="mt-1 text-[15px] text-soft">Sign in with your wallet or a code.</p>

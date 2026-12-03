@@ -26,11 +26,11 @@ export default async function SharedWeek({ params }: { params: Promise<{ id: str
   // The week taking picks now. Read only: the home page and the engine create it.
   const open = getRound(openRoundId());
   return (
-    <main className="mx-auto max-w-md lg:max-w-none">
+    <main>
       <h1 className="sr-only">
         {r.squad.nickname}&apos;s week {r.round.id}
       </h1>
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
         <Section className="lg:mt-0">
           <Result
             {...r}

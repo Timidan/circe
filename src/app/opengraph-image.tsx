@@ -5,7 +5,7 @@ import { BRAND } from "@/lib/brand";
 
 // The card a link to circe shows in a chat or a feed: the landing page's headline, large enough to read as a thumbnail.
 // Drawn once at build time from the fonts and brand colours alone, so it needs no database and no network.
-export const alt = "circe: pick five, beat your friends. A free weekly market game.";
+export const alt = "circe: pick five from coins, stocks and gold, and beat your friends. A free weekly game.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,11 +27,12 @@ export default async function Image() {
         </svg>
         <span style={{ fontSize: 44, fontWeight: 600, letterSpacing: -1.6 }}>circe</span>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", fontSize: 128, letterSpacing: -5.2, lineHeight: 1.04 }}>
-        <span>Pick five.</span>
+      <div style={{ display: "flex", flexDirection: "column", fontSize: 104, letterSpacing: -4.2, lineHeight: 1.06 }}>
+        <span>Pick five from coins,</span>
+        <span>stocks and gold.</span>
         <span style={{ color: BRAND.accent }}>Beat your friends.</span>
       </div>
-      <span style={{ fontSize: 32, color: BRAND.soft }}>A free weekly market game. Coins, stocks and gold.</span>
+      <span style={{ fontSize: 32, color: BRAND.soft }}>A free weekly game. No wallet needed.</span>
     </div>,
     { ...size, fonts },
   );

@@ -36,7 +36,7 @@ const CHIP_TEXT: Record<Chip, [string, string]> = {
 };
 const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk placeholder:text-soft/60 focus:border-volt";
 // The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them.
-const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,1fr)_92px_120px_80px] lg:gap-3 xl:gap-6";
+const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,2fr)_minmax(92px,1fr)_minmax(120px,1fr)_80px] lg:gap-3 xl:gap-6";
 // A step in the row along the top: violet where you are, outlined otherwise.
 const stepChip = (on: boolean) =>
   `flex h-11 shrink-0 items-center lg:h-10 gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-volt text-ink" : "border border-[#333] text-chalk hover:bg-pitch"}`;
@@ -133,7 +133,7 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
   const [best, worst] = list ? pointsRange(list.assets.length) : [0, 0];
 
   return (
-    <form action={action} onSubmit={check} className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+    <form action={action} onSubmit={check} className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
       <div>
         <div className="flex min-h-12 items-center justify-between lg:hidden">
           {step > 0 ? (
@@ -434,7 +434,7 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
           a wide screen. It is only there when there is a step to take or something to say.
         */}
         {(step === FINISH || ready || hint || state.error) && (
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-night px-4 pt-2 pb-3 lg:static lg:bg-transparent lg:p-0 lg:pt-2">
+          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-night px-(--gutter) pt-2 pb-3 lg:static lg:bg-transparent lg:p-0 lg:pt-2">
             <div className="mx-auto max-w-md">
               {(hint || state.error) && (
                 <p role="alert" className="mb-2 text-center text-[15px] font-semibold text-down">

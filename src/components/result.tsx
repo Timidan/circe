@@ -147,6 +147,9 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
   return (
     // Sized by its column, not the screen: the same week reads as a phone card in a side column and spreads out in a wide one.
     <div className="@container">
+      {/* In a wide column the chart and the five sit side by side, so neither is stretched across the screen. */}
+      <div className="@4xl:grid @4xl:grid-cols-2 @4xl:items-start @4xl:gap-x-12">
+      <div>
       <WeekState round={round} />
       <p className="mt-3 text-[15px] text-soft">
         {who ?? "You"} · {ordinal(place)} of {of}
@@ -161,8 +164,11 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
       )}
       {under}
       <WeekChart round={round} lock={lock} />
+      </div>
 
-      <h2 className="mt-7 text-[22px] font-semibold in-[.card]:text-[18px]">{who ? `${who}'s five` : "Your five"}</h2>
+      {/* Its own container, so each row is laid out for the width of this column. */}
+      <div className="@container mt-7 @4xl:mt-0">
+      <h2 className="text-[22px] font-semibold in-[.card]:text-[18px]">{who ? `${who}'s five` : "Your five"}</h2>
       <ul className="mt-2">
         {rows.map((r) => (
           <li key={r.slot} className="flex min-h-[68px] items-center gap-3 border-t border-line py-2 first:border-t-0 in-[.card]:-mx-5 in-[.card]:px-5 @lg:gap-5">
@@ -200,6 +206,8 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
           <SealChip round={round} kind="results" />
         </>
       )}
+      </div>
+      </div>
     </div>
   );
 }

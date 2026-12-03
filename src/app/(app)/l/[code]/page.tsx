@@ -62,14 +62,14 @@ export default async function LeaguePage({ params, searchParams }: { params: Pro
   ] as const;
 
   return (
-    <main className="mx-auto max-w-md lg:max-w-none">
+    <main>
       {round.status === "live" && <LiveRefresh seconds={60} />}
 
       {/*
         Phones: the name, then the table; someone who can still join sees how before the table.
         Wide screens keep the heading and tabs on the left and put the league's details in a rail beside them.
       */}
-      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10">
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10">
         <Section className="lg:col-start-1 lg:row-start-1 lg:mt-0">
           <h1 className={title}>{league.name}</h1>
           {joined && (
@@ -269,8 +269,10 @@ function Table({ rows, format, me, week }: { rows: Row[]; format: Rules["format"
               <td className={`num h-14 pr-3 pl-4 text-[14px] ${mine ? "shadow-[inset_3px_0_0_var(--color-volt)]" : ""} ${i < 3 && !out ? "font-bold" : "text-soft"}`}>
                 <span className="inline-block w-5">{out ? "" : i + 1}</span>
               </td>
-              {/* max-w-0 with w-full: the name takes the spare width and truncates instead of pushing the numbers off. */}
-              <td className="w-full max-w-0 py-2">
+              {/* max-w-0 with w-full: the name takes the spare width and truncates instead of pushing the numbers off.
+                  On a wide screen the name keeps about a third and the number columns share the rest, so the table
+                  spreads out instead of leaving a gap after the name. */}
+              <td className="w-full max-w-0 py-2 xl:w-[36%]">
                 <span className="block truncate text-[16px] font-semibold">
                   {r.nickname}
                   {mine && <span className="sr-only"> (you)</span>}
