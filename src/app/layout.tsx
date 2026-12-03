@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { EntranceOnce } from "@/components/entrance";
 import { SolanaDefs } from "@/components/ui";
+import { SITE } from "@/lib/brand";
 import "./globals.css";
 
 // Two lean faces. Geist for reading, titles and scores; Geist Mono for prices, tickers and hashes.
@@ -9,6 +10,8 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "sw
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  openGraph: { siteName: "circe", type: "website" },
   title: "circe: pick five, beat your friends",
   description:
     "A free weekly game. Pick five from coins, stocks and gold, name a captain, and see who called the week best. No money in or out.",

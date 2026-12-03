@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const r = await squadResult((await params).id);
   if (!r) return { title: "circe" };
   const title = `${r.squad.nickname} ${r.round.status === "final" ? "finished" : "is"} ${ordinal(r.place)} of ${r.of} in week ${r.round.id} on circe`;
-  return { title, description: "Pick five from coins, stocks and gold, captain one, and see who called the week best. Free, every week.", openGraph: { title } };
+  return { title, description: "Pick five from coins, stocks and gold, captain one, and see who called the week best. Free, every week.", openGraph: { title, siteName: "circe", type: "website" } };
 }
 
 export default async function SharedWeek({ params }: { params: Promise<{ id: string }> }) {
