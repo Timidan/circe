@@ -1,0 +1,189 @@
+import type { CSSProperties, ReactNode } from "react";
+import { Flash } from "@/components/flash";
+import { Icon } from "@/components/icons";
+import { Change, Coin, Count, MovePill, SolanaMark, Spark } from "@/components/ui";
+import { now } from "@/lib/db";
+import { pricePaths, weekMoves, type Points, type Round, type RoundAsset, type Squad } from "@/lib/rounds";
+import { SLOTS, change, squadScore, type Rules } from "@/lib/scoring";
+import { explorerUrl } from "@/lib/seal";
+import { ordinal, short, timeLeft } from "@/lib/time";
+
+/** "Week 2, live, 3 days left" or "Week 1, final". */
+export const weekLine = (r: Round) =>
+  r.status === "final" ? `Week ${r.id}, final` : r.status === "live" ? `Week ${r.id}, live, ${timeLeft(r.ends_at)}` : `Week ${r.id}, open for picks`;
+
+/** The week's state as a word, in violet while it is being played. */
+export function WeekState({ round }: { round: Round }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
+      <span className="font-semibold text-chalk">Week {round.id}</span>
+      {round.status === "live" ? (
+        <>
+          <span className="font-semibold text-volt">Live</span>
+          <span className="text-soft">{timeLeft(round.ends_at)}</span>
+        </>
+      ) : (
+        <span className="text-soft">{round.status === "final" ? "Final" : "Open for picks"}</span>
+      )}
+    </p>
+  );
+}
+
+/**
+ * One of the round's two seals as a transaction on Solana, as a row: the entries, fixed at the deadline, or the
+ * results, fixed when the week is final. The signature, its state, and a link to the explorer.
+ */
+export function SealChip({ round, kind = "entries" }: { round: Round; kind?: "entries" | "results" }) {
+  const root = kind === "entries" ? round.seal_root : round.results_root;
+  const tx = kind === "entries" ? round.seal_tx : round.results_tx;
+  if (round.status === "open" || !root) return null;
+  const what = kind === "entries" ? "Entries" : "Results";
+  const body = (
+    <>
+      <SolanaMark size={18} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{tx ? `${what} sealed on Solana` : `${what} fingerprinted`}</span>
+        <span className="mono block truncate text-[13px] text-soft">{tx ? `tx ${short(tx, 8, 6)}` : `root ${short(root, 8, 6)}`}</span>
+      </span>
+      <span className={`text-[14px] font-semibold ${tx ? "text-up" : "text-soft"}`}>{tx ? "Confirmed" : "Sending"}</span>
+      {tx && <Icon name="external" size={18} className="text-soft" />}
+    </>
+  );
+  const cls = "flex min-h-16 items-center gap-3 border-t border-line";
+  return tx ? (
+    <a href={explorerUrl(tx)} target="_blank" rel="noreferrer" className={`${cls} lift -mx-4 px-4`}>
+      {body}
+    </a>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+const W = 1000;
+const H = 200;
+
+/**
+ * The week as one line: the average move of the five picks since the deadline. It is drawn against the whole week,
+ * so the empty part on the right is the time still to play; under it, the days, with today marked.
+ */
+function WeekChart({ round, lock }: { round: Round; lock: Map<string, number> }) {
+  const span = round.ends_at - round.starts_at;
+  const series = weekMoves(round, lock);
+  const ys = [0, ...series.map((p) => p.y)];
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  const pad = (hi - lo || 1) * 0.12;
+  const yOf = (v: number) => H - ((v - lo + pad) / (hi - lo + 2 * pad)) * H;
+  const line = series.map((p, i) => `${i ? "L" : "M"}${(p.x * W).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join("");
+  const day = (i: number) => new Date((round.starts_at + (i + 0.5) * (span / 7)) * 1000).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Lagos" });
+  const today = round.status === "final" ? -1 : Math.min(6, Math.floor(((now() - round.starts_at) / span) * 7));
+  return (
+    <figure className="-mx-4 mt-5">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[190px] w-full" role="img" aria-label="Average move of the five picks through the week">
+        {/* Where the week started: above it the five are up on average, below it down. */}
+        <line x1="0" x2={W} y1={yOf(0)} y2={yOf(0)} stroke="var(--color-line)" strokeWidth="1.5" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+        {line && (
+          <path
+            d={line}
+            pathLength={1}
+            className="arc-draw"
+            style={{ "--t": "1.1s", "--d": "0.15s" } as CSSProperties}
+            fill="none"
+            stroke="var(--color-volt)"
+            strokeWidth="2.25"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+      </svg>
+      <figcaption className="grid grid-cols-7 px-2 pt-2">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i} className={`mx-auto rounded-[8px] px-2 py-1 text-[13px] font-semibold ${i === today ? "bg-volt text-ink" : "text-volt"}`}>
+            {day(i)}
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+type Props = {
+  round: Round; squad: Squad; points: Points; assets: RoundAsset[]; place: number; of: number; rules?: Rules; who?: string;
+  /** Shown under the points, before the chart: the home page puts the player's rivals here. */
+  under?: ReactNode;
+  /** The seal rows under the five. The week page leaves them out: it has its own section for both seals. */
+  seals?: boolean;
+};
+
+/** One player's week: their points, their place, the week as a chart, and each pick with where it stands in its list. */
+export function Result({ round, squad, points, assets, place, of, rules, who, under, seals = true }: Props) {
+  const scored = squadScore(squad, points, rules);
+  const final = round.status === "final";
+  const paths = pricePaths(round.id, round.starts_at);
+  const rows = SLOTS.filter((slot) => squad.picks[slot]).map((slot) => {
+    const key = squad.picks[slot]!;
+    const inList = Object.values(points[slot] ?? {});
+    const mine = points[slot]?.[key];
+    const part = scored.parts[slot];
+    const a = assets.find((x) => x.slot === slot && x.key === key);
+    const moved = a ? change(a.price_lock, final ? a.price_final : (a.price_now ?? a.price_lock)) : null;
+    return {
+      slot, key, name: a?.name ?? key, symbol: a?.symbol ?? "", image: a?.image ?? null, path: paths.get(key) ?? null, lock: a?.price_lock ?? null,
+      moved: moved == null ? null : moved * 100,
+      at: mine == null ? null : 1 + inList.filter((p) => p > mine).length, size: inList.length,
+      scored: +(part.points * part.times + part.bonus).toFixed(1), times: part.times, captain: scored.captain === slot,
+    };
+  });
+  const moves = rows.filter((r) => r.moved != null).map((r) => r.moved!);
+  const average = moves.length ? moves.reduce((s, m) => s + m, 0) / moves.length : null;
+  const lock = new Map(rows.filter((r) => r.lock).map((r) => [r.key, r.lock!]));
+
+  return (
+    <div>
+      <WeekState round={round} />
+      <p className="mt-3 text-[15px] text-soft">
+        {who ?? "You"} · {ordinal(place)} of {of}
+      </p>
+      <p className="display mt-0.5 text-[46px]">
+        <Count value={scored.total} delay={0.1} duration={1.1} /> points
+      </p>
+      {average != null && (
+        <p className="mt-1 text-[15px]">
+          <Change value={average} /> <span className="text-soft">average move {final ? "that week" : "this week"}</span>
+        </p>
+      )}
+      {under}
+      <WeekChart round={round} lock={lock} />
+
+      <h2 className="mt-7 text-[22px] font-semibold">{who ? `${who}'s five` : "Your five"}</h2>
+      <ul className="mt-2">
+        {rows.map((r) => (
+          <li key={r.slot} className="flex min-h-[68px] items-center gap-3 border-t border-line py-2 first:border-t-0">
+            <Coin src={r.image} name={r.name} size={36} ring={r.captain ? "captain" : undefined} solana={r.slot === "sol" || r.slot === "new"} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[16px] font-semibold" title={r.name}>
+                {r.name}
+                {r.captain && <span className="ml-1.5 text-volt">×{r.times}</span>}
+              </span>
+              <span className="block truncate text-[13px] text-soft">
+                {r.at != null ? `${ordinal(r.at)} of ${r.size}` : "No price"} ·{" "}
+                <Flash value={r.scored}>
+                  {r.scored} {r.scored === 1 ? "point" : "points"}
+                </Flash>
+              </span>
+            </span>
+            <Spark values={r.path} width={56} height={24} />
+            <MovePill value={r.moved} />
+          </li>
+        ))}
+      </ul>
+      {seals && (
+        <>
+          <SealChip round={round} />
+          <SealChip round={round} kind="results" />
+        </>
+      )}
+    </div>
+  );
+}

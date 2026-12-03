@@ -1,0 +1,31 @@
+services:
+  web:
+    build: .
+    image: longball-web
+    container_name: longball-web
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    networks: [public_proxy]
+    cpus: 1
+    mem_limit: 768m
+  # Moves the game forward: builds lists, locks at the deadline, settles, seals and sends reminders.
+  tick:
+    image: longball-web
+    container_name: longball-tick
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [web]
+    networks: [public_proxy]
+    mem_limit: 96m
+    command:
+      - node
+      - -e
+      - >-
+        const go = () => fetch("http://longball-web:3000/api/tick", { method: "POST", headers: { authorization: "Bearer " + process.env.TICK_SECRET } })
+        .then((r) => r.text()).then((t) => console.log(new Date().toISOString(), t.slice(0, 400)), (e) => console.error(new Date().toISOString(), e.message));
+        setTimeout(go, 20000); setInterval(go, 300000);
+networks:
+  public_proxy:
+    external: true

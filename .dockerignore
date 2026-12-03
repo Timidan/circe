@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+data
+ideation
+backup
+long-tail
+.agy-staff
+.claude
+.env*
+compose.yaml

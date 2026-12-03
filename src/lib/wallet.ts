@@ -1,0 +1,79 @@
+import { createPublicKey, randomBytes, verify } from "node:crypto";
+import { UserError, db, now } from "./db.ts";
+
+// Sign in with Solana. The server writes a message with a one-time nonce; the player's wallet signs it; the server
+// checks the signature against the address. No transaction is sent and nothing is paid. Keys never leave the wallet.
+
+const CHALLENGE_SECONDS = 600;
+const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/** Base58 to bytes, or null if the text is not base58. */
+export function base58(text: string): Uint8Array | null {
+  const [B58, B256, ZERO] = [BigInt(58), BigInt(256), BigInt(0)];
+  let n = ZERO;
+  for (const ch of text) {
+    const v = ALPHABET.indexOf(ch);
+    if (v < 0) return null;
+    n = n * B58 + BigInt(v);
+  }
+  const out: number[] = [];
+  while (n > ZERO) {
+    out.unshift(Number(n % B256));
+    n /= B256;
+  }
+  for (const ch of text) {
+    if (ch !== "1") break;
+    out.unshift(0);
+  }
+  return Uint8Array.from(out);
+}
+
+/** A Solana address is the base58 form of a 32-byte ed25519 public key. */
+export function publicKeyOf(address: unknown): Uint8Array {
+  const bytes = typeof address === "string" && address.length >= 32 && address.length <= 44 ? base58(address) : null;
+  if (!bytes || bytes.length !== 32) throw new UserError("That is not a Solana address.");
+  return bytes;
+}
+
+// The fixed DER prefix that wraps a raw 32-byte ed25519 key as SubjectPublicKeyInfo.
+const SPKI_ED25519 = Buffer.from("302a300506032b6570032100", "hex");
+
+/** Whether `signature` is the wallet's signature over `message`. */
+export function signedBy(address: string, message: string, signature: Uint8Array): boolean {
+  if (signature.length !== 64) return false;
+  const key = createPublicKey({ key: Buffer.concat([SPKI_ED25519, publicKeyOf(address)]), format: "der", type: "spki" });
+  return verify(null, Buffer.from(message, "utf8"), key, signature);
+}
+
+/** Write the message for this address to sign. It names the site, says what signing does, and carries a one-time nonce. */
+export function challenge(address: unknown, host: string): string {
+  publicKeyOf(address);
+  const t = now();
+  const message = [
+    `${host} wants you to sign in with your Solana account:`,
+    String(address),
+    "",
+    "Sign in to longball with this wallet. Signing is free and sends no transaction.",
+    "",
+    `URI: https://${host}`,
+    "Version: 1",
+    `Nonce: ${randomBytes(12).toString("hex")}`,
+    `Issued At: ${new Date(t * 1000).toISOString()}`,
+  ].join("\n");
+  const d = db();
+  d.prepare("DELETE FROM wallet_challenges WHERE expires_at < ?").run(t);
+  d.prepare("INSERT OR REPLACE INTO wallet_challenges (address, message, expires_at) VALUES (?, ?, ?)").run(String(address), message, t + CHALLENGE_SECONDS);
+  return message;
+}
+
+/** Check a signature against the open challenge for this address and spend the challenge. Returns the proven address. */
+export function prove(address: unknown, signatureBase64: unknown): string {
+  publicKeyOf(address);
+  const row = db().prepare("DELETE FROM wallet_challenges WHERE address = ? AND expires_at >= ? RETURNING message").get(String(address), now()) as
+    | { message: string }
+    | undefined;
+  if (!row) throw new UserError("That request has expired. Try again.", 410);
+  const signature = Buffer.from(String(signatureBase64 ?? ""), "base64");
+  if (!signedBy(String(address), row.message, signature)) throw new UserError("The signature does not match this wallet.", 401);
+  return String(address);
+}

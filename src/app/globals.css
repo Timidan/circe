@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+/*
+  longball looks like a market app: true black, white type, one big chart, and Solana violet for what is yours or
+  selected. Green and red are kept for prices going up and down. Surfaces are flat: a box is a step lighter than
+  the page, never a border or a glow. The accent token keeps its first name, volt.
+*/
+@theme {
+  --color-night: #000000;
+  --color-pitch: #0f0f0f;
+  --color-raised: #1a1a1a;
+  --color-line: #222222;
+  /* The edge of a control that has no text of its own, such as an empty input or an unchosen option: 3.1:1 on black. */
+  --color-edge: #5e5e5e;
+  --color-chalk: #ffffff;
+  --color-soft: #9b9b9b;
+  --color-volt: #a97bff;
+  --color-ink: #000000;
+  --color-up: #35d98a;
+  --color-down: #ff6b6b;
+  --color-sol-a: #9945ff;
+  --color-sol-b: #14f195;
+  /* Lean type: the heavy steps are pulled down, so nothing on the page is set heavier than 600. */
+  --font-weight-black: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-bold: 600;
+  --font-weight-semibold: 500;
+}
+@theme inline {
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--color-night);
+  color: var(--color-chalk);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--color-night);
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid var(--color-volt);
+  outline-offset: 2px;
+}
+/* Scores and titles: Geist at regular weight and tight tracking, large and quiet. */
+.display {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+/* Scores, places and counts: figures of one width, so a number reads the same in a table as on the board. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/*
+  Prices, changes, tickers and hashes: Geist Mono, the tape on an exchange screen.
+  No size here: these rules sit outside Tailwind's layers, so a size would override each element's own.
+*/
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* A box: one step lighter than the page. No border, no gradient, no shadow. */
+.card {
+  border-radius: 18px;
+  background: var(--color-pitch);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Motion. Every piece explains or confirms something, and every element's resting state is its final state:
+   with motion off, or if an animation never runs, the page is complete.
+*/
+
+/* A line that draws itself once, left to right, the way the week happened: the week chart and the small charts. */
+.arc-draw {
+  stroke-dasharray: 1 1;
+  animation: arc-draw var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) backwards;
+}
+@keyframes arc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A total counts up while the picks land. The digits are drawn by CSS; the real number sits beside them for screen readers. */
+@property --whole {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.count {
+  counter-reset: whole var(--whole);
+  animation: count var(--t, 1.4s) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+}
+.count::before {
+  content: counter(whole);
+}
+@keyframes count {
+  from {
+    --whole: 0;
+  }
+}
+
+/* The ticker: this week's lists running across the top, like every exchange. Hover or focus holds it still. */
+.ticker-track {
+  animation: ticker var(--t, 90s) linear infinite;
+}
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track,
+.ticker[data-paused] .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    overflow-x: auto;
+  }
+}
+
+/* Sections arrive in order, a beat apart. */
+.rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+}
+html.seen .rise {
+  animation: none;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* A chosen pick: the tick draws itself into the circle, quick and once. */
+.tick path {
+  stroke-dasharray: 1 1;
+  animation: arc-draw 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
+}
+
+/* A number that moved on a live refresh: a brief wash of green or red behind it, then gone. */
+.flash-up {
+  animation: flash-up 1.1s ease-out;
+}
+.flash-down {
+  animation: flash-down 1.1s ease-out;
+}
+@keyframes flash-up {
+  from {
+    background-color: color-mix(in oklab, var(--color-up) 35%, transparent);
+  }
+}
+@keyframes flash-down {
+  from {
+    background-color: color-mix(in oklab, var(--color-down) 35%, transparent);
+  }
+}
+
+/* A row or box that is a link lights a step under the pointer, so it reads as something to press. */
+@media (hover: hover) {
+  .lift {
+    transition: background-color 0.15s;
+  }
+  .lift:hover {
+    background-color: var(--color-raised);
+  }
+}
+
+/* A slot filling in the squad strip. */
+.pop {
+  animation: pop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

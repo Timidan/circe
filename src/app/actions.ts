@@ -1,0 +1,141 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { UserError, tx } from "@/lib/db";
+import { createLeague, joinLeague } from "@/lib/leagues";
+import { saveSquad } from "@/lib/rounds";
+import { SLOTS } from "@/lib/scoring";
+import { headers } from "next/headers";
+import { limit } from "@/lib/http";
+import { subscribe, unsubscribe } from "@/lib/push";
+import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, linkWallet, requirePlayer, signIn, signInWithWallet, transferCode } from "@/lib/session";
+import { challenge, prove } from "@/lib/wallet";
+
+export type FormState = { error: string };
+
+const message = (e: unknown) => (e instanceof UserError ? e.message : "Something went wrong on our side. Try again.");
+const text = (form: FormData, name: string) => String(form.get(name) ?? "");
+
+/**
+ * Save the squad from the pick form. A first-time player is created here, from a nickname alone, in the same
+ * transaction as their squad, so a refused squad leaves no player behind. With `join`, the player also joins that league.
+ */
+export async function save(_prev: FormState, form: FormData): Promise<FormState> {
+  const picks = Object.fromEntries(SLOTS.map((slot) => [slot, text(form, slot)]));
+  const extras = { vice: text(form, "vice"), chip: text(form, "chip"), guess: text(form, "guess") };
+  const join = text(form, "join");
+  let token: string | null = null;
+  try {
+    const player = await currentPlayer();
+    tx(() => {
+      let id = player?.id;
+      if (!id) {
+        cleanNickname(text(form, "nickname"));
+        const created = insertPlayer(text(form, "nickname"));
+        id = created.player.id;
+        token = created.token;
+      }
+      saveSquad(id, picks, text(form, "captain"), extras);
+      if (join) joinLeague(join, id);
+    });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  if (token) await signIn(token);
+  redirect(join ? `/l/${join.toUpperCase()}` : "/");
+}
+
+export async function startLeague(_prev: FormState, form: FormData): Promise<FormState> {
+  let code: string;
+  try {
+    const player = await requirePlayer();
+    const rules = {
+      format: text(form, "format"),
+      lives: Number(text(form, "lives")) || undefined,
+      captain: text(form, "captain"),
+      vice: text(form, "vice"),
+      chips: form.get("chips") === "on",
+      differential: form.get("differential") === "on",
+      median: form.get("median") === "on",
+    };
+    code = createLeague(player.id, form.get("name"), rules).code;
+  } catch (e) {
+    return { error: message(e) };
+  }
+  redirect(`/l/${code}`);
+}
+
+export async function join(_prev: FormState, form: FormData): Promise<FormState> {
+  const code = text(form, "code").trim().toUpperCase();
+  try {
+    const player = await requirePlayer();
+    joinLeague(code, player.id);
+  } catch (e) {
+    return { error: message(e) };
+  }
+  redirect(`/l/${code}`);
+}
+
+export type CodeState = { error: string; code?: string; expires_at?: number };
+
+export async function makeCode(): Promise<CodeState> {
+  try {
+    return { error: "", ...transferCode((await requirePlayer()).id) };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+export async function useCode(_prev: FormState, form: FormData): Promise<FormState> {
+  try {
+    await claimTransfer(form.get("code"));
+  } catch (e) {
+    return { error: message(e) };
+  }
+  redirect("/");
+}
+
+export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in"; nickname?: string };
+
+/** Step one of signing in with Solana: the message for this wallet to sign. */
+export async function walletChallenge(address: string): Promise<WalletStep> {
+  try {
+    limit(`wallet:${address}`, 10, 600);
+    const host = (await headers()).get("host") ?? "longball";
+    return { error: "", message: challenge(address, host) };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Sign this browser up for deadline reminders, or stop them. `endpoint` is the address the browser's push service gave it. */
+export async function reminders(endpoint: string, on: boolean): Promise<FormState> {
+  try {
+    const player = await requirePlayer();
+    limit(`push:${player.id}`, 10, 600);
+    if (on) subscribe(player.id, String(endpoint));
+    else unsubscribe(player.id, String(endpoint));
+    return { error: "" };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/**
+ * Step two: check the signature. A signed-in player gets the wallet linked; a visitor is signed in as the player
+ * who owns it.
+ */
+export async function walletFinish(address: string, signature: string): Promise<WalletStep> {
+  try {
+    const proven = prove(address, signature);
+    const player = await currentPlayer();
+    if (player) {
+      linkWallet(player.id, proven);
+      return { error: "", done: "linked", nickname: player.nickname };
+    }
+    const owner = await signInWithWallet(proven);
+    return { error: "", done: "signed-in", nickname: owner.nickname };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
