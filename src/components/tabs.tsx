@@ -5,9 +5,11 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 export type Tab = { id: string; label: ReactNode; panel: ReactNode };
 
 /**
- * One row of pill tabs and one panel at a time, so stacked sections take the space of one. The panels are rendered by
- * the server and only shown or hidden here. Arrow keys, Home and End move between tabs, as the tabs pattern expects.
- * `compact` draws smaller pills on one line, for tabs inside a card. A single section shows without a tab row.
+ * One track of tabs and one panel at a time, so stacked sections take the space of one. The tabs sit together inside
+ * a single grey track and the chosen one is a lighter block in it, so a selector never looks like a button: buttons
+ * are the shapes that stand alone. The panels are rendered by the server and only shown or hidden here. Arrow keys,
+ * Home and End move between tabs, as the tabs pattern expects. `compact` draws a smaller track, for tabs inside a
+ * card or another tab. A single section shows without a tab row.
  */
 export function Tabs({ label, tabs, className = "", compact }: { label: string; tabs: Tab[]; className?: string; compact?: boolean }) {
   const [chosen, setOn] = useState(tabs[0]?.id);
@@ -33,37 +35,41 @@ export function Tabs({ label, tabs, className = "", compact }: { label: string; 
     refs.current[to]?.focus();
   }
 
-  // On a phone the full-size row scrolls sideways and the next tab peeks past the edge.
-  // The compact row's own padding (taken back by the margin) holds the tabs' unseen tap areas, so they cannot make it scroll up and down.
-  const row = compact ? "-my-2 flex gap-1.5 overflow-x-auto py-2 [scrollbar-width:none]" : "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0";
-  // A finger needs 44px: full-size tabs are that tall on a phone; compact ones look 32px and carry an unseen 44px area.
-  const size = compact ? "relative h-8 px-3 text-[13px] after:absolute after:inset-x-0 after:-inset-y-[7px] lg:after:hidden" : "h-11 px-4 text-[14px] lg:h-10";
+  // A track wider than a phone scrolls sideways inside the page's gutter. The compact scroller's own padding (taken
+  // back by the margin) holds the tabs' unseen tap areas, so they cannot make it scroll up and down.
+  const scroller = compact ? "-my-2 flex overflow-x-auto py-2 [scrollbar-width:none]" : "-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0";
+  // The track is a tint of white, so it shows on the page and inside a card alike.
+  const track = `flex shrink-0 rounded-[12px] bg-chalk/8 ${compact ? "gap-px p-[3px]" : "gap-0.5 p-1"}`;
+  // A finger needs 44px: each tab carries an unseen area that reaches it on a phone.
+  const size = compact ? "h-7 px-2.5 text-[13px] after:-inset-y-2" : "h-9 px-3.5 text-[14px] after:-inset-y-1";
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} className={row}>
-        {tabs.map((t, i) => {
-          const selected = t.id === on;
-          return (
-            <button
-              key={t.id}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${base}-${t.id}`}
-              aria-selected={selected}
-              aria-controls={`${base}-${t.id}-panel`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setOn(t.id)}
-              onKeyDown={(e) => onKey(e, i)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.96] ${size} ${selected ? "bg-volt text-ink" : "border border-[#333] text-chalk hover:bg-raised"}`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+      <div className={scroller}>
+        <div role="tablist" aria-label={label} className={track}>
+          {tabs.map((t, i) => {
+            const selected = t.id === on;
+            return (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  refs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${base}-${t.id}`}
+                aria-selected={selected}
+                aria-controls={`${base}-${t.id}-panel`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setOn(t.id)}
+                onKeyDown={(e) => onKey(e, i)}
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-[9px] font-semibold whitespace-nowrap transition-colors duration-150 after:absolute after:inset-x-0 lg:after:hidden ${size} ${selected ? "bg-chalk/16 text-chalk" : "text-soft hover:text-chalk"}`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {tabs.map((t) => (
         <div key={t.id} role="tabpanel" id={`${base}-${t.id}-panel`} aria-labelledby={`${base}-${t.id}`} hidden={t.id !== on} className="mt-3">

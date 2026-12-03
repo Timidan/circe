@@ -37,9 +37,10 @@ const CHIP_TEXT: Record<Chip, [string, string]> = {
 const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk placeholder:text-soft/60 focus:border-volt";
 // The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them.
 const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,2fr)_minmax(92px,1fr)_minmax(120px,1fr)_80px] lg:gap-3 xl:gap-6";
-// A step in the row along the top: violet where you are, outlined otherwise.
-const stepChip = (on: boolean) =>
-  `flex h-11 shrink-0 items-center lg:h-10 gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-volt text-ink" : "border border-[#333] text-chalk hover:bg-pitch"}`;
+// A step in the track along the top of a phone, drawn like a tab: a lighter block where you are, white once it holds
+// a pick, grey while it is empty. The unseen area makes each one 44px tall for a finger.
+const stepChip = (on: boolean, done = false) =>
+  `relative flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] px-3 text-[14px] font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1 ${on ? "bg-chalk/16 text-chalk" : done ? "text-chalk" : "text-soft"}`;
 // Tailwind's lg. The wide chart is drawn by size, not hidden by CSS: a chart's fill breaks inside a hidden copy.
 const WIDE = "(min-width: 64rem)";
 const onWide = (change: () => void) => {
@@ -151,33 +152,35 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
         </div>
 
         {/* Where you are and what you have picked, on a phone. Each chip jumps to its step. A wide screen has the rail for this. */}
-        <div ref={steps} className="relative -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
-          {inPlay.map((l, i) => {
-            const a = pick(l);
-            return (
-              <button key={l.slot} type="button" onClick={() => go(i)} aria-current={step === i ? "step" : undefined} className={stepChip(step === i)}>
-                {a && <Coin src={a.image} name={a.name} size={20} />}
-                {a ? <span className="mono">${a.symbol}</span> : SHORT[l.slot]}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
-            aria-current={step === ROLES ? "step" : undefined}
-            className={stepChip(step === ROLES)}
-          >
-            {captainCoin && <Coin src={captainCoin.image} name={captainCoin.name} size={20} />}
-            Captain
-          </button>
-          <button
-            type="button"
-            onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : !captain ? setHint("Choose a captain first.") : go(FINISH))}
-            aria-current={step === FINISH ? "step" : undefined}
-            className={stepChip(step === FINISH)}
-          >
-            Review
-          </button>
+        <div ref={steps} className="relative -mx-4 mt-2 flex overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
+          <div className="flex shrink-0 gap-0.5 rounded-[12px] bg-chalk/8 p-1">
+            {inPlay.map((l, i) => {
+              const a = pick(l);
+              return (
+                <button key={l.slot} type="button" onClick={() => go(i)} aria-current={step === i ? "step" : undefined} className={stepChip(step === i, !!a)}>
+                  {a && <Coin src={a.image} name={a.name} size={20} />}
+                  {a ? <span className="mono">${a.symbol}</span> : SHORT[l.slot]}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
+              aria-current={step === ROLES ? "step" : undefined}
+              className={stepChip(step === ROLES, !!captainCoin)}
+            >
+              {captainCoin && <Coin src={captainCoin.image} name={captainCoin.name} size={20} />}
+              Captain
+            </button>
+            <button
+              type="button"
+              onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : !captain ? setHint("Choose a captain first.") : go(FINISH))}
+              aria-current={step === FINISH ? "step" : undefined}
+              className={stepChip(step === FINISH)}
+            >
+              Review
+            </button>
+          </div>
         </div>
 
         {list && (

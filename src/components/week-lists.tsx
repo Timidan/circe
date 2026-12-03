@@ -46,7 +46,7 @@ export function WeekLists({ round }: { round: Round }) {
           label: (
             <>
               {SLOT_SHORT[slot]}
-              <span className="num opacity-70">{list.length}</span>
+              <span className="num font-normal text-soft [[aria-selected=true]_&]:text-chalk/75">{list.length}</span>
             </>
           ),
           panel: (
