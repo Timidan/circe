@@ -30,13 +30,13 @@ export async function TopBar() {
   );
   return (
     <>
-      <header className="shell flex h-16 items-center justify-between lg:hidden">
+      <header className="shell working flex h-16 items-center justify-between lg:hidden">
         {home}
         {account}
       </header>
       <header className="sticky top-0 z-20 hidden border-b border-line bg-night lg:block">
         {/* Three columns, the outer two equal, so the four icons sit in the middle of the bar whatever the name's length. */}
-        <div className="shell grid h-16 grid-cols-[1fr_auto_1fr] items-stretch">
+        <div className="shell working grid h-16 grid-cols-[1fr_auto_1fr] items-stretch">
           <div className="flex items-center">{home}</div>
           <TopNav />
           <div className="flex items-center justify-end">{account}</div>

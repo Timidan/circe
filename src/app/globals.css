@@ -20,8 +20,6 @@
   --color-down: #ff6b6b;
   --color-sol-a: #9945ff;
   --color-sol-b: #14f195;
-  /* A very wide desktop: enough room for a third column. */
-  --breakpoint-3xl: 112.5rem;
   /* Lean type: the heavy steps are pulled down, so nothing on the page is set heavier than 600. */
   --font-weight-black: 600;
   --font-weight-extrabold: 600;
@@ -36,11 +34,13 @@
 html {
   /* Keyboard focus and in-page links stop clear of the top bar and the phone's tab bar, never underneath them. */
   scroll-padding-top: 5rem;
+  /* Keep the page from shifting sideways when a short step follows a long one. */
+  scrollbar-gutter: stable;
   scroll-padding-bottom: 6rem;
   /* The page's side gutter, for the page column and for anything pinned to the window that must line up with it. */
   --gutter: clamp(1rem, 3.2vw, 5rem);
-  /* The side column beside a page's main column: 360px on a laptop, wider as the screen grows. */
-  --rail: clamp(22.5rem, 24vw, 32rem);
+  /* The side column beside an app page's main column. */
+  --rail: 22.5rem;
   background: var(--color-night);
   color: var(--color-chalk);
   color-scheme: dark;
@@ -79,10 +79,17 @@ body {
 }
 
 /* The page column. It is as wide as the window, less a gutter that grows with the window (16px on a phone, 80px
-   on a very wide screen). There is no fixed maximum: the pages lay themselves out for the width they are given. */
+   on a very wide screen). The landing page uses it as it is. */
 @utility shell {
   width: 100%;
   padding-inline: var(--gutter);
+}
+
+/* The app's pages are places to pick, read a table and press a button, so their column stops at 1200px and sits in
+   the middle: on a wide screen a choice and the button that follows it stay close together. */
+@utility working {
+  max-width: calc(75rem + 2 * var(--gutter));
+  margin-inline: auto;
 }
 
 /* A box: one step lighter than the page. No border, no gradient, no shadow. */

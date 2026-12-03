@@ -8,7 +8,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
     <>
       <Ticker />
       <TopBar />
-      <div className="shell relative pb-28 lg:pt-8 lg:pb-20">{children}</div>
+      <div className="shell working relative pb-28 lg:pt-8 lg:pb-20">{children}</div>
       <Nav />
     </>
   );
