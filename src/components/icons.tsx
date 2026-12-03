@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// longball's own icons: one 24px grid, one 1.75 stroke, round ends, drawn in currentColor so states come from CSS.
+// circe's own icons: one 24px grid, one 1.75 stroke, round ends, drawn in currentColor so states come from CSS.
 // Outline is the resting form; `filled` is the active form, used by the tab bar.
 
 const PATHS = {

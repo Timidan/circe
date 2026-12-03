@@ -26,12 +26,12 @@ async function current(publicKey: string): Promise<State> {
 
 const SAY: Record<State, string> = {
   checking: "",
-  off: "A nudge a day and two hours before picks close if you have not picked yet, and one at Wednesday halftime.",
-  busy: "A nudge a day and two hours before picks close if you have not picked yet, and one at Wednesday halftime.",
-  on: "On for this browser: a day and two hours before picks close if you have not picked yet, and at Wednesday halftime.",
-  blocked: "Notifications are blocked for longball. Allow them in this browser's site settings, then reload the page.",
-  inapp: "Open longball in Chrome to get reminders. This in-app browser cannot show them.",
-  iphone: "On iPhone, add longball to your home screen first: tap Share, then Add to Home Screen, and open it from there.",
+  off: "Before picks close and at halftime.",
+  busy: "Before picks close and at halftime.",
+  on: "On for this browser.",
+  blocked: "Blocked. Allow notifications in site settings, then reload.",
+  inapp: "Open circe in Chrome to get reminders.",
+  iphone: "Tap Share, Add to Home Screen, then open it there.",
   unsupported: "This browser cannot show reminders.",
 };
 
@@ -62,7 +62,7 @@ export function Reminders({ publicKey, compact }: { publicKey: string; compact?:
       }
       setState("on");
     } catch {
-      setError("This browser could not set up reminders. Try again, or use Chrome.");
+      setError("Could not turn reminders on. Try again, or use Chrome.");
       setState("off");
     }
   }

@@ -98,7 +98,7 @@ export type SamplePick = { slot: (typeof SLOTS)[number]; list: string; size: num
 
 /**
  * The scoring rule shown on this week's real lists before anyone has played: had the last 7 days been a week of
- * longball, the best pick in each list and what the five would have scored, with the top scorer as captain.
+ * circe, the best pick in each list and what the five would have scored, with the top scorer as captain.
  * Built with the same `slotPoints` the game uses.
  */
 export function sampleFive(round: Round): { best: SamplePick[]; bestTotal: number } | null {

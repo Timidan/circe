@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  longball looks like a market app: true black, white type, one big chart, and Solana violet for what is yours or
+  circe looks like a market app: true black, white type, one big chart, and Solana violet for what is yours or
   selected. Green and red are kept for prices going up and down. Surfaces are flat: a box is a step lighter than
   the page, never a border or a glow. The accent token keeps its first name, volt.
 */
@@ -32,6 +32,9 @@
 }
 
 html {
+  /* Keyboard focus and in-page links stop clear of the top bar and the phone's tab bar, never underneath them. */
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 6rem;
   background: var(--color-night);
   color: var(--color-chalk);
   color-scheme: dark;
@@ -194,4 +197,201 @@ html.seen .rise {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   How it works (components/explainer.tsx): four small scenes on one 6s loop, each step starting --d after the one
+   before and each piece inside a step waiting --i beats. Only transform and opacity move. Every resting style is the
+   scene's last frame, so with motion off each step shows its finished state. The 0% frame of each scene is its
+   readable start state, shown during the stagger; anything that jumps back to the start does so while invisible.
+*/
+.ex-a {
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-delay: calc(var(--d, 0s) + var(--i, 0) * var(--beat, 0.3s) + var(--lag, 0s));
+}
+/* Paused while off screen, or while held by the pause button. */
+.ex[data-paused] .ex-a {
+  animation-play-state: paused;
+}
+
+/* 1. Pick: each coin is lobbed into its slot. x and y are eased apart, so the path is an arc; it stretches as it
+   falls, squashes as it lands and settles. The five leave in the same order at the end of the loop. */
+.ex-pick-x {
+  animation-name: ex-pick-x;
+  animation-timing-function: linear;
+}
+@keyframes ex-pick-x {
+  0%, 6% { opacity: 0; transform: translateX(-14px); }
+  9% { opacity: 1; }
+  16%, 80% { opacity: 1; transform: none; }
+  86% { opacity: 0; transform: none; }
+  100% { opacity: 0; transform: translateX(-14px); }
+}
+.ex-pick-y {
+  animation-name: ex-pick-y;
+}
+@keyframes ex-pick-y {
+  0%, 6% { transform: translateY(-20px); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+  11% { transform: translateY(-36px); animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.4); }
+  16%, 86% { transform: none; }
+  100% { transform: translateY(-20px); }
+}
+.ex-pick-land {
+  animation-name: ex-pick-land;
+  transform-origin: 50% 100%;
+}
+@keyframes ex-pick-land {
+  0%, 14% { transform: none; }
+  15.5% { transform: scale(0.9, 1.1); }
+  17.5% { transform: scale(1.16, 0.84); }
+  20.5% { transform: scale(0.97, 1.03); }
+  24%, 100% { transform: none; }
+}
+
+/* 2. Captain: the armband closes onto the coin, which gives a little under it; ×2 appears; the 10 winds down, then
+   rolls up and out as 20 rolls in, and the coin hops. The roll is shared with the league total in step 4. */
+.ex-ring {
+  animation-name: ex-ring;
+}
+@keyframes ex-ring {
+  0%, 5% { opacity: 0; transform: scale(1.6); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  11% { opacity: 1; transform: scale(0.92); animation-timing-function: ease-out; }
+  15%, 86% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: none; }
+}
+.ex-cap {
+  animation-name: ex-cap;
+}
+@keyframes ex-cap {
+  0%, 10% { transform: none; }
+  12% { transform: scale(0.92); }
+  16%, 26% { transform: none; animation-timing-function: ease-out; }
+  29% { transform: translateY(-4px); animation-timing-function: ease-in; }
+  33%, 100% { transform: none; }
+}
+.ex-x2 {
+  animation-name: ex-x2;
+}
+@keyframes ex-x2 {
+  0%, 14% { opacity: 0; transform: scale(0.25); animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1); }
+  19%, 86% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: none; }
+}
+.ex-was {
+  opacity: 0;
+  transform: translateY(-100%);
+  animation-name: ex-was;
+}
+@keyframes ex-was {
+  0%, 18% { opacity: 1; transform: none; animation-timing-function: ease-out; }
+  20% { opacity: 1; transform: translateY(12%); animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  25%, 84% { opacity: 0; transform: translateY(-100%); }
+  88% { opacity: 0; transform: none; }
+  94%, 100% { opacity: 1; transform: none; }
+}
+.ex-now {
+  animation-name: ex-now;
+}
+/* The new value starts out of sight below the window and moves in step with the old one, so they never overlap. */
+@keyframes ex-now {
+  0% { opacity: 0; transform: translateY(112%); }
+  19%, 20% { opacity: 1; transform: translateY(112%); animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  25% { transform: translateY(-6%); animation-timing-function: ease-in-out; }
+  28%, 86% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: none; }
+}
+
+/* 3 and 4. Rows start out of order and slide into it: a small wind-up away from where they are going, the move,
+   a slight overshoot and settle. --from is how many rows away a row starts; the one with furthest to climb is drawn
+   in front. Points then drop in, first place first. */
+.ex-sort {
+  --pitch: 30px;
+  animation-name: ex-sort;
+}
+@keyframes ex-sort {
+  0%, 26% { opacity: 1; transform: translateY(calc(var(--from) * var(--pitch))); animation-timing-function: ease-in-out; }
+  29% { transform: translateY(calc(var(--from) * (var(--pitch) + 3px))); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  39% { transform: translateY(calc(var(--from) * -2px)); animation-timing-function: ease-out; }
+  43%, 84% { opacity: 1; transform: none; }
+  90% { opacity: 0; transform: none; }
+  91% { opacity: 0; transform: translateY(calc(var(--from) * var(--pitch))); }
+  98%, 100% { opacity: 1; transform: translateY(calc(var(--from) * var(--pitch))); }
+}
+.ex-score {
+  animation-name: ex-score;
+}
+@keyframes ex-score {
+  0%, 44% { opacity: 0; transform: translateY(-8px); animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1); }
+  50%, 78% { opacity: 1; transform: none; }
+  84%, 100% { opacity: 0; transform: none; }
+}
+
+/* The game so far (app/page.tsx): each card's picture plays once, when the card is half on screen (PlayInView in
+   components/explainer.tsx), a beat after the card before (--d) and a beat per piece (--i). Until then each piece
+   holds its first frame; its resting style is its last, so with motion off every card is complete. */
+.sf-a {
+  animation-duration: 0.6s;
+  animation-fill-mode: backwards;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation-delay: calc(var(--d, 0s) + 0.15s + var(--i, 0) * var(--beat, 0.08s));
+}
+.sf > li:not([data-in]) :is(.sf-a, .count) {
+  animation-play-state: paused;
+}
+/* Players: each one slides in from behind the one before, overshoots a little and settles. */
+.sf-join {
+  animation-name: sf-join;
+  animation-duration: 0.5s;
+}
+@keyframes sf-join {
+  0% { opacity: 0; transform: translateX(-14px) scale(0.6); }
+  60% { opacity: 1; transform: translateX(2px) scale(1.06); }
+  100% { transform: none; }
+}
+/* Assets: one coin from each list, dealt off a stack along a slight arc, each swinging past its place and back. */
+.sf-fan {
+  --beat: 0.07s;
+  animation-name: sf-fan;
+  animation-duration: 0.7s;
+}
+@keyframes sf-fan {
+  0% { opacity: 0; transform: translateX(calc(var(--i) * -28px)) translateY(4px) rotate(-18deg); }
+  20% { opacity: 1; }
+  45% { transform: translateX(calc(var(--i) * -10px)) translateY(-3px) rotate(-4deg); }
+  75% { transform: translateX(2px) rotate(3deg); }
+  100% { transform: none; }
+}
+/* Leader: each score's bar grows from nothing to its length against the leader's, fast out and easing in. */
+.sf-bar {
+  --beat: 0.12s;
+  animation-name: sf-bar;
+  animation-duration: 0.9s;
+}
+@keyframes sf-bar {
+  from { transform: scaleX(0); }
+}
+/* Seals: the mark comes down like a stamp, lifted and turned, squashes as it lands and settles... */
+.sf-stamp {
+  animation-name: sf-stamp;
+  animation-duration: 0.55s;
+}
+@keyframes sf-stamp {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.7) rotate(-14deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  55% { opacity: 1; transform: scale(1.12, 0.82); animation-timing-function: ease-out; }
+  80% { transform: scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+/* ...then the transaction types itself in beside it, one character a step. */
+.sf-type {
+  transform: translateX(100%);
+  animation-name: sf-type;
+  animation-duration: 0.8s;
+  animation-timing-function: steps(var(--n), end);
+  animation-delay: calc(var(--d, 0s) + 0.6s);
+}
+@keyframes sf-type {
+  from { transform: none; }
 }

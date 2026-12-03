@@ -16,7 +16,7 @@ export function TickerPause() {
         setPaused(next);
         e.currentTarget.closest(".ticker")?.toggleAttribute("data-paused", next);
       }}
-      className="absolute inset-y-0 right-0 z-10 flex w-10 items-center justify-center border-l border-line bg-pitch text-soft hover:text-chalk"
+      className="absolute inset-y-0 right-0 z-10 flex w-11 items-center justify-center border-l border-line bg-pitch text-soft hover:text-chalk"
     >
       <Icon name={paused ? "play" : "pause"} size={16} />
     </button>

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Countdown } from "@/components/countdown";
 import { Flash } from "@/components/flash";
 import { Icon } from "@/components/icons";
 import { Change, Coin, Count, MovePill, SolanaMark, Spark } from "@/components/ui";
@@ -6,21 +7,23 @@ import { now } from "@/lib/db";
 import { pricePaths, weekMoves, type Points, type Round, type RoundAsset, type Squad } from "@/lib/rounds";
 import { SLOTS, change, squadScore, type Rules } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
-import { ordinal, short, timeLeft } from "@/lib/time";
+import { ordinal, short, timeLeft, usd } from "@/lib/time";
 
 /** "Week 2, live, 3 days left" or "Week 1, final". */
 export const weekLine = (r: Round) =>
   r.status === "final" ? `Week ${r.id}, final` : r.status === "live" ? `Week ${r.id}, live, ${timeLeft(r.ends_at)}` : `Week ${r.id}, open for picks`;
 
 /** The week's state as a word, in violet while it is being played. */
-export function WeekState({ round }: { round: Round }) {
+export function WeekState({ round, named = true }: { round: Round; named?: boolean }) {
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
-      <span className="font-semibold text-chalk">Week {round.id}</span>
+      {named && <span className="font-semibold text-chalk">Week {round.id}</span>}
       {round.status === "live" ? (
         <>
           <span className="font-semibold text-volt">Live</span>
-          <span className="text-soft">{timeLeft(round.ends_at)}</span>
+          <span className="text-soft">
+            Scoring ends in <Countdown until={round.ends_at} from={now()} />
+          </span>
         </>
       ) : (
         <span className="text-soft">{round.status === "final" ? "Final" : "Open for picks"}</span>
@@ -78,8 +81,9 @@ function WeekChart({ round, lock }: { round: Round; lock: Map<string, number> })
   const day = (i: number) => new Date((round.starts_at + (i + 0.5) * (span / 7)) * 1000).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Lagos" });
   const today = round.status === "final" ? -1 : Math.min(6, Math.floor(((now() - round.starts_at) / span) * 7));
   return (
-    <figure className="-mx-4 mt-5">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[190px] w-full" role="img" aria-label="Average move of the five picks through the week">
+    // Out to the page's edge on a phone, to the panel's edge inside a panel.
+    <figure className="-mx-4 mt-5 in-[.card]:-mx-5">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[190px] w-full @lg:h-[280px]" role="img" aria-label="Average move of the five picks through the week">
         {/* Where the week started: above it the five are up on average, below it down. */}
         <line x1="0" x2={W} y1={yOf(0)} y2={yOf(0)} stroke="var(--color-line)" strokeWidth="1.5" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
         {line && (
@@ -99,7 +103,7 @@ function WeekChart({ round, lock }: { round: Round; lock: Map<string, number> })
       </svg>
       <figcaption className="grid grid-cols-7 px-2 pt-2">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className={`mx-auto rounded-[8px] px-2 py-1 text-[13px] font-semibold ${i === today ? "bg-volt text-ink" : "text-volt"}`}>
+          <span key={i} className={`mx-auto rounded-[8px] px-2 py-1 text-[13px] ${i === today ? "bg-raised font-semibold text-chalk" : "text-soft"}`}>
             {day(i)}
           </span>
         ))}
@@ -127,9 +131,10 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
     const mine = points[slot]?.[key];
     const part = scored.parts[slot];
     const a = assets.find((x) => x.slot === slot && x.key === key);
-    const moved = a ? change(a.price_lock, final ? a.price_final : (a.price_now ?? a.price_lock)) : null;
+    const end = a ? (final ? a.price_final : (a.price_now ?? a.price_lock)) : null;
+    const moved = a ? change(a.price_lock, end) : null;
     return {
-      slot, key, name: a?.name ?? key, symbol: a?.symbol ?? "", image: a?.image ?? null, path: paths.get(key) ?? null, lock: a?.price_lock ?? null,
+      slot, key, name: a?.name ?? key, symbol: a?.symbol ?? "", image: a?.image ?? null, path: paths.get(key) ?? null, lock: a?.price_lock ?? null, end,
       moved: moved == null ? null : moved * 100,
       at: mine == null ? null : 1 + inList.filter((p) => p > mine).length, size: inList.length,
       scored: +(part.points * part.times + part.bonus).toFixed(1), times: part.times, captain: scored.captain === slot,
@@ -140,40 +145,51 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
   const lock = new Map(rows.filter((r) => r.lock).map((r) => [r.key, r.lock!]));
 
   return (
-    <div>
+    // Sized by its column, not the screen: the same week reads as a phone card in a side column and spreads out in a wide one.
+    <div className="@container">
       <WeekState round={round} />
       <p className="mt-3 text-[15px] text-soft">
         {who ?? "You"} · {ordinal(place)} of {of}
       </p>
-      <p className="display mt-0.5 text-[46px]">
+      <p className="display mt-0.5 text-[46px] @lg:text-[56px]">
         <Count value={scored.total} delay={0.1} duration={1.1} /> points
       </p>
       {average != null && (
         <p className="mt-1 text-[15px]">
-          <Change value={average} /> <span className="text-soft">average move {final ? "that week" : "this week"}</span>
+          <Change value={average} /> <span className="text-soft">average move</span>
         </p>
       )}
       {under}
       <WeekChart round={round} lock={lock} />
 
-      <h2 className="mt-7 text-[22px] font-semibold">{who ? `${who}'s five` : "Your five"}</h2>
+      <h2 className="mt-7 text-[22px] font-semibold in-[.card]:text-[18px]">{who ? `${who}'s five` : "Your five"}</h2>
       <ul className="mt-2">
         {rows.map((r) => (
-          <li key={r.slot} className="flex min-h-[68px] items-center gap-3 border-t border-line py-2 first:border-t-0">
+          <li key={r.slot} className="flex min-h-[68px] items-center gap-3 border-t border-line py-2 first:border-t-0 in-[.card]:-mx-5 in-[.card]:px-5 @lg:gap-5">
             <Coin src={r.image} name={r.name} size={36} ring={r.captain ? "captain" : undefined} solana={r.slot === "sol" || r.slot === "new"} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-semibold" title={r.name}>
-                {r.name}
-                {r.captain && <span className="ml-1.5 text-volt">×{r.times}</span>}
+              <span className="flex items-baseline text-[16px] font-semibold">
+                <span className="line-clamp-2" title={r.name}>
+                  {r.name}
+                </span>
+                {r.captain && <span className="ml-1.5 shrink-0 text-volt">×{r.times}</span>}
               </span>
-              <span className="block truncate text-[13px] text-soft">
+              <span className="block text-[13px] text-soft">
                 {r.at != null ? `${ordinal(r.at)} of ${r.size}` : "No price"} ·{" "}
                 <Flash value={r.scored}>
                   {r.scored} {r.scored === 1 ? "point" : "points"}
                 </Flash>
               </span>
             </span>
-            <Spark values={r.path} width={56} height={24} />
+            {r.lock != null && r.end != null && (
+              <span className="mono hidden text-[13px] whitespace-nowrap text-soft @xl:block">
+                {usd(r.lock)} → {usd(r.end)}
+              </span>
+            )}
+            {/* Too narrow for the chart too (a rail panel): the name and place keep the room. */}
+            <span className="hidden @min-[21rem]:block">
+              <Spark values={r.path} width={56} height={24} />
+            </span>
             <MovePill value={r.moved} />
           </li>
         ))}

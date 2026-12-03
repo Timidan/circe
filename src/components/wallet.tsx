@@ -23,7 +23,7 @@ function addPhoneWallet() {
   if (phoneWallet || !/android/i.test(navigator.userAgent)) return;
   phoneWallet = import("@solana-mobile/wallet-standard-mobile").then((m) =>
     m.registerMwa({
-      appIdentity: { name: "longball", uri: location.origin, icon: "icon.svg" },
+      appIdentity: { name: "circe", uri: location.origin, icon: "icon.svg" },
       chains: ["solana:mainnet"],
       authorizationCache: m.createDefaultAuthorizationCache(),
       chainSelector: m.createDefaultChainSelector(),
@@ -203,12 +203,12 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                     {inAppBrowser() ? (
                       <>
                         <p className="text-[15px]">This in-app browser cannot reach a wallet.</p>
-                        <p className="mt-1 text-[14px] text-soft">Open longball in Chrome, or inside your wallet app:</p>
+                        <p className="mt-1 text-[14px] text-soft">Open circe in Chrome, or inside your wallet app:</p>
                       </>
                     ) : (
                       <>
                         <p className="text-[15px]">No Solana wallet in this browser.</p>
-                        <p className="mt-1 text-[14px] text-soft">On a phone, open longball inside your wallet app:</p>
+                        <p className="mt-1 text-[14px] text-soft">On a phone, open circe inside your wallet app:</p>
                       </>
                     )}
                     <div className="mt-3 grid grid-cols-2 gap-2">

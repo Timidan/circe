@@ -20,6 +20,8 @@ export function change(lock: number | null, final: number | null): number | null
 
 /** A list this long or longer pays the full 10 down to 1. */
 export const FULL_RANGE_FROM = 10;
+/** The shortest list that plays: four places pay 7, 6, 5 and 4. Below that, places barely matter and one token can decide. */
+export const MIN_LIST = 4;
 const halfRange = (n: number) => ((TOP_POINTS - BOTTOM_POINTS) / 2) * Math.min(1, Math.max(0, n - 1) / (FULL_RANGE_FROM - 1));
 /** What first and last place pay in a list of `n`: [10, 1] from 10 entries up, narrower below. */
 export const pointsRange = (n: number): [number, number] => [round1(HALFWAY + halfRange(n)), round1(HALFWAY - halfRange(n))];

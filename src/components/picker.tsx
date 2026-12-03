@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { save } from "@/app/actions";
-import { Coin, MovePill, Spark, button } from "@/components/ui";
+import { Countdown } from "@/components/countdown";
+import { Coin, MovePill, Panel, Spark, button, title } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { pointsRange, type Chip, type Slot } from "@/lib/scoring";
+import { usd } from "@/lib/time";
 
 export type SlotList = {
   slot: Slot;
@@ -22,23 +24,37 @@ type Props = {
   tieBreak: string | null;
   needsNickname: boolean;
   join: string | null;
-  /** "3 days 14 hours left": time to the deadline. */
-  closes: string;
+  /** The deadline, and the server's time when the page was made, both in unix seconds. */
+  until: number;
+  from: number;
 };
 
 const SHORT: Record<Slot, string> = { blue: "Blue chip", sol: "Solana", new: "New", stock: "Stock", gold: "Gold or fund" };
 const CHIP_TEXT: Record<Chip, [string, string]> = {
-  triple: ["Triple captain", "Your captain scores ×3 this week"],
-  shield: ["Shield", "Your worst pick scores at least 5.5"],
+  triple: ["Triple captain", "Captain scores ×3"],
+  shield: ["Shield", "Worst pick scores at least 5.5"],
 };
 const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk placeholder:text-soft/60 focus:border-volt";
+// The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them.
+const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,1fr)_92px_120px_80px] lg:gap-3 xl:gap-6";
+// A step in the row along the top: violet where you are, outlined otherwise.
+const stepChip = (on: boolean) =>
+  `flex h-11 shrink-0 items-center lg:h-10 gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-volt text-ink" : "border border-[#333] text-chalk hover:bg-pitch"}`;
+// Tailwind's lg. The wide chart is drawn by size, not hidden by CSS: a chart's fill breaks inside a hidden copy.
+const WIDE = "(min-width: 64rem)";
+const onWide = (change: () => void) => {
+  const m = matchMedia(WIDE);
+  m.addEventListener("change", change);
+  return () => m.removeEventListener("change", change);
+};
 
 /**
  * Picking as a market app would do it: one step on screen at a time. A step for each list, then captain and
- * vice-captain, then the chip and save. The chips along the top say where you are and what you have picked;
- * the white button at the bottom is always the next step.
+ * vice-captain, then the chip and save. On a phone the chips along the top say where you are and the white button
+ * at the bottom is always the next step; on a wide screen a rail beside the step holds your five, the clock and the
+ * button.
  */
-export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, join, closes }: Props) {
+export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, join, until, from }: Props) {
   const inPlay = lists.filter((l) => l.assets.length);
   const ROLES = inPlay.length;
   const FINISH = inPlay.length + 1;
@@ -52,8 +68,28 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
     return gap >= 0 ? gap : initial.captain ? FINISH : ROLES;
   });
   const [hint, setHint] = useState("");
+  // Typed values live here, not in the inputs, so going back to change a pick does not wipe them.
+  const [nickname, setNickname] = useState("");
+  const [guess, setGuess] = useState(initial.guess == null ? "" : String(initial.guess));
+  const [extras, setExtras] = useState(!!initial.chip || initial.guess != null);
   const [state, action, pending] = useActionState(save, { error: "" });
   const list = inPlay[step];
+  const pick = (l: SlotList) => l.assets.find((x) => x.key === picks[l.slot]);
+  const roleOf = (s: Slot) => (captain === s ? "captain" : vice === s ? "vice" : undefined);
+  const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false);
+  const captainPick = inPlay.find((l) => l.slot === captain);
+  const captainCoin = captainPick && pick(captainPick);
+
+  // On a phone the steps scroll sideways: keep the current one in view, also when the page opens on a later step.
+  const steps = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = steps.current;
+    const on = row?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
+  }, [step]);
+
+  // All five picked and a captain named: only the review is left.
+  const complete = firstGap(picks) < 0 && !!captain;
 
   function go(to: number) {
     setHint("");
@@ -75,6 +111,8 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
     if (list && !picks[list.slot]) return setHint(`Pick one ${SHORT[list.slot].toLowerCase()} to go on.`);
     if (step === ROLES && !captain) return setHint("Choose a captain to go on.");
     const gap = firstGap(picks);
+    // Everything chosen already: this was a look back at one list, so return to the review.
+    if (list && complete) return go(FINISH);
     go(step < ROLES - 1 ? step + 1 : gap >= 0 && step < ROLES ? gap : step + 1);
   }
   // The save button stays enabled; pressing it early says what is missing and goes to the first gap.
@@ -88,193 +126,236 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
   }
 
   const nextLabel =
-    step < ROLES - 1 ? `Next: ${SHORT[inPlay[step + 1].slot]}` : step === ROLES - 1 ? "Next: captain" : step === ROLES ? "Next: chip and save" : null;
+    list && complete ? "Back to review" : step < ROLES - 1 ? `Next: ${SHORT[inPlay[step + 1].slot]}` : step === ROLES - 1 ? "Next: captain" : step === ROLES ? "Next: review" : null;
+  // The button only offers a step you can take: a list needs its pick first (tapping one moves on by itself), the
+  // captain step needs a captain. Until then the screen says what to pick, and no button contradicts it.
+  const ready = list ? !!picks[list.slot] : step === ROLES ? !!captain : true;
+  const [best, worst] = list ? pointsRange(list.assets.length) : [0, 0];
 
   return (
-    <form action={action} onSubmit={check} className="pb-24">
-      <div className="flex min-h-12 items-center justify-between">
-        {step > 0 ? (
-          <button type="button" onClick={() => go(step - 1)} aria-label="Back" className="-ml-2 flex size-11 items-center justify-center rounded-full active:bg-raised">
-            <Icon name="left" size={24} />
-          </button>
-        ) : (
-          <Link href="/" aria-label="Back to this week" className="-ml-2 flex size-11 items-center justify-center rounded-full active:bg-raised">
-            <Icon name="left" size={24} />
-          </Link>
-        )}
-        <p className="num text-[15px] text-soft">Closes in {closes.replace(" left", "")}</p>
-      </div>
-
-      {/* Where you are and what you have picked. Each chip jumps to its list. */}
-      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {inPlay.map((l, i) => {
-          const a = l.assets.find((x) => x.key === picks[l.slot]);
-          const on = step === i;
-          return (
-            <button
-              key={l.slot}
-              type="button"
-              onClick={() => go(i)}
-              aria-current={on ? "step" : undefined}
-              className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-volt text-ink" : "border border-[#333] text-chalk"}`}
-            >
-              {a && <Coin src={a.image} name={a.name} size={20} />}
-              {a ? <span className="mono">${a.symbol}</span> : SHORT[l.slot]}
+    <form action={action} onSubmit={check} className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+      <div>
+        <div className="flex min-h-12 items-center justify-between lg:hidden">
+          {step > 0 ? (
+            <button type="button" onClick={() => go(step - 1)} aria-label="Back" className="-ml-2 flex size-11 items-center justify-center rounded-full active:bg-raised">
+              <Icon name="left" size={24} />
             </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
-          aria-current={step >= ROLES ? "step" : undefined}
-          className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors ${step >= ROLES ? "bg-volt text-ink" : "border border-[#333] text-chalk"}`}
-        >
-          Captain
-        </button>
-      </div>
-
-      {list && (
-        <section key={list.slot} className="rise mt-5">
-          <h2 className="display text-[40px]">{list.title}</h2>
-          <p className="mt-1 text-[15px] text-soft">
-            Pick one. Points come from where it finishes in this list this week: first scores {pointsRange(list.assets.length)[0]}, last scores{" "}
-            {pointsRange(list.assets.length)[1]}.
+          ) : (
+            <Link href="/app" aria-label="Back to this week" className="-ml-2 flex size-11 items-center justify-center rounded-full active:bg-raised">
+              <Icon name="left" size={24} />
+            </Link>
+          )}
+          <p className="text-[15px] text-soft">
+            Closes in <Countdown until={until} from={from} />
           </p>
-          <details className="mt-1 text-[14px] text-soft">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-volt">How this list is made</summary>
-            <p className="pb-2">{list.rule}</p>
-          </details>
-          <div role="radiogroup" aria-label={list.title} onKeyDown={roving} className="-mx-4 mt-1">
-            {list.assets.map((a, i) => {
-              const on = picks[list.slot] === a.key;
-              return (
-                <button
-                  key={a.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  tabIndex={on || (!picks[list.slot] && i === 0) ? 0 : -1}
-                  title={a.name}
-                  onClick={() => choose(list.slot, a.key)}
-                  className={`flex min-h-[68px] w-full items-center gap-3 border-t border-line px-4 text-left transition-colors ${on ? "bg-volt/10" : "hover:bg-pitch active:bg-raised"}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}
+        </div>
+
+        {/* Where you are and what you have picked, on a phone. Each chip jumps to its step. A wide screen has the rail for this. */}
+        <div ref={steps} className="relative -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+          {inPlay.map((l, i) => {
+            const a = pick(l);
+            return (
+              <button key={l.slot} type="button" onClick={() => go(i)} aria-current={step === i ? "step" : undefined} className={stepChip(step === i)}>
+                {a && <Coin src={a.image} name={a.name} size={20} />}
+                {a ? <span className="mono">${a.symbol}</span> : SHORT[l.slot]}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
+            aria-current={step === ROLES ? "step" : undefined}
+            className={stepChip(step === ROLES)}
+          >
+            {captainCoin && <Coin src={captainCoin.image} name={captainCoin.name} size={20} />}
+            Captain
+          </button>
+          <button
+            type="button"
+            onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : !captain ? setHint("Choose a captain first.") : go(FINISH))}
+            aria-current={step === FINISH ? "step" : undefined}
+            className={stepChip(step === FINISH)}
+          >
+            Review
+          </button>
+        </div>
+
+        {list && (
+          <section key={list.slot} className="rise mt-5 lg:mt-0">
+            <h2 className={title}>{list.title}</h2>
+            <p className="mt-1 text-[15px] text-soft">
+              <span className="font-semibold text-chalk">
+                Pick {step + 1} of {inPlay.length}
+              </span>{" "}
+              · 1st scores {best} · last {worst}
+            </p>
+            <details className="mt-1 max-w-xl text-[14px] text-soft">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-volt">How this list is made</summary>
+              <p className="pb-2">{list.rule}</p>
+            </details>
+            {/* Header and rows hang 16px out on both sides, so their radios line up with the title's left edge. */}
+            <div className={`-mx-4 mt-2 flex justify-end px-4 pb-2 text-[13px] text-soft ${COLS}`}>
+              <span className="hidden lg:col-start-2 lg:block">Asset</span>
+              <span className="hidden text-right lg:block">Price</span>
+              <span className="lg:text-center">7 days</span>
+              <span className="hidden text-right lg:block">Move</span>
+            </div>
+            <div role="radiogroup" aria-label={list.title} onKeyDown={roving} className="-mx-4">
+              {list.assets.map((a, i) => {
+                const on = picks[list.slot] === a.key;
+                return (
+                  <button
+                    key={a.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    tabIndex={on || (!picks[list.slot] && i === 0) ? 0 : -1}
+                    title={a.name}
+                    onClick={() => choose(list.slot, a.key)}
+                    className={`flex min-h-[68px] w-full items-center gap-3 border-t border-line px-4 text-left transition-colors ${COLS} ${on ? "bg-volt/10" : "hover:bg-pitch active:bg-raised"}`}
                   >
-                    {on && <Icon name="check" size={14} className="tick" />}
-                  </span>
-                  <Coin src={a.image} name={a.name} size={36} solana={list.slot === "sol" || list.slot === "new"} />
-                  <span className="min-w-0 flex-1">
-                    <span className="mono block truncate text-[16px] font-semibold">${a.symbol}</span>
-                    <span className="block truncate text-[13px] text-soft">{a.name}</span>
-                  </span>
-                  <Spark values={a.spark} width={52} height={24} />
-                  <MovePill value={a.change7d} />
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-[13px] text-soft">Moves are over the last 7 days.</p>
-        </section>
-      )}
-
-      {step === ROLES && (
-        <section className="rise mt-5">
-          <h2 className="display text-[40px]">Captain</h2>
-          <p className="mt-1 text-[15px] text-soft">{chip === "triple" ? "Your captain scores ×3 this week." : "Your captain scores double."}</p>
-          <Roles title="Captain" lists={inPlay} picks={picks} selected={captain} onPick={makeCaptain} tone="captain" />
-          {captain && (
-            <>
-              <h3 className="mt-8 text-[22px] font-semibold">Vice-captain</h3>
-              <p className="mt-1 text-[15px] text-soft">Takes over if your captain has no price at the deadline.</p>
-              <Roles
-                title="Vice-captain"
-                lists={inPlay.filter((l) => l.slot !== captain)}
-                picks={picks}
-                selected={vice}
-                onPick={(s) => setVice(vice === s ? null : s)}
-                tone="vice"
-              />
-            </>
-          )}
-        </section>
-      )}
-
-      {step === FINISH && (
-        <section className="rise mt-5">
-          <h2 className="display text-[40px]">Your five</h2>
-          <ul className="mt-4 flex justify-between">
-            {inPlay.map((l) => {
-              const a = l.assets.find((x) => x.key === picks[l.slot]);
-              const role = captain === l.slot ? "captain" : vice === l.slot ? "vice" : undefined;
-              return (
-                <li key={l.slot} className="flex w-[19%] flex-col items-center gap-1.5">
-                  <span className="relative flex">
-                    <Coin src={a?.image} name={a?.name ?? l.slot} size={48} ring={role} solana={l.slot === "sol" || l.slot === "new"} />
-                    {role && (
-                      // Top right: the bottom right corner carries the Solana badge on Solana picks.
-                      <span className={`absolute -top-1 -right-1 rounded-md px-1 text-[12px] font-black ${role === "captain" ? "bg-volt text-ink" : "bg-chalk text-ink"}`}>
-                        {role === "captain" ? (chip === "triple" ? "×3" : "×2") : "V"}
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}
+                    >
+                      {on && <Icon name="check" size={14} className="tick" />}
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      <Coin src={a.image} name={a.name} size={36} solana={list.slot === "sol" || list.slot === "new"} />
+                      <span className="min-w-0 flex-1">
+                        <span className="mono block truncate text-[16px] font-semibold">${a.symbol}</span>
+                        <span className="block truncate text-[13px] text-soft">{a.name}</span>
                       </span>
-                    )}
-                  </span>
-                  <span className="mono w-full truncate text-center text-[12px] font-semibold">${a?.symbol}</span>
-                </li>
-              );
-            })}
-          </ul>
+                    </span>
+                    <span className="mono hidden text-right text-[15px] lg:block">{usd(a.price)}</span>
+                    <Spark values={a.spark} width={wide ? 120 : 52} height={wide ? 32 : 24} className="max-[359px]:hidden" />
+                    <MovePill value={a.change7d} className="lg:justify-self-end" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-          <h3 className="mt-8 text-[22px] font-semibold">Chip</h3>
-          <p className="mt-1 text-[15px] text-soft">Each chip once a season of four weeks.</p>
-          <div role="radiogroup" aria-label="Chip" onKeyDown={roving} className="-mx-4 mt-2">
-            {(["", "triple", "shield"] as const).map((c) => {
-              const out = c !== "" && chipsLeft[c] < 1 && initial.chip !== c;
-              const on = chip === c;
-              return (
-                <button
-                  key={c || "none"}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  tabIndex={on ? 0 : -1}
-                  disabled={out}
-                  onClick={() => setChip(c)}
-                  className={`flex min-h-16 w-full items-center gap-3 border-t border-line px-4 text-left transition-colors disabled:opacity-40 ${on ? "bg-volt/10" : "hover:bg-pitch"}`}
-                >
-                  <Icon name={c === "triple" ? "triple" : c === "shield" ? "shield" : "none"} size={24} className={on ? "text-volt" : "text-soft"} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-semibold">{c ? CHIP_TEXT[c][0] : "No chip"}</span>
-                    <span className="block text-[13px] text-soft">{c ? (out ? "Played this season" : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
-                  </span>
-                  <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}>
-                    {on && <Icon name="check" size={14} className="tick" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {step === ROLES && (
+          <section className="rise mt-5 lg:mt-0">
+            <h2 className={title}>Captain</h2>
+            <p className="mt-1 text-[15px] text-soft">{chip === "triple" ? "Your captain scores ×3 this week." : "Your captain scores double."}</p>
+            <Roles title="Captain" lists={inPlay} all={inPlay} picks={picks} selected={captain} onPick={makeCaptain} tone="captain" />
+            {captain && (
+              <>
+                <h3 className="mt-8 text-[22px] font-semibold lg:mt-10">Vice-captain</h3>
+                <p className="mt-1 text-[15px] text-soft">Optional. Covers your captain if its price is missing.</p>
+                <Roles
+                  title="Vice-captain"
+                  lists={inPlay.filter((l) => l.slot !== captain)}
+                  all={inPlay}
+                  picks={picks}
+                  selected={vice}
+                  onPick={(s) => setVice(vice === s ? null : s)}
+                  tone="vice"
+                />
+              </>
+            )}
+          </section>
+        )}
 
-          {tieBreak && (
-            <label className="mt-8 block">
-              <span className="block text-[22px] font-semibold">Tie-break</span>
-              <span className="mt-1 block text-[15px] text-soft">{tieBreak}&apos;s change by the end of the week. If points are level, the closer guess wins. Optional.</span>
-              <span className="mt-3 flex items-center gap-2">
-                <input name="guess" type="number" inputMode="decimal" step="0.1" min={-100} max={1000} defaultValue={initial.guess ?? ""} placeholder="2.5" className={`${field} num w-32`} />
-                <span className="text-[18px] font-semibold">%</span>
-              </span>
-            </label>
-          )}
+        {step === FINISH && (
+          <section className="rise mt-5 lg:mt-0">
+            <h2 className={title}>Review</h2>
+            {/* On a wide screen the rail already shows the five beside the save button. */}
+            <div className="lg:hidden">
+              <ul className="mt-4 flex justify-between">
+                {inPlay.map((l) => {
+                  const a = pick(l);
+                  const role = roleOf(l.slot);
+                  return (
+                    <li key={l.slot} className="flex w-[19%] flex-col items-center gap-1.5">
+                      <span className="relative flex">
+                        <Coin src={a?.image} name={a?.name ?? l.slot} size={48} ring={role} solana={l.slot === "sol" || l.slot === "new"} />
+                        {role && (
+                          // Top right: the bottom right corner carries the Solana badge on Solana picks.
+                          <span className={`absolute -top-1 -right-1 rounded-md px-1 text-[12px] font-black ${role === "captain" ? "bg-volt text-ink" : "bg-chalk text-ink"}`}>
+                            {role === "captain" ? (chip === "triple" ? "×3" : "×2") : "V"}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mono w-full truncate text-center text-[12px] font-semibold">${a?.symbol}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
 
-          {needsNickname && (
-            <label className="mt-8 block">
-              <span className="block text-[22px] font-semibold">Your nickname</span>
-              <span className="mt-1 block text-[15px] text-soft">Shown in tables. No account, email or wallet.</span>
-              <input name="nickname" required minLength={2} maxLength={20} autoComplete="nickname" className={`mt-3 ${field}`} />
-            </label>
-          )}
-        </section>
-      )}
+            {/* The one thing a new player must give comes first, in sight of the save button. */}
+            {needsNickname && (
+              <label className="mt-8 block lg:mt-6 lg:max-w-xl">
+                <span className="block text-[22px] font-semibold">Your nickname</span>
+                <span className="mt-1 block text-[15px] text-soft">Shown in tables. No account needed.</span>
+                <input name="nickname" required minLength={2} maxLength={20} autoComplete="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} className={`mt-3 ${field}`} />
+              </label>
+            )}
+
+            {/* Optional choices fold away, with what is chosen still in view. */}
+            <details open={extras} onToggle={(e) => setExtras(e.currentTarget.open)} className="group mt-8 border-y border-line lg:max-w-[38rem]">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="text-[16px] font-semibold">Chip and tie-break</span>
+                <span className="flex items-center gap-2 text-[14px] text-soft">
+                  {chip ? CHIP_TEXT[chip][0] : "No chip"}
+                  {guess ? ` · ${guess}%` : ""}
+                  <Icon name="down" size={18} className="transition-transform duration-200 group-open:rotate-180" />
+                </span>
+              </summary>
+            <p className="text-[15px] text-soft">Optional. Each chip once per season.</p>
+            <div role="radiogroup" aria-label="Chip" onKeyDown={roving} className="-mx-4 mt-2 lg:mx-0">
+              {(["", "triple", "shield"] as const).map((c) => {
+                const out = c !== "" && chipsLeft[c] < 1 && initial.chip !== c;
+                const on = chip === c;
+                return (
+                  <button
+                    key={c || "none"}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    tabIndex={on ? 0 : -1}
+                    disabled={out}
+                    onClick={() => setChip(c)}
+                    className={`flex min-h-16 w-full items-center gap-3 border-t border-line px-4 text-left transition-colors disabled:opacity-40 ${on ? "bg-volt/10" : "hover:bg-pitch"}`}
+                  >
+                    <Icon name={c === "triple" ? "triple" : c === "shield" ? "shield" : "none"} size={24} className={on ? "text-volt" : "text-soft"} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[16px] font-semibold">{c ? CHIP_TEXT[c][0] : "No chip"}</span>
+                      <span className="block text-[13px] text-soft">{c ? (out ? "Played this season" : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
+                    </span>
+                    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}>
+                      {on && <Icon name="check" size={14} className="tick" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {tieBreak && (
+              <label className="mt-6 block pb-5">
+                <span className="block text-[16px] font-semibold">Guess {tieBreak}&apos;s weekly move</span>
+                <span className="mt-1 block text-[14px] text-soft">The closest guess wins a tie.</span>
+                <span className="mt-3 flex max-w-60 items-center gap-2">
+                  <input name="guess" type="number" inputMode="decimal" step="0.1" min={-100} max={1000} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="2.5" className={`${field} num`} />
+                  <span className="text-[18px] font-semibold">%</span>
+                </span>
+              </label>
+            )}
+            </details>
+          </section>
+        )}
+
+        {inPlay.length < lists.length && step === 0 && (
+          <p className="mt-3 text-[13px] text-soft">
+            {lists.filter((l) => !l.assets.length).map((l) => l.title).join(" and ")} {lists.length - inPlay.length === 1 ? "is" : "are"} out this week. Everyone
+            picks {inPlay.length}.
+          </p>
+        )}
+      </div>
 
       {inPlay.map((l) => picks[l.slot] && <input key={l.slot} type="hidden" name={l.slot} value={picks[l.slot]} />)}
       {captain && <input type="hidden" name="captain" value={captain} />}
@@ -282,32 +363,99 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
       <input type="hidden" name="chip" value={chip} />
       {join && <input type="hidden" name="join" value={join} />}
 
-      {inPlay.length < lists.length && step === 0 && (
-        <p className="mt-3 text-[13px] text-soft">
-          {lists.filter((l) => !l.assets.length).map((l) => l.title).join(" and ")} {lists.length - inPlay.length === 1 ? "is" : "are"} out this week, so
-          everyone picks {inPlay.length}.
+      {/*
+        The rail on a wide screen: one window with your five, the clock and the next step. The button is a single element
+        shared with the phone, so below lg the panel's box dissolves (`contents`) and only the pinned button shows; for
+        the same reason the title is drawn here, hidden on a phone, rather than through Panel's `title`.
+      */}
+      <Panel className="max-lg:contents lg:sticky lg:top-24">
+        <h2 className="mb-3 hidden min-h-8 items-center text-[18px] font-semibold lg:flex">Your five</h2>
+        <ul className="-mx-5 hidden lg:block">
+          {inPlay.map((l, i) => {
+            const a = pick(l);
+            const role = roleOf(l.slot);
+            return (
+              <li key={l.slot}>
+                <button
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-current={step === i ? "step" : undefined}
+                  className={`flex h-12 w-full items-center gap-3 border-t border-line px-5 text-left transition-colors ${step === i ? "bg-raised" : "hover:bg-raised"}`}
+                >
+                  <span className="w-[92px] shrink-0 text-[14px] text-soft">{SHORT[l.slot]}</span>
+                  {a ? (
+                    <>
+                      <Coin src={a.image} name={a.name} size={24} ring={role} />
+                      <span className="mono min-w-0 flex-1 truncate text-[15px] font-semibold">${a.symbol}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-edge" />
+                      <span className="flex-1 text-[15px] text-soft">Not picked</span>
+                    </>
+                  )}
+                  {role && (
+                    <span className={`shrink-0 text-[14px] font-semibold ${role === "captain" ? "text-volt" : "text-chalk"}`}>
+                      {role === "captain" ? `Captain ${chip === "triple" ? "×3" : "×2"}` : "Vice"}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
+              aria-current={step === ROLES ? "step" : undefined}
+              className={`flex h-12 w-full items-center gap-3 border-t border-line px-5 text-left transition-colors ${step === ROLES ? "bg-raised" : "hover:bg-raised"}`}
+            >
+              <span className="w-[92px] shrink-0 text-[14px] text-soft">Captain</span>
+              {captainCoin ? (
+                <>
+                  <Coin src={captainCoin.image} name={captainCoin.name} size={24} ring="captain" />
+                  <span className="mono min-w-0 flex-1 truncate text-[15px] font-semibold">${captainCoin.symbol}</span>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-edge" />
+                  <span className="flex-1 text-[15px] text-soft">Not chosen</span>
+                </>
+              )}
+            </button>
+          </li>
+        </ul>
+        <p className="-mx-5 hidden h-12 items-center justify-between border-t border-line px-5 text-[15px] text-soft lg:flex">
+          Closes in <Countdown until={until} from={from} className="text-chalk" />
         </p>
-      )}
 
-      {/* The next step, pinned above the tab bar so it is always under the thumb. */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-night px-4 pt-2 pb-3">
-        <div className="mx-auto max-w-md">
-          {(hint || state.error) && (
-            <p role="alert" className="mb-2 text-center text-[15px] font-semibold text-down">
-              {hint || state.error}
-            </p>
-          )}
-          {step === FINISH ? (
-            <button type="submit" disabled={pending} className={button.primary}>
-              {pending ? "Saving" : join ? "Save and join" : "Save your five"}
-            </button>
-          ) : (
-            <button type="button" onClick={next} className={button.primary}>
-              {nextLabel}
-            </button>
-          )}
-        </div>
-      </div>
+        {/*
+          The next step: pinned above the tab bar on a phone so it is always under the thumb; at the foot of the rail on
+          a wide screen. It is only there when there is a step to take or something to say.
+        */}
+        {(step === FINISH || ready || hint || state.error) && (
+          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-night px-4 pt-2 pb-3 lg:static lg:bg-transparent lg:p-0 lg:pt-2">
+            <div className="mx-auto max-w-md">
+              {(hint || state.error) && (
+                <p role="alert" className="mb-2 text-center text-[15px] font-semibold text-down">
+                  {hint || state.error}
+                </p>
+              )}
+              {step === FINISH ? (
+                <button type="submit" disabled={pending} className={button.primary}>
+                  {pending ? "Saving" : join ? "Save and join" : "Save your five"}
+                </button>
+              ) : (
+                ready && (
+                  <button type="button" onClick={next} className={button.primary}>
+                    {nextLabel}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        )}
+      </Panel>
     </form>
   );
 }
@@ -326,12 +474,15 @@ function roving(e: React.KeyboardEvent<HTMLElement>) {
   items[(at + step + items.length) % items.length].focus();
 }
 
-/** Choose the captain, or the vice-captain, from the five. */
-function Roles({ title, lists, picks, selected, onPick, tone }: {
-  title: string; lists: SlotList[]; picks: Partial<Record<Slot, string>>; selected: Slot | null; onPick: (s: Slot) => void; tone: "captain" | "vice";
+/**
+ * Choose the captain, or the vice-captain, from the five. On a wide screen each is a large tile with its name. Each pick
+ * keeps its column of `all`, so the vice-captain row lines up under the captain row with the captain's place left empty.
+ */
+function Roles({ title, lists, all, picks, selected, onPick, tone }: {
+  title: string; lists: SlotList[]; all: SlotList[]; picks: Partial<Record<Slot, string>>; selected: Slot | null; onPick: (s: Slot) => void; tone: "captain" | "vice";
 }) {
   return (
-    <div role="radiogroup" aria-label={title} className="mt-4 flex justify-between gap-1" onKeyDown={roving}>
+    <div role="radiogroup" aria-label={title} className="mt-4 grid gap-1 lg:gap-3" style={{ gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))` }} onKeyDown={roving}>
       {lists.map((l, i) => {
         const a = l.assets.find((x) => x.key === picks[l.slot]);
         const on = selected === l.slot;
@@ -344,12 +495,14 @@ function Roles({ title, lists, picks, selected, onPick, tone }: {
             tabIndex={on || (!selected && i === 0) ? 0 : -1}
             aria-label={a?.name}
             onClick={() => onPick(l.slot)}
-            className={`flex w-[19%] flex-col items-center gap-1.5 rounded-[14px] py-2.5 transition-colors ${on ? (tone === "captain" ? "bg-volt/15" : "bg-chalk/10") : ""}`}
+            style={{ gridColumnStart: all.indexOf(l) + 1 }}
+            className={`flex flex-col items-center gap-1.5 rounded-[14px] py-2.5 transition-colors lg:rounded-[18px] lg:px-3 lg:py-6 ${on ? (tone === "captain" ? "bg-volt/15" : "bg-chalk/10") : "lg:bg-pitch lg:hover:bg-raised"}`}
           >
             <span className={`flex ${on ? "pop" : ""}`}>
               <Coin src={a?.image} name={a?.name ?? l.slot} size={44} ring={on ? tone : undefined} />
             </span>
-            <span className={`mono w-full truncate text-center text-[12px] font-semibold ${on ? "text-chalk" : "text-soft"}`}>${a?.symbol}</span>
+            <span className={`mono w-full truncate text-center text-[12px] font-semibold lg:text-[15px] ${on ? "text-chalk" : "text-soft"}`}>${a?.symbol}</span>
+            <span className="hidden w-full truncate text-center text-[13px] text-soft lg:block">{a?.name}</span>
           </button>
         );
       })}

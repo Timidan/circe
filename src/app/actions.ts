@@ -42,7 +42,9 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
     return { error: message(e) };
   }
   if (token) await signIn(token);
-  redirect(join ? `/l/${join.toUpperCase()}` : "/");
+  // Back to where the result of the save shows: the league just joined, or the dashboard with the saved five.
+  // ("/" is the landing page.) The flag makes that page say so once.
+  redirect(join ? `/l/${join.toUpperCase()}?joined=1` : "/app?saved=1");
 }
 
 export async function startLeague(_prev: FormState, form: FormData): Promise<FormState> {
@@ -73,7 +75,7 @@ export async function join(_prev: FormState, form: FormData): Promise<FormState>
   } catch (e) {
     return { error: message(e) };
   }
-  redirect(`/l/${code}`);
+  redirect(`/l/${code}?joined=1`);
 }
 
 export type CodeState = { error: string; code?: string; expires_at?: number };
@@ -92,7 +94,7 @@ export async function useCode(_prev: FormState, form: FormData): Promise<FormSta
   } catch (e) {
     return { error: message(e) };
   }
-  redirect("/");
+  redirect("/app");
 }
 
 export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in"; nickname?: string };
@@ -101,7 +103,7 @@ export type WalletStep = { error: string; message?: string; done?: "linked" | "s
 export async function walletChallenge(address: string): Promise<WalletStep> {
   try {
     limit(`wallet:${address}`, 10, 600);
-    const host = (await headers()).get("host") ?? "longball";
+    const host = (await headers()).get("host") ?? "circe";
     return { error: "", message: challenge(address, host) };
   } catch (e) {
     return { error: message(e) };

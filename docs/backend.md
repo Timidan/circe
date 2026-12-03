@@ -1,4 +1,4 @@
-# longball backend
+# circe backend
 
 One Next.js server, one SQLite file and one scheduled call. Pages and JSON routes read the database; only the engine talks to Coingecko and Solana.
 
@@ -105,14 +105,14 @@ A player may also link a Solana wallet (Sign in with Solana, through any Wallet 
 
 A signed-in player can turn on deadline reminders for a browser (`/me`, or on the home page after entering). Each tick, after the lock, results and seal, `remind()` in `src/lib/push.ts` sends one push a day before the deadline and one two hours before, only to players with no squad in the open round. A reminder is recorded before it is sent, so a push service that is down never causes repeats. In the last two hours the day-before reminder is marked done rather than sent late.
 
-The push carries no message, so it needs no encryption: just a VAPID token signed with `VAPID_PRIVATE_KEY` for the push service's origin. The browser wakes `public/sw.js`, which reads `/api/round` and shows "Week N closes in X hours". The server only posts to the big browsers' push services (Google, Mozilla, Microsoft, Apple); a 404 or 410 deletes the subscription. Keep the VAPID pair once deployed: a new pair cuts off every signed-up browser. On iPhone, Safari offers notifications only to longball added to the home screen.
+The push carries no message, so it needs no encryption: just a VAPID token signed with `VAPID_PRIVATE_KEY` for the push service's origin. The browser wakes `public/sw.js`, which reads `/api/round` and shows "Week N closes in X hours". The server only posts to the big browsers' push services (Google, Mozilla, Microsoft, Apple); a 404 or 410 deletes the subscription. Keep the VAPID pair once deployed: a new pair cuts off every signed-up browser. On iPhone, Safari offers notifications only to circe added to the home screen.
 
 ## Seal and proof
 
 Each squad has a fingerprint: the SHA-256 of its **sealed text**, a JSON string of the round, player id, five picks, captain, vice-captain, ranking, chip, guess and a random salt. At the lock, the fingerprints of all squads are sorted and hashed pairwise into one root (an unpaired node moves up unchanged). The root and the squad count go on Solana as a memo:
 
 ```
-longball round 1: 3 squads, root 6aad…5f63
+circe round 1: 3 squads, root 6aad…5f63
 ```
 
 The memo is written after the deadline and before any result is known, so it shows that no squad was added or changed afterwards. To check one squad, `GET /api/squads/{id}/proof` and:
@@ -126,7 +126,7 @@ The salt, and so the proof, is only released after the deadline. Without `SOLANA
 The results are sealed the same way when the week ends. In the settle, each squad's line in the final standings becomes a leaf, `sha256("<squad fingerprint>:<total to one decimal>")` (the total written like `39.0`), and the sorted leaves are hashed into a results root (`results_root`, `results_count`). It is written as a second memo:
 
 ```
-longball round 1 results: 3 squads, root 9f1c…02ab
+circe round 1 results: 3 squads, root 9f1c…02ab
 ```
 
 `GET /api/rounds/{id}` returns each squad's `hash` and `total` once the deadline has passed, and `results_seal` once the week is final, so anyone can rebuild the results root and check it against the memo. Entries prove no squad changed after the deadline; results prove no score changed after the end. Both memos go through one sender in `seal.ts`, retried on later ticks until they land.

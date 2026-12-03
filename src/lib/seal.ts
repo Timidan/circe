@@ -28,13 +28,13 @@ export const unsealed = () =>
 export async function sealRound(round: Round): Promise<("entries" | "results")[]> {
   const done: ("entries" | "results")[] = [];
   if (round.seal_root && !round.seal_tx) {
-    const signature = await sendMemo(`longball round ${round.id}: ${round.seal_count} squads, root ${round.seal_root}`);
+    const signature = await sendMemo(`circe round ${round.id}: ${round.seal_count} squads, root ${round.seal_root}`);
     if (!signature) return done;
     db().prepare("UPDATE rounds SET seal_tx = ? WHERE id = ? AND seal_tx IS NULL").run(signature, round.id);
     done.push("entries");
   }
   if (round.results_root && !round.results_tx) {
-    const signature = await sendMemo(`longball round ${round.id} results: ${round.results_count} squads, root ${round.results_root}`);
+    const signature = await sendMemo(`circe round ${round.id} results: ${round.results_count} squads, root ${round.results_root}`);
     if (!signature) return done;
     db().prepare("UPDATE rounds SET results_tx = ? WHERE id = ? AND results_tx IS NULL").run(signature, round.id);
     done.push("results");

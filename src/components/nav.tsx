@@ -7,16 +7,39 @@ import { Icon, type IconName } from "@/components/icons";
 // The tab bar of a market app: four icons on black. Where you are is said by shape and colour: the icon you are on
 // is filled and white, the others are outlines in grey. Each tab still has its name for screen readers and on hover.
 const TABS: { href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
-  { href: "/", label: "This week", icon: "week", match: (p) => p === "/" || p.startsWith("/week") || p.startsWith("/s/") },
+  { href: "/app", label: "This week", icon: "week", match: (p) => p === "/app" || p.startsWith("/week") || p.startsWith("/s/") },
   { href: "/pick", label: "Pick", icon: "pick", match: (p) => p.startsWith("/pick") },
   { href: "/leagues", label: "Leagues", icon: "leagues", match: (p) => p.startsWith("/l") },
   { href: "/me", label: "You", icon: "you", match: (p) => p.startsWith("/me") },
 ];
 
+/** On a wide screen the same four places sit along the top bar as words, the one you are on in white over a violet rule. */
+export function TopNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Main" className="flex h-full items-stretch">
+      {TABS.map((t) => {
+        const on = t.match(path);
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={on ? "page" : undefined}
+            className={`relative flex items-center px-4 text-[15px] font-semibold transition-colors duration-150 ${on ? "text-chalk" : "text-soft hover:text-chalk"}`}
+          >
+            {t.label}
+            <span aria-hidden="true" className={`absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-volt transition-opacity duration-200 ${on ? "opacity-100" : "opacity-0"}`} />
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function Nav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-night pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {TABS.map((t) => {
           const on = t.match(path);

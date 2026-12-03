@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { BRAND } from "@/lib/brand";
 
-// Lets a phone add longball to its home screen and open it like an app. On iPhone, reminders only work from there.
+// Lets a phone add circe to its home screen and open it like an app. On iPhone, reminders only work from there.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "longball",
-    short_name: "longball",
+    name: "circe",
+    short_name: "circe",
     description: "Pick five from coins, stocks and gold, name a captain, and beat your friends. Free, every week.",
-    start_url: "/",
+    start_url: "/app",
     display: "standalone",
     background_color: BRAND.night,
     theme_color: BRAND.night,

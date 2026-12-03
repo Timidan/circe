@@ -53,7 +53,7 @@ export function challenge(address: unknown, host: string): string {
     `${host} wants you to sign in with your Solana account:`,
     String(address),
     "",
-    "Sign in to longball with this wallet. Signing is free and sends no transaction.",
+    "Sign in to circe with this wallet. Signing is free and sends no transaction.",
     "",
     `URI: https://${host}`,
     "Version: 1",

@@ -1,5 +1,5 @@
 import Image, { getImageProps } from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 // Small shared pieces, so every page uses the same surfaces, buttons, coins, changes and charts.
 
@@ -11,10 +11,35 @@ const GECKO = "https://coin-images.coingecko.com/";
 export const logo = (src: string, size: number) => (src.startsWith(GECKO) ? getImageProps({ src, alt: "", width: size, height: size }).props.src : src);
 
 // Pill buttons, as market apps draw them: the one next step is white, everything else is a dark pill.
+/** Every page's title: the same size on every page, so moving between tabs never jumps. */
+export const title = "display text-[40px] lg:text-[56px]";
+
+// The three kinds, by weight: `primary` is the one next step on a screen, `secondary` any other action, `link` a way
+// somewhere else said in words. Inside a panel or on a phone, buttons fill the width; in a wide main column they
+// size to their words (add `lg:w-auto lg:min-w-60`).
 export const button = {
-  primary: "flex h-14 w-full items-center justify-center rounded-full bg-chalk px-6 text-[17px] font-semibold text-ink transition-[scale,background-color] active:scale-[0.96] disabled:bg-raised disabled:text-soft",
+  primary: "flex h-14 w-full items-center justify-center rounded-full bg-chalk px-8 text-[17px] font-semibold text-ink transition-[scale,background-color] active:scale-[0.96] disabled:bg-raised disabled:text-soft",
   secondary: "flex h-12 items-center justify-center rounded-full bg-raised px-5 text-[16px] font-semibold text-chalk transition-[scale,background-color] hover:bg-[#262626] active:scale-[0.96]",
+  link: "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-volt transition-opacity hover:opacity-80",
 };
+
+/**
+ * A window: a flat box one step lighter than the page, with an optional title and one action on the right. Side
+ * rails are a stack of these; main columns stay unboxed. Rows inside reach the box's edges with `-mx-5 px-5`.
+ */
+export function Panel({ title, action, children, className = "", delay = 0 }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; delay?: number }) {
+  return (
+    <section className={`rise card p-5 ${className}`} style={{ "--d": `${delay}s` } as CSSProperties}>
+      {(title || action) && (
+        <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+          {title && <h2 className="text-[18px] font-semibold">{title}</h2>}
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
 
 /** A price move as a filled pill, green up and red down, the way market apps show a change beside a chart. */
 export function MovePill({ value, className = "" }: { value: number | null | undefined; className?: string }) {
@@ -29,16 +54,27 @@ export function MovePill({ value, className = "" }: { value: number | null | und
   );
 }
 
-/** Solana's mark: three slanted bars in its own gradient. */
-export function SolanaMark({ size = 14, className = "" }: { size?: number; className?: string }) {
+/**
+ * The gradient every Solana mark paints with, defined once per page in the layout. Each mark used to carry its own copy
+ * with the same id, and a copy inside a hidden element (the desktop bar on a phone) left every later mark black.
+ */
+export function SolanaDefs() {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
+    <svg width="0" height="0" aria-hidden="true" className="absolute">
       <defs>
         <linearGradient id="sol-g" x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
           <stop stopColor="var(--color-sol-a)" />
           <stop offset="1" stopColor="var(--color-sol-b)" />
         </linearGradient>
       </defs>
+    </svg>
+  );
+}
+
+/** Solana's mark: three slanted bars in its own gradient. */
+export function SolanaMark({ size = 14, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
       {/* The bars span x 2.6–22.1 and y 4–19.2; shifted so they sit in the middle of the square. */}
       <g fill="url(#sol-g)" transform="translate(-.35 .4)">
         <path d="M6.2 15.6a.7.7 0 0 1 .5-.2h15c.3 0 .5.4.3.6l-3 3a.7.7 0 0 1-.5.2h-15c-.3 0-.5-.4-.3-.6l3-3Z" />
@@ -128,6 +164,8 @@ export function Change({ value, className = "" }: { value: number | null | undef
 
 /** A small price chart. Green if it ended higher than it started, red if lower. It draws itself once, left to right. */
 export function Spark({ values, width = 64, height = 24, className = "" }: { values: number[] | null | undefined; width?: number; height?: number; className?: string }) {
+  // Each chart needs its own gradient id: the same asset can be drawn twice on a page, once inside a hidden tab.
+  const id = useId();
   if (!values || values.length < 2) return <span style={{ width, height }} className={`inline-block ${className}`} />;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -136,7 +174,6 @@ export function Spark({ values, width = 64, height = 24, className = "" }: { val
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   const up = values.at(-1)! >= values[0];
   const color = up ? "var(--color-up)" : "var(--color-down)";
-  const id = `sp-${Math.round(values[0] * 1e6) % 1e9}-${values.length}-${up ? 1 : 0}`;
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={`shrink-0 overflow-visible ${className}`}>
       <defs>

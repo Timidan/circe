@@ -13,7 +13,7 @@ export function Logo() {
   return (
     <span className="inline-flex items-center gap-2">
       <Mark dot="var(--color-volt)" />
-      <span className="text-[22px] leading-none font-black tracking-[-0.035em]">longball</span>
+      <span className="text-[22px] leading-none font-black tracking-[-0.035em]">circe</span>
     </span>
   );
 }

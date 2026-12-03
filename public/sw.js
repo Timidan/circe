@@ -1,4 +1,4 @@
-// longball's service worker. It only shows reminders: no fetch handler and no cache, so every page is always fresh
+// circe's service worker. It only shows reminders: no fetch handler and no cache, so every page is always fresh
 // from the server. A push arrives with no message; what it says is decided here from the open round alone, so it
 // works the same on a phone that has been signed out.
 
@@ -10,7 +10,7 @@
 function message({ now, round }) {
   const left = round.deadline - now;
   if (left > (round.ends_at - round.deadline) / 2) {
-    return { kind: "halftime", title: `Week ${round.id - 1} halftime`, body: "See where your five stand.", url: "/" };
+    return { kind: "halftime", title: `Week ${round.id - 1} halftime`, body: "See where your five stand.", url: "/app" };
   }
   const hours = Math.max(1, Math.round(left / 3600));
   return {
@@ -24,7 +24,7 @@ function message({ now, round }) {
 self.addEventListener("push", (event) => {
   event.waitUntil(
     (async () => {
-      let m = { kind: "deadline", title: "longball", body: "Your week on longball.", url: "/" };
+      let m = { kind: "deadline", title: "circe", body: "Your week on circe.", url: "/app" };
       try {
         m = message(await (await fetch("/api/round")).json());
       } catch {
@@ -37,5 +37,5 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data?.url ?? "/"));
+  event.waitUntil(self.clients.openWindow(event.notification.data?.url ?? "/app"));
 });

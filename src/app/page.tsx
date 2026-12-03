@@ -1,313 +1,334 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { ShareButton } from "@/components/forms";
+import type { CSSProperties, ReactNode } from "react";
+import { Countdown } from "@/components/countdown";
+import { Explainer, PlayInView } from "@/components/explainer";
+import { Flash } from "@/components/flash";
+import { FlipClock } from "@/components/flip-clock";
+import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
 import { Logo } from "@/components/logo";
-import { Reminders } from "@/components/reminders";
-import { Result } from "@/components/result";
-import { Change, Coin, Count, MovePill, Section, WalletAvatar, button } from "@/components/ui";
-import { WalletConnect } from "@/components/wallet";
+import { Ticker } from "@/components/ticker";
+import { Tabs } from "@/components/tabs";
+import { Change, Coin, SolanaMark, Spark, button } from "@/components/ui";
+import { SLOT_SHORT } from "@/components/week-lists";
 import { ATTRIBUTION } from "@/lib/coingecko";
-import { leaguesOf } from "@/lib/leagues";
-import { pushKey } from "@/lib/push";
-import { ensureRound, getRound, openRoundId, roundAssets, squadOf, squads, table, type Round } from "@/lib/rounds";
-import { FULL_RANGE_FROM, SLOTS, pointsRange } from "@/lib/scoring";
-import { currentPlayer, type Player } from "@/lib/session";
-import { MIN_LIST } from "@/lib/slots";
-import { ordinal } from "@/lib/time";
-import { latestRound, leagueStanding, rivals, sampleFive } from "@/lib/views";
+import { now } from "@/lib/db";
+import { ensureRound, getRound, openRoundId, roundAssets, squads, table, type Round, type RoundAsset } from "@/lib/rounds";
+import { MIN_LIST, SLOTS } from "@/lib/scoring";
+import { explorerUrl } from "@/lib/seal";
+import { short } from "@/lib/time";
+import { latestRound } from "@/lib/views";
 
-const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" } as const;
-// "First of 4 new tokens": each list named the way the sentence reads.
-const PLURAL = { blue: "blue chips", sol: "Solana tokens", new: "new tokens", stock: "stocks", gold: "gold and funds" } as const;
-const RULES = [
-  `Pick one from each list: a blue-chip coin, a Solana token, a new Solana token, a stock, and gold or a fund. A list with fewer than ${MIN_LIST} assets in a week sits out, and you pick one fewer.`,
-  "Each pick is ranked against the rest of its list by how much its price rises in the week after picks close. Even in a week when everything falls, the one that falls least comes first.",
-  `In a list of ${FULL_RANGE_FROM} or more, first scores ${pointsRange(FULL_RANGE_FROM)[0]} and last scores ${pointsRange(FULL_RANGE_FROM)[1]}, spaced evenly between. A smaller list has a narrower range: in a list of 5, from ${pointsRange(5)[0]} down to ${pointsRange(5)[1]}.`,
-  "Your captain scores double. It is free, with no money in or out.",
-];
+// The front door: what the game is, the week as it stands, and the way in. Picking happens in the app.
 
-export default async function Home() {
-  await connection(); // deadlines and tables depend on the time of the request
-  const player = await currentPlayer();
+const rise = (d: number) => ({ "--d": `${d}s` }) as CSSProperties;
+const day = (t: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(t * 1000);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const anyOf = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+/** The one next step: into the app. Full width on phones, sized to its words from there up. */
+function OpenApp() {
+  return (
+    <Link href="/app" className={`${button.primary} sm:w-auto sm:min-w-60`}>
+      Open app
+    </Link>
+  );
+}
+
+export default async function Landing() {
+  await connection(); // the clock, the counts and the prices depend on the time of the request
   const open = ensureRound(openRoundId());
   const latest = latestRound(open);
-  const played = latest.id !== open.id ? latest : undefined;
-  const before = played && played.status === "live" && played.id > 1 ? getRound(played.id - 1) : undefined;
-  const entered = player ? squadOf(open.id, player.id) : undefined;
+  const live = latest.id !== open.id && latest.status === "live" ? latest : undefined;
+  const assets = roundAssets(open.id);
+  const bySlot = SLOTS.map((slot) => assets.filter((a) => a.slot === slot));
+  // A list under MIN_LIST assets sits out the week, as it does in the picker.
+  const lists = bySlot.filter((l) => l.length >= MIN_LIST);
+  // The explainer picks a real coin from each of this week's lists, a different one on each visit.
+  const coins = bySlot.filter((l) => l.length).map((l) => anyOf(l)).map((a) => ({ name: a.name, image: a.image, solana: a.slot === "sol" || a.slot === "new" }));
+  const entered = squads(open.id);
 
   return (
-    <main className="mx-auto max-w-md lg:max-w-5xl">
-      <header className="flex items-center justify-between py-4">
-        <Logo />
-        {player ? (
-          <Link href="/me" className="flex min-h-11 items-center gap-2 rounded-full bg-raised pr-4 pl-1.5 text-[15px] font-semibold">
-            {player.wallet ? <WalletAvatar address={player.wallet} size={30} /> : <span className="w-2" />}
-            {player.nickname}
+    <>
+      <LiveRefresh seconds={60} />
+      <Ticker />
+      <header className="sticky top-0 z-20 border-b border-line bg-night">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 lg:px-8">
+          <Link href="/" className="flex min-h-11 items-center">
+            <Logo />
           </Link>
-        ) : (
-          <WalletConnect label="Connect" compact />
-        )}
+          <Link href="/app" className={button.secondary}>
+            Open app
+          </Link>
+        </div>
       </header>
 
-      {/* One column on a phone; on a wide screen the week in play sits beside everything else. */}
-      {player ? (
-        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
-          <h1 className="sr-only">Your week on longball</h1>
-          <div>{played && <YourWeek round={played} player={player} />}</div>
+      <main className="mx-auto max-w-[1200px] px-4 lg:px-8">
+        <section className="grid grid-cols-1 gap-10 pt-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-16 lg:pt-20">
           <div>
-            <OpenWeek round={open} player={player} delay={0.15} />
-            {!entered && <SampleFive round={open} delay={0.2} />}
-            <YourLeagues player={player} round={played ?? open} />
-            {before && <LastResult round={before} player={player} />}
+            <h1 className="rise display text-[48px] sm:text-[64px] lg:text-[52px] xl:text-[76px]" style={rise(0)}>
+              Pick five.
+              <br />
+              <span className="text-volt">Beat your friends.</span>
+            </h1>
+            <p className="rise mt-5 text-[17px] text-pretty text-soft lg:text-[20px]" style={rise(0.08)}>
+              A free weekly market game. Coins, stocks and gold.
+            </p>
+            <div className="rise mt-8 flex items-center gap-3" style={rise(0.16)}>
+              <OpenApp />
+              <a href="#how" className={`${button.link} shrink-0 px-3`}>
+                How it works
+                <Icon name="down" size={18} />
+              </a>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
-          <div>
-            <Section className="mt-4">
-              <h1 className="display text-[44px] lg:text-[60px]">
-                Pick five.
-                <br />
-                <span className="text-volt">Beat your friends.</span>
-              </h1>
-              <ol className="mt-5 space-y-3">
-                {RULES.map((rule, i) => (
-                  <li key={rule} className="flex gap-3 text-[16px] leading-snug">
-                    <span className="num w-4 shrink-0 font-semibold text-volt">{i + 1}</span>
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ol>
-            </Section>
-            <OpenWeek round={open} player={null} delay={0.1} />
-            <SampleFive round={open} delay={0.15} />
+          <ThisWeek round={open} lists={lists} players={entered.length} />
+        </section>
+
+        <section id="how" aria-labelledby="how-title" className="mt-12 scroll-mt-24">
+          <h2 id="how-title" className="text-[22px] font-semibold">
+            How it works
+          </h2>
+          <div className="mt-3">
+            <Explainer coins={coins} />
           </div>
-          <div>{played && <Leader round={played} />}</div>
-        </div>
-      )}
+        </section>
 
-      <footer className="mt-12 text-[13px] text-soft">
-        A game, not advice. Points and places are longball&apos;s own, from where each pick finished in its list. {ATTRIBUTION}.
-      </footer>
-    </main>
-  );
-}
+        <section aria-labelledby="so-far" className="mt-12">
+          <h2 id="so-far" className="text-[22px] font-semibold">
+            The game so far
+          </h2>
+          {/* The cards' pictures wait for a script to say they are on screen. Without scripts, show them as they end. */}
+          <noscript>
+            <style>{".sf-a { animation: none !important; }"}</style>
+          </noscript>
+          <PlayInView className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Players round={open} names={entered.map((s) => s.nickname)} live={live} />
+            <InPlay lists={lists} />
+            <Leader latest={latest} open={open} />
+            <Seals open={open} />
+          </PlayInView>
+        </section>
 
-/** The week in play, or just finished: your points, the week as a chart, and where your five stand. */
-async function YourWeek({ round, player }: { round: Round; player: Player }) {
-  const { list, points } = await table(round);
-  const i = list.findIndex((s) => s.player_id === player.id);
-  if (i < 0 || !points) return <Leader round={round} />;
-  return (
-    <Section className="mt-2">
-      {round.status === "live" && <LiveRefresh />}
-      <Result round={round} squad={list[i]} points={points} assets={roundAssets(round.id)} place={i + 1} of={list.length} under={<Rivals round={round} player={player} />} />
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <ShareButton
-          wide
-          url={`/s/${list[i].id}`}
-          title="My longball week"
-          text={`I'm ${ordinal(i + 1)} of ${list.length} in week ${round.id} on longball. Think you can call the week better?`}
-          label="Share"
-        />
-        <Link href={`/week/${round.id}`} className={`w-full ${button.secondary}`}>
-          Full table
-        </Link>
-      </div>
-    </Section>
-  );
-}
+        <section aria-labelledby="closes" className="card mt-12 flex flex-col items-center px-5 py-10 text-center lg:py-14">
+          <h2 id="closes" className="text-[22px] font-semibold">
+            Week {open.id} closes in
+          </h2>
+          <FlipClock until={open.starts_at} from={now()} className="mt-4 text-[40px] sm:text-[56px] lg:text-[72px]" />
+          <div className="mt-8 flex w-full justify-center">
+            <OpenApp />
+          </div>
+        </section>
+      </main>
 
-/** For a visitor: the real leader of the week in play, so the first screen shows the game, not a promise of it. */
-async function Leader({ round }: { round: Round }) {
-  const { list, points } = await table(round);
-  if (!list.length || !points) return null;
-  return (
-    <Section delay={0.25} className="mt-10 lg:mt-4">
-      <Result round={round} squad={list[0]} points={points} assets={roundAssets(round.id)} place={1} of={list.length} who={list[0].nickname} />
-      <h2 className="mt-8 text-[22px] font-semibold">Top five</h2>
-      <ol className="mt-2">
-        {list.slice(0, 5).map((s, i) => (
-          <li key={s.id} className="grid min-h-14 grid-cols-[1.75rem_1fr_auto] items-center gap-2 border-t border-line first:border-t-0">
-            <span className="num text-[15px] text-soft">{i + 1}</span>
-            <span className="text-[16px] font-semibold">{s.nickname}</span>
-            <span className="num text-[17px] font-semibold">{s.total?.toFixed(1)}</span>
-          </li>
-        ))}
-      </ol>
-      <Link href={`/week/${round.id}`} className={`mt-4 w-full ${button.secondary}`}>
-        All {list.length} squads and every pick
-      </Link>
-    </Section>
-  );
-}
-
-function countdown(until: number) {
-  const left = Math.max(0, until - Math.floor(Date.now() / 1000));
-  const d = Math.floor(left / 86_400);
-  const h = Math.floor((left % 86_400) / 3600);
-  const m = Math.floor((left % 3600) / 60);
-  return d ? `${d}d ${h}h` : `${h}h ${m}m`;
-}
-
-/** The week taking picks: the time to the deadline, and your five or the button to pick them. */
-function OpenWeek({ round, player, delay }: { round: Round; player: Player | null; delay: number }) {
-  const assets = roundAssets(round.id);
-  const entered = squads(round.id);
-  const mine = player ? entered.find((s) => s.player_id === player.id) : undefined;
-  return (
-    <Section delay={delay} className="mt-10 lg:mt-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[22px] font-semibold">Week {round.id}</h2>
-        <p className="num text-[15px] text-soft">Closes in {countdown(round.starts_at)}</p>
-      </div>
-      <p className="text-[14px] text-soft">Picks close Sunday 18:00, Lagos time{round.id > 1 ? `, the moment week ${round.id - 1} ends` : ""}.</p>
-
-      {mine ? (
-        <>
-          <ul className="mt-4 flex justify-between">
-            {SLOTS.filter((slot) => mine.picks[slot]).map((slot) => {
-              const a = assets.find((x) => x.slot === slot && x.key === mine.picks[slot]);
-              return (
-                <li key={slot} className="flex w-[19%] flex-col items-center gap-1 text-center">
-                  <Coin src={a?.image} name={a?.name ?? slot} size={44} ring={mine.captain === slot ? "captain" : mine.vice === slot ? "vice" : undefined} solana={slot === "sol" || slot === "new"} />
-                  <span className="mono mt-0.5 w-full truncate text-[12px] font-semibold">${a?.symbol}</span>
-                  <Change value={a?.change_7d} className="text-[12px]" />
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 text-[14px] text-soft">
-            {mine.carried ? "Kept from last week. " : ""}Hidden from other players until the deadline.
-            {mine.chip ? ` ${mine.chip === "triple" ? "Triple captain" : "Shield"} played.` : ""}
-          </p>
-          <Link href="/pick" className={`mt-4 w-full ${button.secondary}`}>
-            Change your five
+      <footer className="mx-auto mt-16 max-w-[1200px] px-4 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line py-6 text-[13px] text-soft">
+          <p>A game, not advice. {ATTRIBUTION}.</p>
+          <Link href="/app" className="flex min-h-11 items-center font-semibold text-chalk">
+            Open app
           </Link>
-          {/* Right after entering is when a reminder for next week makes sense; it disappears once it is on. */}
-          <Reminders publicKey={pushKey} compact />
-        </>
-      ) : assets.length ? (
-        <Link href="/pick" className={`mt-4 ${button.primary}`}>
-          Pick your five
-        </Link>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+/** The week taking picks, live: the clock to its deadline, who is in, and each list's top three movers, a tab per list. */
+function ThisWeek({ round, lists, players }: { round: Round; lists: RoundAsset[][]; players: number }) {
+  return (
+    // Capped at the desktop column's width, so on a tablet the rows do not stretch their names away from their numbers.
+    <section aria-labelledby="this-week" className="rise card w-full max-w-[440px] p-5" style={rise(0.24)}>
+      <h2 id="this-week" className="text-[15px] text-soft">
+        Week {round.id} closes in
+      </h2>
+      <Countdown until={round.starts_at} from={now()} className="display block text-[44px] whitespace-nowrap lg:text-[52px]" />
+      <p className="mt-1 text-[15px]">{players ? `${plural(players, "player")} in` : "Nobody in yet"}</p>
+      {lists.length ? (
+        <Tabs
+          compact
+          label="This week's lists"
+          className="mt-5"
+          tabs={lists.map((list) => {
+            const slot = list[0].slot;
+            // A copy: the lists keep their order for the rest of the page. Unpriced assets go last.
+            const top = [...list].sort((a, b) => (b.change_7d ?? -Infinity) - (a.change_7d ?? -Infinity)).slice(0, 3);
+            return {
+              id: slot,
+              label: SLOT_SHORT[slot],
+              panel: (
+                // Every list has at least three, so each panel is the same height and the card holds still between tabs.
+                <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto_5.5rem] gap-x-3">
+                  {top.map((a) => (
+                    <li key={a.key} className="col-span-4 grid h-14 grid-cols-subgrid items-center border-t border-line">
+                      <Coin src={a.image} name={a.name} size={28} solana={slot === "sol" || slot === "new"} />
+                      <span className="min-w-0">
+                        <span className="mono block truncate text-[14px] font-semibold">${a.symbol}</span>
+                        <span className="block truncate text-[13px] text-soft">{a.name}</span>
+                      </span>
+                      <Spark values={a.spark ? (JSON.parse(a.spark) as number[]) : null} width={56} height={20} className="max-[359px]:hidden" />
+                      <Change value={a.change_7d} className="col-start-4 text-right text-[14px]" />
+                    </li>
+                  ))}
+                </ul>
+              ),
+            };
+          })}
+        />
       ) : (
-        <p className="mt-4 text-[15px]">This week&apos;s lists are being prepared. Check back in a few minutes.</p>
+        <p className="mt-5 border-t border-line pt-3 text-[15px] text-soft">Lists being prepared</p>
       )}
-      <p className="mt-3 text-[14px] text-soft">
-        {entered.length ? `${entered.length} in so far: ${entered.slice(0, 6).map((s) => s.nickname).join(", ")}${entered.length > 6 ? " and more" : ""}` : "Nobody in yet."}
-      </p>
-    </Section>
-  );
-}
-
-function YourLeagues({ player, round }: { player: Player; round: Round }) {
-  const leagues = leaguesOf(player.id);
-  return (
-    <Section delay={0.3} className="mt-10">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-[22px] font-semibold">Leagues</h2>
-        <Link href="/leagues" className="flex min-h-11 items-center text-[15px] font-semibold text-volt">
-          All
-        </Link>
-      </div>
-      {leagues.length === 0 && <p className="text-[15px] text-soft">Play your friends: start a league and send them the link.</p>}
-      <ul className="mt-1">
-        {leagues.slice(0, 4).map((l) => (
-          <li key={l.id}>
-            <Link href={`/l/${l.code}`} className="lift -mx-4 flex min-h-16 items-center justify-between gap-3 border-t border-line px-4 py-2">
-              <span className="min-w-0">
-                <span className="block truncate text-[16px] font-semibold">{l.name}</span>
-                <span className="block text-[13px] text-soft">{FORMAT[l.rules.format]}</span>
-              </span>
-              <span className="num shrink-0 text-[15px] font-semibold">{leagueStanding(l, round, player.id)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link href="/leagues/new" className={`mt-3 w-full ${button.secondary}`}>
-        Start a league
-      </Link>
-    </Section>
-  );
-}
-
-async function LastResult({ round, player }: { round: Round; player: Player }) {
-  const { list } = await table(round);
-  const i = list.findIndex((s) => s.player_id === player.id);
-  const mine = list[i];
-  return (
-    <Section delay={0.4} className="mt-8">
-      <Link href={`/week/${round.id}`} className="lift -mx-4 flex min-h-16 items-center justify-between gap-3 border-y border-line px-4">
-        <span>
-          <span className="block text-[16px] font-semibold">Week {round.id}, final</span>
-          <span className="block text-[13px] text-soft">{i >= 0 ? `You finished ${ordinal(i + 1)} of ${list.length}` : `${list.length} squads`}</span>
-        </span>
-        {mine?.total != null && <Count value={mine.total} className="display text-[26px]" />}
-      </Link>
-    </Section>
+    </section>
   );
 }
 
 /**
- * The scoring rule on this week's real lists, before anyone has played: the best pick in each list over the last
- * 7 days, what each would have scored, and the total. One look shows that place in a list is what counts.
+ * A fact from the game, shown at its real value from the first frame: a number counting up would say "0 players" or
+ * a wrong score for a moment, beside the true one elsewhere on the page. It flashes when a refresh changes it.
  */
-function SampleFive({ round, delay }: { round: Round; delay: number }) {
-  const sample = sampleFive(round);
-  if (!sample) return null;
+function Tally({ n }: { n: number }) {
+  return <Flash value={n}>{n}</Flash>;
+}
+
+/** Empty places, while there is nothing to show yet. */
+function Seats() {
   return (
-    <Section delay={delay} className="mt-10">
-      <h2 className="text-[22px] font-semibold">The best five of the last 7 days</h2>
-      <p className="text-[14px] text-soft">Had the last 7 days been a week of longball.</p>
-      <ul className="mt-2">
-        {sample.best.map((p) => (
-          <li key={p.slot} className="flex min-h-16 items-center gap-3 border-t border-line first:border-t-0">
-            <Coin src={p.image} name={p.name} size={36} ring={p.captain ? "captain" : undefined} solana={p.slot === "sol" || p.slot === "new"} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-semibold">
-                {p.name}
-                {p.captain && <span className="ml-1.5 text-volt">×2</span>}
-              </span>
-              <span className="block truncate text-[13px] text-soft">
-                First of {p.size} {PLURAL[p.slot]}
-              </span>
-            </span>
-            <MovePill value={p.moved} />
-            <span className="w-12 text-right">
-              <span className="num block text-[17px] font-semibold">{+(p.points * (p.captain ? 2 : 1)).toFixed(1)}</span>
-              <span className="block text-[12px] whitespace-nowrap text-soft">{p.captain ? `${p.points} × 2` : "points"}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 border-t border-line pt-3 text-[15px]">
-        That five would have scored <span className="font-semibold">{sample.bestTotal} points</span>, with a top scorer as captain.
-      </p>
-    </Section>
+    <span className="flex gap-1.5" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-9 rounded-full border border-dashed border-edge" />
+      ))}
+    </span>
   );
 }
 
-/** Who you are chasing this week, and your head-to-head scores: a reason to look again before Sunday. */
-async function Rivals({ round, player }: { round: Round; player: Player }) {
-  const { chase, matches } = await rivals(round, player);
-  if (!chase && !matches.length) return null;
+/**
+ * One figure from the game: the number, what it counts, a picture of it, and where it comes from. The four cards share
+ * rows (subgrid), so their numbers, labels, pictures and sources line up and the cards stay one height. Each card's
+ * picture plays once as it comes into view (`.sf-a` in globals.css), a beat after the card before.
+ */
+function Stat({ i, value, label, source, children }: { i: number; value: ReactNode; label: string; source: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mt-3 space-y-1 text-[15px]">
-      {chase && <p className="font-semibold">{chase}</p>}
-      {matches.map((m) => {
-        const ahead = m.mine != null && m.theirs != null && m.mine > m.theirs;
-        const behind = m.mine != null && m.theirs != null && m.mine < m.theirs;
-        return (
-          <p key={m.id} className="num text-soft">
-            {m.league}: <span className={ahead ? "font-semibold text-volt" : "text-chalk"}>You {m.mine?.toFixed(1) ?? "-"}</span> –{" "}
-            <span className={behind ? "font-semibold text-volt" : "text-chalk"}>
-              {m.theirs?.toFixed(1) ?? "-"} {m.opponent}
+    <li className="card row-span-4 grid grid-rows-subgrid gap-y-0 p-5" style={rise(i * 0.12)}>
+      <span className="display num text-[56px] lg:text-[64px] xl:text-[76px]">{value}</span>
+      <span className="mt-1 text-[17px] font-semibold">{label}</span>
+      <div className="mt-5 flex items-center">{children}</div>
+      <p className="mt-4 text-[13px] text-soft">{source}</p>
+    </li>
+  );
+}
+
+function Players({ round, names, live }: { round: Round; names: string[]; live?: Round }) {
+  const playing = live ? squads(live.id).length : 0;
+  const shown = names.slice(0, 6);
+  return (
+    <Stat
+      i={0}
+      value={<Tally n={names.length} />}
+      label={`${names.length === 1 ? "Player" : "Players"} in week ${round.id}`}
+      source={playing ? `${playing} playing week ${live!.id} now` : names.length ? "Free to enter" : "Nobody in yet"}
+    >
+      {names.length ? (
+        <span className="flex" aria-hidden="true">
+          {shown.map((n, i) => (
+            <span key={i} className="sf-a sf-join -ml-2 flex size-9 items-center justify-center rounded-full bg-raised text-[14px] font-semibold ring-2 ring-pitch first:ml-0" style={{ "--i": i } as CSSProperties}>
+              {[...n][0]?.toUpperCase()}
             </span>
-          </p>
-        );
-      })}
-    </div>
+          ))}
+          {names.length > shown.length && (
+            <span className="sf-a sf-join -ml-2 flex h-9 items-center rounded-full bg-raised px-2.5 text-[14px] text-soft ring-2 ring-pitch" style={{ "--i": shown.length } as CSSProperties}>
+              +{names.length - shown.length}
+            </span>
+          )}
+        </span>
+      ) : (
+        <Seats />
+      )}
+    </Stat>
+  );
+}
+
+/** One coin from each list, dealt out from a stack. */
+function InPlay({ lists }: { lists: RoundAsset[][] }) {
+  const count = lists.reduce((n, l) => n + l.length, 0);
+  return (
+    <Stat i={1} value={<Tally n={count} />} label={count ? `Assets in ${plural(lists.length, "list")}` : "Lists being prepared"} source="Prices from Coingecko">
+      {count ? (
+        <span className="flex" aria-hidden="true">
+          {lists.map(([a], i) => (
+            <span key={a.slot} className="sf-a sf-fan -ml-2 rounded-full ring-2 ring-pitch first:ml-0" style={{ "--i": i, zIndex: lists.length - i } as CSSProperties}>
+              <Coin src={a.image} name={a.name} size={36} />
+            </span>
+          ))}
+        </span>
+      ) : (
+        <Seats />
+      )}
+    </Stat>
+  );
+}
+
+/** The top of the latest week with scores, as bars against the leader; before any week has been played, when the first one starts. */
+async function Leader({ latest, open }: { latest: Round; open: Round }) {
+  const top = latest.id !== open.id ? (await table(latest)).list.filter((s) => s.total != null).slice(0, 3) : [];
+  if (!top.length) return <Stat i={2} value={day(open.starts_at)} label={`Week ${open.id} starts`} source="Sunday 18:00 Lagos" />;
+  const [first] = top;
+  const final = latest.status === "final";
+  return (
+    <Stat
+      i={2}
+      value={
+        <Flash value={first.total!}>{first.total!.toFixed(1)}</Flash>
+      }
+      label={`${first.nickname} ${final ? "won" : "leads"} week ${latest.id}`}
+      source={final ? "Final" : "Live, on Coingecko prices"}
+    >
+      <ol className="grid w-full max-w-64 grid-cols-[minmax(0,4.5rem)_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 text-[13px] leading-4">
+        {top.map((s, i) => (
+          <li key={s.id} className="col-span-3 grid grid-cols-subgrid items-center">
+            <span className="truncate">{s.nickname}</span>
+            <span
+              aria-hidden="true"
+              className={`sf-a sf-bar h-1.5 origin-left rounded-full ${i ? "bg-edge" : "bg-chalk"}`}
+              style={{ "--i": i, transform: `scaleX(${first.total! > 0 ? Math.max(0, s.total! / first.total!) : 0})` } as CSSProperties}
+            />
+            <span className="num text-right">{s.total!.toFixed(1)}</span>
+          </li>
+        ))}
+      </ol>
+    </Stat>
+  );
+}
+
+/** Every fingerprint sent to Solana: each week's entries at its deadline and its results once final. */
+function Seals({ open }: { open: Round }) {
+  const rounds = Array.from({ length: open.id }, (_, i) => getRound(i + 1)).filter((r): r is Round => Boolean(r));
+  // Oldest first, so the last one is the latest.
+  const txs = rounds.flatMap((r) => [r.seal_tx, r.results_tx]).filter((t): t is string => Boolean(t));
+  const latest = txs.at(-1);
+  const stamp = (
+    <span className="sf-a sf-stamp">
+      <SolanaMark size={22} />
+    </span>
+  );
+  return (
+    <Stat i={3} value={<Tally n={txs.length} />} label={txs.length === 1 ? "Seal on Solana" : "Seals on Solana"} source={latest ? "Each week's entries and results" : "First seal at Sunday's deadline"}>
+      {latest ? (
+        <a href={explorerUrl(latest)} target="_blank" rel="noopener noreferrer" className="-my-2 flex min-h-11 w-fit items-center gap-2 text-[14px] text-chalk hover:text-volt">
+          {stamp}
+          <span className="sr-only">Latest seal: </span>
+          {/* The hash types itself in: a cover the colour of the card steps off it one character at a time. */}
+          <span className="mono relative overflow-hidden">
+            {short(latest)}
+            <span aria-hidden="true" className="sf-a sf-type absolute inset-0 bg-pitch" style={{ "--n": short(latest).length } as CSSProperties} />
+          </span>
+          <Icon name="external" size={16} className="text-soft" />
+        </a>
+      ) : (
+        <span className="flex items-center gap-2 text-[14px]">
+          {stamp}
+          <Countdown until={open.starts_at} from={now()} className="mono" />
+        </span>
+      )}
+    </Stat>
   );
 }

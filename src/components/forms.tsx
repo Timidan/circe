@@ -23,7 +23,7 @@ export function JoinForm() {
   return (
     <form action={action}>
       <label className="block text-[14px] font-semibold" htmlFor="league-code">
-        Have a league code?
+        Join with a code
       </label>
       <div className="mt-1 flex gap-2">
         <input id="league-code" name="code" required minLength={6} maxLength={6} autoCapitalize="characters" autoComplete="off" className={`${field} num`} placeholder="ABC123" />
@@ -56,8 +56,8 @@ export function LeagueForm() {
   const [format, setFormat] = useState("classic");
   const formats = [
     ["classic", "Classic", "Most points over the season wins."],
-    ["h2h", "Head to head", "A different opponent each week. 3 points for a win, 1 for a draw."],
-    ["survivor", "Survivor", "Your captain must finish in the top half of its list, and never the same pick twice. Nobody can join after the first deadline."],
+    ["h2h", "Head to head", "New opponent each week. Win 3, draw 1."],
+    ["survivor", "Survivor", "Captain must finish top half. Lives run out."],
   ];
   return (
     <form action={action}>
@@ -66,76 +66,90 @@ export function LeagueForm() {
         <input name="name" required minLength={2} maxLength={30} className={`mt-1 ${field}`} placeholder="Yaba boys" />
       </label>
 
-      <fieldset className="mt-5">
+      <fieldset className="mt-6 lg:mt-8">
         <legend className="text-[14px] font-semibold">How it is won</legend>
-        {formats.map(([value, title, text]) => (
-          <label key={value} className="flex min-h-14 items-start gap-3 border-t border-line py-3 first-of-type:border-t-0">
-            <input type="radio" name="format" value={value} checked={format === value} onChange={() => setFormat(value)} className="mt-1 size-5 accent-volt" />
-            <span>
-              <span className="block text-[16px] font-bold">{title}</span>
-              <span className="block text-[14px] text-soft">{text}</span>
-            </span>
-          </label>
-        ))}
+        {/* A list on a phone; three options side by side on a wide screen, the chosen one edged in violet. */}
+        <div className="lg:mt-2 lg:grid lg:grid-cols-3 lg:gap-3">
+          {formats.map(([value, title, text]) => (
+            <label
+              key={value}
+              className="flex min-h-14 cursor-pointer items-start gap-3 border-t border-line py-3 first:border-t-0 lg:rounded-[14px] lg:border lg:border-line lg:p-4 lg:first:border-t lg:has-checked:border-volt lg:has-checked:bg-volt/10"
+            >
+              <input type="radio" name="format" value={value} checked={format === value} onChange={() => setFormat(value)} className="mt-1 size-5 shrink-0 accent-volt" />
+              <span>
+                <span className="block text-[16px] font-bold">{title}</span>
+                <span className="block text-[14px] text-pretty text-soft">{text}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       {format === "survivor" && (
-        <label className="mt-2 flex items-center justify-between gap-3 border-t border-line py-3">
-          <span className="text-[16px] font-semibold">Lives</span>
-          <select name="lives" defaultValue="2" className="h-12 rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk">
-            <option value="1">1, out at the first miss</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-          </select>
-        </label>
+        <div className="mt-2 border-t border-line py-3 lg:mt-4 lg:border-t-0">
+          <label className="flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
+            <span className="text-[16px] font-semibold">Lives</span>
+            <select name="lives" defaultValue="2" className="h-12 rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk">
+              <option value="1">1, out at the first miss</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </label>
+          <ul className="mt-2 text-[14px] text-soft">
+            <li>Captain below the top half costs a life.</li>
+            <li>Reusing a captain pick costs a life too.</li>
+            <li>Closed to new players after the first deadline.</li>
+          </ul>
+        </div>
       )}
 
-      <details className="mt-2 border-t border-line py-3">
+      <details className="mt-2 border-t border-line py-3 lg:mt-6">
         <summary className="min-h-11 cursor-pointer text-[16px] font-semibold">More rules</summary>
-        <label className="mt-3 block">
-          <span className="block text-[14px] font-semibold">Captain</span>
-          <select name="captain" defaultValue="double" className={`mt-1 ${field}`}>
-            <option value="double">Scores double</option>
-            <option value="confidence">Rank all five, ×5 down to ×1</option>
-            <option value="none">No captain</option>
-          </select>
-        </label>
-        <label className="mt-3 block">
-          <span className="block text-[14px] font-semibold">Vice-captain</span>
-          <select name="vice" defaultValue="fallback" className={`mt-1 ${field}`}>
-            <option value="fallback">Takes over if the captain&apos;s pick has no price</option>
-            <option value="half">Also scores ×1.5</option>
-            <option value="off">Off</option>
-          </select>
-        </label>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-3">
+          <label className="mt-3 block">
+            <span className="block text-[14px] font-semibold">Captain</span>
+            <select name="captain" defaultValue="double" className={`mt-1 ${field}`}>
+              <option value="double">Scores double</option>
+              <option value="none">No captain</option>
+            </select>
+          </label>
+          <label className="mt-3 block">
+            <span className="block text-[14px] font-semibold">Vice-captain</span>
+            <select name="vice" defaultValue="fallback" className={`mt-1 ${field}`}>
+              <option value="fallback">Covers a captain with no price</option>
+              <option value="half">Also scores ×1.5</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
         <label className="mt-3 flex min-h-12 items-center gap-3">
           <input type="checkbox" name="chips" defaultChecked className="size-5 accent-volt" />
           <span className="text-[16px]">Chips count (triple captain, shield)</span>
         </label>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" name="differential" className="size-5 accent-volt" />
-          <span className="text-[16px]">+2 for a pick that scores 8 or more and few others chose</span>
+          <span className="text-[16px]">+2 for a rare pick that scores 8+</span>
         </label>
         {format === "h2h" && (
           <label className="flex min-h-12 items-center gap-3">
             <input type="checkbox" name="median" defaultChecked className="size-5 accent-volt" />
-            <span className="text-[16px]">Everyone also plays the league&apos;s middle score each week</span>
+            <span className="text-[16px]">Everyone also plays the middle score</span>
           </label>
         )}
       </details>
       {format !== "h2h" && <input type="hidden" name="median" value="on" />}
 
       <Problem text={state.error} />
-      <button className={`mt-5 ${primary}`} disabled={pending}>
+      <button className={`mt-4 ${primary} lg:w-fit lg:min-w-60`} disabled={pending}>
         {pending ? "Starting" : "Start the league"}
       </button>
     </form>
   );
 }
 
-/** The invite link, with the phone's share sheet where there is one. */
+/** The invite link, with the phone's share sheet where there is one: a full-width button, the link on its own line under it. */
 export function InviteLink({ url, name }: { url: string; name: string }) {
-  return <ShareButton url={url} title={name} text={`Join ${name} on longball`} label="Invite friends" showUrl />;
+  return <ShareButton url={url} title={name} text={`Join ${name} on circe`} label="Invite friends" showUrl wide />;
 }
 
 /** Open the phone's share sheet with a link, or copy the link where there is none. */
@@ -159,7 +173,7 @@ export function ShareButton({ url, title, text, label, showUrl, wide }: { url: s
         <Icon name="share" size={19} className="transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover/share:-translate-y-0.5 group-active/share:-translate-y-1" />
         {label}
       </button>
-      <span aria-live="polite" className={`min-w-0 truncate text-[14px] text-soft ${wide && !done ? "sr-only" : ""}`}>
+      <span aria-live="polite" className={`min-w-0 truncate text-[14px] text-soft ${wide && !done && !showUrl ? "sr-only" : ""}${showUrl ? " max-w-full" : ""}`}>
         {done || (showUrl ? url.replace(/^https?:\/\//, "") : "")}
       </span>
     </div>
@@ -174,11 +188,12 @@ export function CodeMaker() {
       {state.code ? (
         <div>
           <p className="num rise text-[40px] font-black tracking-[0.12em] text-volt">{state.code}</p>
-          <p className="text-[14px] text-soft">On your other phone, open longball, go to Your profile and enter it. It works once, within 15 minutes, and signs this phone out.</p>
+          <p className="text-[14px] text-soft">Enter it on your other phone, under You.</p>
+          <p className="text-[14px] text-soft">Works once, for 15 minutes. Signs this phone out.</p>
         </div>
       ) : (
-        <button className={secondary} disabled={pending}>
-          {pending ? "Making a code" : "Move to another phone"}
+        <button className={`w-full ${secondary}`} disabled={pending}>
+          {pending ? "Making a code" : "Make a code"}
         </button>
       )}
       <Problem text={state.error} />
@@ -226,7 +241,7 @@ export function ProofCheck({ squadId, explorer }: { squadId: string; explorer: s
       const ok = leaf === p.leaf && hex(node.buffer) === p.root;
       setResult({ ok, text: ok ? `Your squad is in the sealed set. Root ${p.root!.slice(0, 12)}…` : "This squad does not match the sealed set." });
     } catch {
-      setResult({ ok: false, text: "Could not check here. Open the proof below and check it by hand." });
+      setResult({ ok: false, text: "Could not check here. Check the proof below by hand." });
     }
   }
   return (

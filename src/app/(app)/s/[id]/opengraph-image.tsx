@@ -9,7 +9,7 @@ import { squadResult } from "@/lib/views";
 
 // The share card, drawn like the results screen so it is recognisable in a group chat: the points, the place, the
 // week as one violet line, and the five with how each moved.
-export const alt = "A longball week: points, place, and how the five picks moved";
+export const alt = "A circe week: points, place, and how the five picks moved";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -31,7 +31,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!result) {
     return new ImageResponse(
       <div style={{ display: "flex", width: "100%", height: "100%", background: BRAND.night, color: BRAND.chalk, fontFamily: "Geist", fontSize: 72, fontWeight: 600, alignItems: "center", justifyContent: "center" }}>
-        longball
+        circe
       </div>,
       options,
     );
@@ -64,7 +64,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <path d="M7 53Q25-9 51 39" fill="none" stroke={BRAND.chalk} strokeWidth="5" strokeLinecap="round" />
             <circle cx="53" cy="45" r="7.5" fill={BRAND.accent} />
           </svg>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.4 }}>longball</span>
+          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.4 }}>circe</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ fontSize: 28, color: BRAND.soft }}>

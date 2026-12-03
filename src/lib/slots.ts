@@ -1,5 +1,5 @@
 import { cg, hasKey } from "./coingecko.ts";
-import type { Slot } from "./scoring.ts";
+import { MIN_LIST, type Slot } from "./scoring.ts";
 
 // The Solana list has two rules: the real one needs an API key, the other is what the keyless public API allows.
 const SOL_RULES = {
@@ -125,7 +125,8 @@ const coin = (slot: Slot, m: Market, source: string, note: string | null = null)
   price: m.current_price, change7d: m.price_change_percentage_7d_in_currency ?? null, spark: thin(m.sparkline_in_7d?.price),
 });
 
-const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}K`);
+const money = (n: number) =>
+  n >= 1e12 ? `$${(n / 1e12).toFixed(2)}T` : n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}K`;
 
 type Listed = { id: string; mint: string; age: number; reserve: number; volume: number; name: string; symbol: string; image: string | null };
 
@@ -269,8 +270,6 @@ export async function buildLists(fresh = false): Promise<Asset[]> {
   return all.filter((a) => all.filter((b) => b.slot === a.slot).length >= MIN_LIST);
 }
 
-/** The shortest list that plays: four places pay 7, 6, 5 and 4. Below that, places barely matter and one token can decide. */
-export const MIN_LIST = 4;
 
 /** Current USD price for each asset, keyed by asset key. Missing prices are left out. */
 export async function prices(assets: { key: string; kind: string; ref: string }[], maxAgeSeconds = 60): Promise<Record<string, number>> {

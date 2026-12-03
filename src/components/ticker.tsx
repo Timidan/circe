@@ -20,7 +20,7 @@ export async function Ticker() {
       </li>
     ));
   return (
-    <section className="ticker relative overflow-hidden border-b border-line bg-pitch pr-10" aria-label="This week's lists: price and seven-day change">
+    <section className="ticker relative overflow-hidden border-b border-line bg-pitch pr-11" aria-label="This week's lists: price and seven-day change">
       <ul className="ticker-track flex h-8 w-max items-center" style={{ "--t": `${items.length * 2.2}s` } as React.CSSProperties}>
         {row(0)}
         {row(1)}

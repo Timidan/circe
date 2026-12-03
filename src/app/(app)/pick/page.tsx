@@ -1,12 +1,13 @@
 import { connection } from "next/server";
+import { LiveRefresh } from "@/components/live";
 import { Picker } from "@/components/picker";
 import { ATTRIBUTION } from "@/lib/coingecko";
+import { now } from "@/lib/db";
 import { getLeague } from "@/lib/leagues";
 import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf } from "@/lib/rounds";
 import { CHIPS, SLOTS } from "@/lib/scoring";
 import { currentPlayer } from "@/lib/session";
 import { SLOT_INFO, ruleOf } from "@/lib/slots";
-import { timeLeft } from "@/lib/time";
 
 export default async function PickPage({ searchParams }: { searchParams: Promise<{ join?: string }> }) {
   await connection(); // the open round depends on the time of the request
@@ -27,10 +28,12 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
   }));
 
   return (
-    <main className="mx-auto max-w-md pt-2">
+    // pb-24 on a phone: room under the last line for the next-step button pinned above the tab bar.
+    <main className="mx-auto max-w-md pt-2 pb-24 lg:max-w-none lg:pt-0 lg:pb-0">
+      <LiveRefresh seconds={60} />
       <h1 className="sr-only">Pick your five for week {round.id}</h1>
       {league && (
-        <p className="mb-1 text-[15px] text-soft">
+        <p className="mb-1 text-[15px] text-soft lg:mb-4">
           Joining <span className="font-semibold text-volt">{league.name}</span>
         </p>
       )}
@@ -42,12 +45,13 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
           tieBreak={assets.find((a) => a.slot === "blue")?.name ?? null}
           needsNickname={!player}
           join={league?.code ?? null}
-          closes={timeLeft(round.starts_at)}
+          until={round.starts_at}
+          from={now()}
         />
       ) : (
-        <p className="mt-8 text-[17px]">This week&apos;s lists are being prepared. Check back in a few minutes.</p>
+        <p className="mt-8 text-[17px]">Lists not ready yet. Check back soon.</p>
       )}
-      <p className="mt-6 text-[13px] text-soft">Other players see your five only after the deadline. A game, not advice. {ATTRIBUTION}.</p>
+      <p className="mt-6 text-[13px] text-soft lg:mt-12">Hidden until the deadline. A game, not advice. {ATTRIBUTION}.</p>
     </main>
   );
 }
