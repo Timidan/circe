@@ -38,7 +38,7 @@ hand, and each list's rule is shown to players in the picker.
 | Endpoint | What circe does with it |
 | --- | --- |
 | `/coins/markets` | Builds the blue-chip list (the 15 largest coins, without stablecoins and wrapped or staked copies), with each coin's 7-day change and sparkline. |
-| `/onchain/pools/megafilter` (network `solana`) | Builds both Solana lists from DEX pools. "Solana token": the busiest pools older than 90 days with at least $250,000 of liquidity. "New on Solana": pools 7 to 90 days old with at least $250,000 of liquidity and $50,000 traded in a day, on tokens Coingecko lists. |
+| `/onchain/pools/megafilter` (network `solana`) | Builds both Solana lists from DEX pools. "Solana token": the busiest pools older than 90 days with at least $250,000 of liquidity. "New on Solana": pools 7 to 90 days old with at least $100,000 of liquidity and $50,000 traded in a day, on tokens Coingecko lists. |
 | `/onchain/networks/solana/tokens/{address}/info` | Screens every new token before it can be picked: at least 1,000 holders, the top 10 holding 35% or less, and no live mint or freeze authority. |
 | `/rwas/markets` | Builds the stock list (the 15 largest tokenized stocks with at least $500,000 traded in a day) and the gold-or-fund list (tokenized commodities and unleveraged funds), and prices them. |
 | `/simple/price` | Prices every coin every five minutes while a week is open or in play, and fixes the starting price at the deadline and the final price when the week ends. |

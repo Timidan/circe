@@ -14,7 +14,7 @@ export const SLOT_INFO: Record<Slot, { title: string; rule: string }> = {
   sol: { title: "Solana token", rule: hasKey ? SOL_RULES.pools : SOL_RULES.category },
   new: {
     title: "New on Solana",
-    rule: "Solana tokens whose trading pool opened 7 to 90 days ago, with at least $250,000 of liquidity and $50,000 traded in a day, that Coingecko lists and whose token data looks safe: at least 1,000 holders, the top 10 holding 35% or less, and nobody able to mint more or freeze wallets. Tokens that also trade in one of the 100 busiest Solana pools over 90 days old, stablecoins, stock tokens and wrapped or staked copies are left out. Up to 12, deepest first.",
+    rule: "Solana tokens whose trading pool opened 7 to 90 days ago, with at least $100,000 of liquidity and $50,000 traded in a day, that Coingecko lists and whose token data looks safe: at least 1,000 holders, the top 10 holding 35% or less, and nobody able to mint more or freeze wallets. Tokens that also trade in one of the 100 busiest Solana pools over 90 days old, stablecoins, stock tokens and wrapped or staked copies are left out. Up to 12, deepest first.",
   },
   stock: { title: "Stock", rule: "The 15 largest tokenized stocks with at least $500,000 traded in a day." },
   gold: {
@@ -169,7 +169,7 @@ async function solanaPoolTokens(pages: string[], skip: Set<string>, taken: Set<s
 // copycat coins with no liquidity.) The filter needs a key: without one, Solana token falls back to Coingecko's
 // category below and New on Solana stays empty.
 const ESTABLISHED = "/onchain/pools/megafilter?networks=solana&pool_created_hour_min=2160&reserve_in_usd_min=250000&checks=on_coingecko&sort=h24_volume_usd_desc";
-const FRESH = "/onchain/pools/megafilter?networks=solana&pool_created_hour_min=168&pool_created_hour_max=2160&reserve_in_usd_min=250000&h24_volume_usd_min=50000&checks=on_coingecko&sort=h24_volume_usd_desc";
+const FRESH = "/onchain/pools/megafilter?networks=solana&pool_created_hour_min=168&pool_created_hour_max=2160&reserve_in_usd_min=100000&h24_volume_usd_min=50000&checks=on_coingecko&sort=h24_volume_usd_desc";
 const pagesOf = (filter: string, n: number) => Array.from({ length: n }, (_, i) => `${filter}&page=${i + 1}&`);
 // Coingecko ids of things that are not new Solana tokens: stock and pre-IPO tokens, and bridged, wrapped or staked copies.
 const NOT_NEW = /securities|xstock|prestock|bridged|wrapped|staked/i;
@@ -221,8 +221,8 @@ async function cryptoSlots(age: number, rwaSymbols: Set<string>): Promise<Asset[
   }
 
   for (const a of sol) skip.add(a.key);
-  const candidates = (oldPoolsKnown ? (await solanaPoolTokens(pagesOf(FRESH, 3), skip, taken, age)).listed : [])
-    .filter((l) => l.age >= 7 && l.age <= 90 && l.reserve >= 250_000 && l.volume >= 50_000)
+  const candidates = (oldPoolsKnown ? (await solanaPoolTokens(pagesOf(FRESH, 5), skip, taken, age)).listed : [])
+    .filter((l) => l.age >= 7 && l.age <= 90 && l.reserve >= 100_000 && l.volume >= 50_000)
     .sort((a, b) => b.reserve - a.reserve);
   const fresh: Listed[] = [];
   for (const l of candidates) {
