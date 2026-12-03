@@ -10,7 +10,7 @@ import { LiveRefresh } from "@/components/live";
 import { Logo } from "@/components/logo";
 import { Ticker } from "@/components/ticker";
 import { Tabs } from "@/components/tabs";
-import { Attribution, Change, Coin, SolanaMark, Spark, button } from "@/components/ui";
+import { Attribution, button, Change, Coin, Disclaimer, SolanaMark, Spark } from "@/components/ui";
 import { SLOT_SHORT } from "@/components/week-lists";
 import { now } from "@/lib/db";
 import { ensureRound, getRound, openRoundId, roundAssets, squads, table, type Round, type RoundAsset } from "@/lib/rounds";
@@ -124,7 +124,7 @@ export default async function Landing() {
       <footer className="mx-auto mt-16 max-w-[1200px] px-4 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line py-6 text-[13px] text-soft">
           <p>
-            A game, not advice. <Attribution />.
+            <Disclaimer />
           </p>
           <Link href="/app" className="flex min-h-11 items-center font-semibold text-chalk">
             Open app

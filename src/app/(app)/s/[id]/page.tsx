@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Countdown } from "@/components/countdown";
 import { Result } from "@/components/result";
-import { Attribution, Panel, Section, button } from "@/components/ui";
+import { Disclaimer, Panel, Section, button } from "@/components/ui";
 import { now } from "@/lib/db";
 import { getRound, openRoundId } from "@/lib/rounds";
 import { ordinal } from "@/lib/time";
@@ -68,7 +68,7 @@ export default async function SharedWeek({ params }: { params: Promise<{ id: str
           </Link>
         </Panel>
       </div>
-      <footer className="mt-10 text-[13px] text-soft">A game, not advice. <Attribution />.</footer>
+      <footer className="mt-10 text-[13px] text-soft"><Disclaimer /></footer>
     </main>
   );
 }

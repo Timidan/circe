@@ -6,7 +6,7 @@ import { ShareButton } from "@/components/forms";
 import { LiveRefresh } from "@/components/live";
 import { Reminders } from "@/components/reminders";
 import { Result, WeekState } from "@/components/result";
-import { Attribution, Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
+import { Disclaimer, Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
 import { Tabs, type Tab } from "@/components/tabs";
 import { WeekLists } from "@/components/week-lists";
 import { now } from "@/lib/db";
@@ -94,7 +94,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <footer className="mt-12 text-[13px] text-soft">A game, not advice. <Attribution />.</footer>
+      <footer className="mt-12 text-[13px] text-soft"><Disclaimer /></footer>
     </main>
   );
 }

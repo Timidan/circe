@@ -159,6 +159,15 @@ export function Attribution() {
   );
 }
 
+/** The line under every page that shows data: the points and lists are our own working, the prices are Coingecko's. */
+export function Disclaimer() {
+  return (
+    <>
+      A game, not advice. Points and lists are worked out by circe. <Attribution />.
+    </>
+  );
+}
+
 /** A percentage change as market screens show it: a triangle and the number, green up, red down, grey flat. */
 export function Change({ value, className = "" }: { value: number | null | undefined; className?: string }) {
   if (value == null) return <span className={`text-soft ${className}`}>no price</span>;
