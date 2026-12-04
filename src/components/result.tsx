@@ -8,7 +8,7 @@ import { now } from "@/lib/db";
 import { pricePaths, weekMoves, type Points, type Round, type RoundAsset, type Squad } from "@/lib/rounds";
 import { SLOTS, change, squadScore, type Rules } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
-import { ordinal, short, timeLeft, usd } from "@/lib/time";
+import { ordinal, percent, short, timeLeft, usd } from "@/lib/time";
 
 /** "Week 2, live, 3 days left" or "Week 1, final". */
 export const weekLine = (r: Round) =>
@@ -127,6 +127,7 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
   const scored = squadScore(squad, points, rules);
   const final = round.status === "final";
   const paths = pricePaths(round.id, round.starts_at);
+  const moveOf = (x: RoundAsset) => change(x.price_lock, final ? x.price_final : (x.price_now ?? x.price_lock));
   const rows = SLOTS.filter((slot) => squad.picks[slot]).map((slot) => {
     const key = squad.picks[slot]!;
     const inList = Object.values(points[slot] ?? {});
@@ -135,7 +136,17 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
     const a = assets.find((x) => x.slot === slot && x.key === key);
     const end = a ? (final ? a.price_final : (a.price_now ?? a.price_lock)) : null;
     const moved = a ? change(a.price_lock, end) : null;
+    // What teaches the scoring: points come from rank in the list, so set the pick against the list's best and middle.
+    const list = assets.filter((x) => x.slot === slot);
+    const best = Math.max(...inList);
+    const top = list.find((x) => points[slot]?.[x.key] === best);
+    const topMove = top ? moveOf(top) : null;
+    const sorted = list.map(moveOf).filter((m): m is number => m != null).sort((p, q) => p - q);
+    const middle = sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : null;
+    const context = topMove == null || middle == null ? null
+      : `${mine === best ? "Best in its list" : `Best: ${top!.name} ${percent(topMove * 100)}`} · middle: ${percent(middle * 100)}`;
     return {
+      context,
       slot, key, name: a?.name ?? key, symbol: a?.symbol ?? "", image: a?.image ?? null, path: paths.get(key) ?? null, lock: a?.price_lock ?? null, end,
       moved: moved == null ? null : moved * 100,
       at: mine == null ? null : 1 + inList.filter((p) => p > mine).length, size: inList.length,
@@ -188,6 +199,7 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
                   {r.scored} {r.scored === 1 ? "point" : "points"}
                 </Flash>
               </span>
+              {r.context && <span className="block text-[13px] text-soft">{r.context}</span>}
             </span>
             {r.lock != null && r.end != null && (
               <span className="mono hidden text-[13px] whitespace-nowrap text-soft @xl:block">
