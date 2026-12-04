@@ -9,7 +9,7 @@ export const POST = route(async (request: Request) => {
   limit(`squad:${clientOf(request)}`, 30, 60);
   const data = await body(request);
   const picks = (data.picks ?? {}) as Record<string, unknown>;
-  const extras: SquadExtras = { vice: data.vice, ranking: data.ranking, chip: data.chip, guess: data.guess };
+  const extras: SquadExtras = { vice: data.vice, ranking: data.ranking, chip: data.chip, guess: data.guess, round: data.round };
   const player = await currentPlayer();
   if (player) return Response.json({ player, squad: ownSquad(saveSquad(player.id, picks, data.captain, extras)) });
 

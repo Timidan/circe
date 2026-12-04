@@ -176,12 +176,18 @@ export function chipsLeft(playerId: string, roundId: number): Record<Chip, numbe
   return Object.fromEntries(CHIPS.map((c) => [c, Math.max(0, 1 - (used.find((u) => u.chip === c)?.n ?? 0))])) as Record<Chip, number>;
 }
 
-export type SquadExtras = { vice?: unknown; ranking?: unknown; chip?: unknown; guess?: unknown };
+/** `round` is the week the picks were made for, when the client says so. */
+export type SquadExtras = { vice?: unknown; ranking?: unknown; chip?: unknown; guess?: unknown; round?: unknown };
 
 /** Save or replace a player's squad for the open round. Everything from the client is checked here. */
 export function saveSquad(playerId: string, picks: Record<string, unknown>, captain: unknown, extras: SquadExtras = {}): Squad {
   const round = ensureRound(openRoundId());
   if (now() >= round.starts_at || round.status !== "open") throw new UserError("The deadline has passed for this round.");
+  // A page opened before a deadline can be sent after it. Those picks were for the week that closed, so they are
+  // refused, not quietly entered into the next week.
+  const asked = Number(extras.round);
+  if (extras.round != null && extras.round !== "" && Number.isInteger(asked) && asked !== round.id)
+    throw new UserError(`The deadline for week ${asked} has passed. Your picks were not saved.`);
   if (!isSlot(captain)) throw new UserError("Choose a captain.");
 
   const assets = roundAssets(round.id);

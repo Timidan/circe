@@ -22,7 +22,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "");
  */
 export async function save(_prev: FormState, form: FormData): Promise<FormState> {
   const picks = Object.fromEntries(SLOTS.map((slot) => [slot, text(form, slot)]));
-  const extras = { vice: text(form, "vice"), chip: text(form, "chip"), guess: text(form, "guess") };
+  const extras = { vice: text(form, "vice"), chip: text(form, "chip"), guess: text(form, "guess"), round: text(form, "round") };
   const join = text(form, "join");
   let token: string | null = null;
   try {

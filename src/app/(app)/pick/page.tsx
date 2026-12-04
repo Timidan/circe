@@ -39,6 +39,9 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
       )}
       {assets.length ? (
         <Picker
+          // A new week starts the picker afresh: picks from the week that closed do not carry into it.
+          key={round.id}
+          round={round.id}
           lists={lists}
           initial={{ picks: mine?.picks ?? {}, captain: mine?.captain ?? null, vice: mine?.vice ?? null, chip: mine?.chip ?? null, guess: mine?.guess ?? null }}
           chipsLeft={player ? chipsLeft(player.id, round.id) : (Object.fromEntries(CHIPS.map((c) => [c, 1])) as Record<(typeof CHIPS)[number], number>)}

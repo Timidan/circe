@@ -17,6 +17,8 @@ export type SlotList = {
 };
 
 type Props = {
+  /** The week these lists belong to. Sent with the save, so a page left open past the deadline cannot enter the next week. */
+  round: number;
   lists: SlotList[];
   initial: { picks: Partial<Record<Slot, string>>; captain: Slot | null; vice: Slot | null; chip: Chip | null; guess: number | null };
   chipsLeft: Record<Chip, number>;
@@ -55,7 +57,7 @@ const onWide = (change: () => void) => {
  * at the bottom is always the next step; on a wide screen a rail beside the step holds your five, the clock and the
  * button.
  */
-export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, join, until, from }: Props) {
+export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickname, join, until, from }: Props) {
   const inPlay = lists.filter((l) => l.assets.length);
   const ROLES = inPlay.length;
   const FINISH = inPlay.length + 1;
@@ -363,6 +365,7 @@ export function Picker({ lists, initial, chipsLeft, tieBreak, needsNickname, joi
       {inPlay.map((l) => picks[l.slot] && <input key={l.slot} type="hidden" name={l.slot} value={picks[l.slot]} />)}
       {captain && <input type="hidden" name="captain" value={captain} />}
       {vice && <input type="hidden" name="vice" value={vice} />}
+      <input type="hidden" name="round" value={round} />
       <input type="hidden" name="chip" value={chip} />
       {join && <input type="hidden" name="join" value={join} />}
 

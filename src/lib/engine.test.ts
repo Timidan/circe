@@ -80,6 +80,7 @@ test("a round from lists to result", async () => {
   assert.match((await tick({ source })).join("; "), /locked round 1: 2 squads, 0 carried over/);
   assert.equal(roundAssets(1).find((a) => a.key === "aapl")!.price_lock, null, "a stale price is not a starting price: the asset is void");
   assert.deepEqual((await tick({ source })).filter((s) => /locked/.test(s)), [], "a second call does not lock again");
+  assert.throws(() => saveSquad("chidi", first, "stock", { round: 1 }), /deadline for week 1 has passed/, "picks made for a closed week are refused");
   assert.equal(saveSquad("chidi", first, "stock").round_id, 2, "after a deadline, a new squad belongs to the next round");
   assert.throws(() => joinLeague(survivor.code, "chidi"), /already started/);
   assert.equal(leagueFixtures(getLeague(h2h.code)!, getRound(1)!).length, 2, "three players: one match and one bye");
