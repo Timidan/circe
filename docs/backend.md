@@ -167,7 +167,7 @@ JSON in, JSON out. Errors are `{ "error": "a sentence the player can read" }` wi
 
 `picks` needs one key from every list that has assets; `captain` is a slot. Everything after `captain` is optional. `round`, also optional, is the week the picks were made for: a save sent after that week's deadline is refused instead of entering the next week. A save after the deadline, a pick that is not on the list, a chip already played this season and a taken nickname are each refused with their own message.
 
-The address is the right-most `X-Forwarded-For` entry, so the proxy in front must append the client's address. Rate limits, per address unless noted: squad saves 30 a minute, sign-ups 10 an hour, transfer claims 10 an hour; per player: leagues created 10 an hour, joins 30 an hour, transfer codes 5 an hour.
+The address is the right-most `X-Forwarded-For` entry, so the proxy in front must append the client's address. Rate limits, per address unless noted: squad saves 30 a minute, sign-ups 100 an hour (one allowance shared by this route and the pick form), transfer claims 10 an hour; per player: leagues created 10 an hour, joins 30 an hour, transfer codes 5 an hour.
 
 ## Data
 
