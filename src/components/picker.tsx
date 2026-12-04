@@ -37,7 +37,8 @@ const CHIP_TEXT: Record<Chip, [string, string]> = {
   shield: ["Shield", "Worst pick scores at least 5.5"],
 };
 const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk placeholder:text-soft/60 focus:border-volt";
-// The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them.
+// The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them; one
+// heading covers the chart and the move, both the last 7 days.
 const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,2fr)_minmax(92px,1fr)_minmax(120px,1fr)_80px] lg:gap-3 xl:gap-6";
 // A step in the track along the top of a phone, drawn like a tab: a lighter block where you are, white once it holds
 // a pick, grey while it is empty. The unseen area makes each one 44px tall for a finger.
@@ -188,8 +189,10 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
         {list && (
           <section key={list.slot} className="rise mt-5 lg:mt-0">
             <h2 className={title}>{list.title}</h2>
-            <p className="mt-1 text-[15px] text-soft">
-              <span className="font-semibold text-chalk">
+            {/* What a pick is a bet on, before the charts of the week just gone can suggest otherwise. */}
+            <p className="mt-1 text-[17px] font-semibold">Which will rise most next week?</p>
+            <p className="text-[15px] text-soft">
+              <span className="text-chalk">
                 Pick {step + 1} of {inPlay.length}
               </span>{" "}
               · 1st scores {best} · last {worst}
@@ -202,8 +205,7 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
             <div className={`-mx-4 mt-2 flex justify-end px-4 pb-2 text-[13px] text-soft ${COLS}`}>
               <span className="hidden lg:col-start-2 lg:block">Asset</span>
               <span className="hidden text-right lg:block">Price</span>
-              <span className="lg:text-center">7 days</span>
-              <span className="hidden text-right lg:block">Move</span>
+              <span className="lg:col-span-2 lg:text-right">Last 7 days</span>
             </div>
             <div role="radiogroup" aria-label={list.title} onKeyDown={roving} className="-mx-4">
               {list.assets.map((a, i) => {

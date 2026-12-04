@@ -51,12 +51,12 @@ export function WeekLists({ round }: { round: Round }) {
           ),
           panel: (
             <>
-              <p className={`${ROW} hidden pb-2 text-[13px] text-soft @[34rem]:grid`} aria-hidden="true">
+              {/* On every width: narrow, only the move is left, and it still needs to say which days it covers. */}
+              <p className={`${ROW} pb-2 text-[13px] text-soft`} aria-hidden="true">
                 <span>Asset</span>
                 <span className="hidden text-right @[46rem]:block">{list.map((a) => size(a.note)).find(Boolean)?.label}</span>
-                <span className="text-right">Price</span>
-                <span className="text-right">7 days</span>
-                <span className="text-right">Move</span>
+                <span className="hidden text-right @[34rem]:block">Price</span>
+                <span className="text-right @[34rem]:col-span-2">Last 7 days</span>
               </p>
               <ul>
                 {list.map((a) => {

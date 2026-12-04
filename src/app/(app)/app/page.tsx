@@ -4,6 +4,7 @@ import { Countdown } from "@/components/countdown";
 import { Icon } from "@/components/icons";
 import { ShareButton } from "@/components/forms";
 import { LiveRefresh } from "@/components/live";
+import { LocalTime } from "@/components/local-time";
 import { Reminders } from "@/components/reminders";
 import { Result, WeekState } from "@/components/result";
 import { Disclaimer, Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
@@ -256,7 +257,9 @@ function OpenWeek({ round, player, hero, delay }: { round: Round; player: Player
         <div>
           <h2 className="text-[17px] text-soft">Week {round.id} picks close in</h2>
           <Countdown until={round.starts_at} from={now()} className="display block text-[56px] lg:text-[80px]" />
-          <p className="text-[13px] text-soft">Sun 18:00 Lagos</p>
+          <p className="text-[13px] text-soft">
+            <LocalTime t={round.starts_at} as="deadline" />
+          </p>
         </div>
         {five}
         {action}

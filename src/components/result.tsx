@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Countdown } from "@/components/countdown";
 import { Flash } from "@/components/flash";
 import { Icon } from "@/components/icons";
+import { LocalTime } from "@/components/local-time";
 import { Change, Coin, Count, MovePill, SolanaMark, Spark } from "@/components/ui";
 import { now } from "@/lib/db";
 import { pricePaths, weekMoves, type Points, type Round, type RoundAsset, type Squad } from "@/lib/rounds";
@@ -78,7 +79,8 @@ function WeekChart({ round, lock }: { round: Round; lock: Map<string, number> })
   const pad = (hi - lo || 1) * 0.12;
   const yOf = (v: number) => H - ((v - lo + pad) / (hi - lo + 2 * pad)) * H;
   const line = series.map((p, i) => `${i ? "L" : "M"}${(p.x * W).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join("");
-  const day = (i: number) => new Date((round.starts_at + (i + 0.5) * (span / 7)) * 1000).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Lagos" });
+  // Each day of the week named at its middle, in the reader's own time zone.
+  const day = (i: number) => <LocalTime t={round.starts_at + (i + 0.5) * (span / 7)} as="weekday" />;
   const today = round.status === "final" ? -1 : Math.min(6, Math.floor(((now() - round.starts_at) / span) * 7));
   return (
     // Out to the page's edge on a phone, to the panel's edge inside a panel.

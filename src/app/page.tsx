@@ -8,6 +8,7 @@ import { FlipClock } from "@/components/flip-clock";
 import { Flow } from "@/components/flow";
 import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
+import { LocalTime } from "@/components/local-time";
 import { Logo } from "@/components/logo";
 import { RollingPick } from "@/components/rolling-pick";
 import { Ticker } from "@/components/ticker";
@@ -24,7 +25,6 @@ import { latestRound } from "@/lib/views";
 // The front door: what the game is, the week as it stands, and the way in. Picking happens in the app.
 
 const rise = (d: number) => ({ "--d": `${d}s` }) as CSSProperties;
-const day = (t: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(t * 1000);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const anyOf = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 // For the headline's rolling pick: up to four from a list, leading with names a newcomer already knows when the
@@ -117,7 +117,7 @@ export default async function Landing() {
               How it works
             </h2>
             <div className="mt-3">
-              <Explainer coins={coins} />
+              <Explainer coins={coins} deadline={open.starts_at} />
             </div>
           </section>
 
@@ -187,6 +187,8 @@ function ThisWeek({ round, lists, players, className = "" }: { round: Round; lis
               label: SLOT_SHORT[slot],
               panel: (
                 // Every list has at least three, so each panel is the same height and the card holds still between tabs.
+                <>
+                <p className="pb-1.5 text-right text-[13px] text-soft">Top movers, last 7 days</p>
                 <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto_5.5rem] gap-x-3">
                   {top.map((a) => (
                     <li key={a.key} className="col-span-4 grid h-14 grid-cols-subgrid items-center border-t border-line">
@@ -200,6 +202,7 @@ function ThisWeek({ round, lists, players, className = "" }: { round: Round; lis
                     </li>
                   ))}
                 </ul>
+                </>
               ),
             };
           })}
@@ -237,7 +240,7 @@ type StatKind = "players" | "assets" | "leader" | "starts" | "seals";
  * counts: a player joining, a coin landing on the stack, the cup lifted, the day dropping onto the calendar, the tick
  * drawn onto the seal.
  */
-function StatIcon({ kind, day }: { kind: StatKind; day?: number }) {
+function StatIcon({ kind, day }: { kind: StatKind; day?: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -298,7 +301,7 @@ function StatIcon({ kind, day }: { kind: StatKind; day?: number }) {
   );
 }
 
-function Stat({ i, kind, day, chars, value, label, source, children }: { i: number; kind: StatKind; day?: number; chars: number; value: ReactNode; label: string; source: ReactNode; children?: ReactNode }) {
+function Stat({ i, kind, day, chars, value, label, source, children }: { i: number; kind: StatKind; day?: ReactNode; chars: number; value: ReactNode; label: string; source: ReactNode; children?: ReactNode }) {
   // The figure takes the room the icon leaves on its row and never more than 30% of the row per line of type, so a
   // long one ("6 Dec", "102.5") is set smaller and a short one is not set huge. `chars` is how many characters it has.
   const figure = `clamp(22px, min(30cqi, calc((100cqi - clamp(30px, 24cqi, 48px) - 0.5rem) / ${(chars * 0.56).toFixed(2)})), 76px)`;
@@ -324,14 +327,16 @@ function Stat({ i, kind, day, chars, value, label, source, children }: { i: numb
 function Players({ round, names, live }: { round: Round; names: string[]; live?: Round }) {
   const playing = live ? squads(live.id).length : 0;
   const shown = names.slice(0, 5);
+  // An empty week is an opening, not a zero: the card asks for the first player instead of counting none.
+  const first = !names.length;
   return (
     <Stat
       i={0}
       kind="players"
-      chars={String(names.length).length}
-      value={<Tally n={names.length} />}
-      label={`${names.length === 1 ? "Player" : "Players"} in week ${round.id}`}
-      source={playing ? `${playing} playing week ${live!.id} now` : names.length ? "Free to enter" : "Nobody in yet"}
+      chars={first ? 3 : String(names.length).length}
+      value={first ? "1st" : <Tally n={names.length} />}
+      label={first ? `Be first in week ${round.id}` : `${names.length === 1 ? "Player" : "Players"} in week ${round.id}`}
+      source={playing ? `${playing} playing week ${live!.id} now` : "Free to enter"}
     >
       {names.length ? (
         <span className="flex" aria-hidden="true">
@@ -373,7 +378,12 @@ function InPlay({ lists }: { lists: RoundAsset[][] }) {
 /** The top of the latest week with scores, as bars against the leader; before any week has been played, when the first one starts. */
 async function Leader({ latest, open }: { latest: Round; open: Round }) {
   const top = latest.id !== open.id ? (await table(latest)).list.filter((s) => s.total != null).slice(0, 3) : [];
-  if (!top.length) return <Stat i={2} kind="starts" day={parseInt(day(open.starts_at), 10)} chars={day(open.starts_at).length} value={day(open.starts_at)} label={`Week ${open.id} starts`} source="Sunday 18:00 Lagos" />;
+  if (!top.length) {
+    const t = open.starts_at;
+    // Sized from the UTC date; the reader's own date differs by a day at most, and so by a character at most.
+    const chars = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(t * 1000).length;
+    return <Stat i={2} kind="starts" day={<LocalTime t={t} as="day" />} chars={chars} value={<LocalTime t={t} as="date" />} label={`Week ${open.id} starts`} source={<LocalTime t={t} as="deadline" />} />;
+  }
   const [first] = top;
   const final = latest.status === "final";
   return (

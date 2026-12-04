@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
+import { LocalTime } from "@/components/local-time";
 import { Coin, MovePill } from "@/components/ui";
 import { FULL_RANGE_FROM, MIN_LIST, pointsRange } from "@/lib/scoring";
 
@@ -15,13 +16,11 @@ const [TOP5, LAST5] = pointsRange(5);
 const RULES = [
   "Lists: blue-chip, Solana token, new token, stock, gold or fund.",
   `A list under ${MIN_LIST} assets sits out that week.`,
-  "Ranked by price move, Sunday to Sunday, 18:00 Lagos time.",
+  "Ranked by price move from one deadline to the next.",
   `A list of ${FULL_RANGE_FROM}+ scores ${TOP} down to ${LAST}.`,
   `A list of 5 scores ${TOP5} down to ${LAST5}.`,
   "Captain scores ×2; if it has no price, the vice does.",
 ];
-// Each fact stays on one line; a line may break only after a dot.
-const FACTS = ["Free", "No money in or out", "Picks close Sunday 18:00 Lagos", "Sealed on Solana"].map((f) => f.replaceAll(" ", " ")).join(" · ");
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 
@@ -147,7 +146,7 @@ const STEPS: { title: string; line: string; Scene: (props: { coins: SceneCoin[] 
   { title: "Climb your league", line: "Each week moves your league table.", Scene: League },
 ];
 
-export function Explainer({ coins }: { coins?: SceneCoin[] }) {
+export function Explainer({ coins, deadline }: { coins?: SceneCoin[]; deadline: number }) {
   // The page refreshes every minute and draws new coins each time; the scenes keep the ones they started with.
   const [shown] = useState(coins ?? []);
   const steps = useRef<HTMLOListElement>(null);
@@ -182,7 +181,15 @@ export function Explainer({ coins }: { coins?: SceneCoin[] }) {
       </ol>
 
       <div className="mt-2 flex items-start justify-between gap-3">
-        <p className="pt-3 text-[14px] text-soft">{FACTS}</p>
+        {/* Each fact stays on one line; a line may break only after a dot. */}
+        <p className="pt-3 text-[14px] text-soft">
+          {["Free", "No money in or out", <>Picks close <LocalTime t={deadline} as="deadline" /></>, "Sealed on Solana"].map((fact, i) => (
+            <Fragment key={i}>
+              {i > 0 && " · "}
+              <span className="whitespace-nowrap">{fact}</span>
+            </Fragment>
+          ))}
+        </p>
         <button
           type="button"
           aria-pressed={held}

@@ -16,7 +16,7 @@ export const SLOT_INFO: Record<Slot, { title: string; rule: string }> = {
     title: "New on Solana",
     rule: "Solana tokens whose trading pool opened 7 to 90 days ago, with at least $100,000 of liquidity and $50,000 traded in a day, that Coingecko lists and whose token data looks safe: at least 1,000 holders, the top 10 holding 35% or less, and nobody able to mint more or freeze wallets. Tokens that also trade in one of the 100 busiest Solana pools over 90 days old, stablecoins, stock tokens and wrapped or staked copies are left out. Up to 12, deepest first.",
   },
-  stock: { title: "Stock", rule: "The 15 largest tokenized stocks with at least $500,000 traded in a day." },
+  stock: { title: "Stock", rule: "The 15 largest tokenized stocks with at least $500,000 traded in a day. Pre-IPO tokens of private companies are left out." },
   gold: {
     title: "Gold or fund",
     rule: "Tokenized gold, silver and other commodities, plus the 6 largest tokenized funds that are not leveraged, inverse, bond or cash funds and do not track something already in the list.",
@@ -249,7 +249,8 @@ async function rwaSlots(age: number): Promise<{ assets: Asset[]; symbols: Set<st
   const allStocks = await get("stock", 40);
   const allFunds = await get("etf", 40);
   const commodities = (await get("commodity", 20)).filter(live(0));
-  const stocks = allStocks.filter(live(500_000)).slice(0, 15);
+  // A pre-IPO token tracks a private company's last funding round, not a share anyone can buy on an exchange.
+  const stocks = allStocks.filter((r) => !/pre-?ipo/i.test(`${r.id} ${r.name}`)).filter(live(500_000)).slice(0, 15);
   const funds = pickFunds(commodities, allFunds.filter(live(100_000)));
   return {
     assets: [
