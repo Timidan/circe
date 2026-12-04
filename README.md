@@ -42,6 +42,7 @@ hand, and each list's rule is shown to players in the picker.
 | `/onchain/networks/solana/tokens/{address}/info` | Screens every new token before it can be picked: at least 1,000 holders, the top 10 holding 35% or less, and no live mint or freeze authority. |
 | `/rwas/markets` | Builds the stock list (the 15 largest tokenized stocks with at least $500,000 traded in a day, leaving out pre-IPO tokens) and the gold-or-fund list (tokenized commodities and unleveraged funds), and prices them. |
 | `/simple/price` | Prices every coin every five minutes while a week is open or in play, and fixes the starting price at the deadline and the final price when the week ends. |
+| `/onchain/wallets/{address}/balances` (network `solana`) | For a player who linked a wallet, marks the coins in the lists that the wallet already holds ($1 or more), and says how many of their five it holds. Shown only to that player, kept in memory for 10 minutes, never stored. |
 
 How the data drives the game:
 
@@ -61,7 +62,8 @@ Data is credited wherever it is shown, as "Powered by Coingecko API", linked to 
    liquidity and volume, holders, and mint and freeze authority.
 2. **Wallet sign-in.** A player can link a Solana wallet by signing a message (Wallet Standard on desktop, Mobile
    Wallet Adapter on Android). Signing is free and sends no transaction. The wallet then signs the player in on any
-   device. Other players never see the address.
+   device. Other players never see the address. While picking, the coins the wallet already holds on Solana are
+   marked "In your wallet", and the player's result says how many of their five it holds.
 3. **Each week is sealed on Solana.** At the deadline the server writes the Merkle root of every entry to Solana as
    a memo transaction, so no squad can be changed or added afterwards. When the week ends it writes a second memo
    with the root of the final standings. Every player can check their own squad against the published root on the

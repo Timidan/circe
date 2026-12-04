@@ -13,7 +13,7 @@ export type SlotList = {
   slot: Slot;
   title: string;
   rule: string;
-  assets: { key: string; name: string; symbol: string; image: string | null; change7d: number | null; price: number | null; spark: number[] | null; note: string | null }[];
+  assets: { key: string; name: string; symbol: string; image: string | null; change7d: number | null; price: number | null; spark: number[] | null; note: string | null; held: boolean }[];
 };
 
 type Props = {
@@ -240,7 +240,12 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     <Spark values={a.spark} width={wide ? 120 : 52} height={wide ? 32 : 24} className="max-[359px]:hidden" />
                     <MovePill value={a.change7d} className="lg:justify-self-end" />
                     {/* Its own line under the row, lined up with the symbol: the name column is too narrow on a phone. */}
-                    {a.note && <span className="-mt-2 basis-full pb-3 pl-[84px] text-[13px] leading-snug text-soft lg:col-span-4 lg:col-start-2 lg:mt-[-10px] lg:pl-12">{a.note}</span>}
+                    {(a.held || a.note) && (
+                      <span className="-mt-2 basis-full pb-3 pl-[84px] text-[13px] leading-snug text-soft lg:col-span-4 lg:col-start-2 lg:mt-[-10px] lg:pl-12">
+                        {a.held && <span className="font-semibold text-volt">In your wallet{a.note ? ". " : ""}</span>}
+                        {a.note}
+                      </span>
+                    )}
                   </button>
                 );
               })}

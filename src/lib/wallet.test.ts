@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
-import { base58, signedBy } from "./wallet.ts";
+import { base58, heldIds, signedBy } from "./wallet.ts";
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const toBase58 = (bytes: Uint8Array) => {
@@ -28,4 +28,14 @@ test("a wallet's signature over the message passes; another message or another k
   assert.equal(signedBy(address, message + ".", signature), false);
   const other = generateKeyPairSync("ed25519");
   assert.equal(signedBy(toBase58(other.publicKey.export({ format: "der", type: "spki" }).subarray(-32)), message, signature), false);
+});
+
+test("a wallet's holdings count coins worth $1 or more, with native SOL as solana", () => {
+  const ids = heldIds([
+    { address: "11111111111111111111111111111111", coingecko_coin_id: null, value_usd: "12.5" },
+    { address: "mintA", coingecko_coin_id: "grass", value_usd: "3" },
+    { address: "mintB", coingecko_coin_id: "raydium", value_usd: "0.4" },
+    { address: "mintC", coingecko_coin_id: null, value_usd: "50" },
+  ]);
+  assert.deepEqual([...ids], ["solana", "grass"]);
 });

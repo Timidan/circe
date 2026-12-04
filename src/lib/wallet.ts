@@ -1,4 +1,5 @@
 import { createPublicKey, randomBytes, verify } from "node:crypto";
+import { cgNow } from "./coingecko.ts";
 import { UserError, db, now } from "./db.ts";
 
 // Sign in with Solana. The server writes a message with a one-time nonce; the player's wallet signs it; the server
@@ -76,4 +77,34 @@ export function prove(address: unknown, signatureBase64: unknown): string {
   const signature = Buffer.from(String(signatureBase64 ?? ""), "base64");
   if (!signedBy(String(address), row.message, signature)) throw new UserError("The signature does not match this wallet.", 401);
   return String(address);
+}
+
+const NATIVE_SOL = ["11111111111111111111111111111111", "So11111111111111111111111111111111111111112"];
+const HELD_SECONDS = 600;
+// ponytail: kept in memory only, so a player's holdings are never written down; one entry per linked wallet.
+const heldCache = new Map<string, { at: number; ids: Set<string> }>();
+type Balance = { address: string; coingecko_coin_id: string | null; value_usd: string | null };
+
+/** The Coingecko ids among a wallet's balances worth $1 or more. Native and wrapped SOL count as the coin "solana". */
+export const heldIds = (balances: Balance[]) =>
+  new Set(
+    balances
+      .filter((b) => Number(b.value_usd) >= 1)
+      .map((b) => (NATIVE_SOL.includes(b.address) ? "solana" : b.coingecko_coin_id))
+      .filter((id): id is string => Boolean(id)),
+  );
+
+/**
+ * The Coingecko ids of what a linked wallet holds on Solana, $1 or more of each, from Coingecko's wallet balances
+ * (top 50 by value). Shown only to the wallet's own player. Null when Coingecko does not answer in time.
+ */
+export async function heldCoins(address: string): Promise<Set<string> | null> {
+  const hit = heldCache.get(address);
+  if (hit && now() - hit.at < HELD_SECONDS) return hit.ids;
+  const res = await cgNow<{ data?: { attributes?: { balances?: Balance[] } } }>(`/onchain/wallets/${address}/balances?networks=solana`).catch(() => null);
+  const balances = res?.data?.attributes?.balances;
+  if (!balances) return null;
+  const ids = heldIds(balances);
+  heldCache.set(address, { at: now(), ids });
+  return ids;
 }

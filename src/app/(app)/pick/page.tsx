@@ -9,6 +9,7 @@ import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf } from "@/lib
 import { CHIPS, SLOTS } from "@/lib/scoring";
 import { currentPlayer } from "@/lib/session";
 import { SLOT_INFO, ruleOf } from "@/lib/slots";
+import { heldCoins } from "@/lib/wallet";
 
 export default async function PickPage({ searchParams }: { searchParams: Promise<{ join?: string }> }) {
   await connection(); // the open round depends on the time of the request
@@ -16,6 +17,8 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
   const round = ensureRound(openRoundId());
   const assets = roundAssets(round.id);
   const mine = player ? squadOf(round.id, player.id) : undefined;
+  // A linked wallet's own holdings, so the picker can say which of these the player already owns. Never stored.
+  const owned = player?.wallet ? await heldCoins(player.wallet) : null;
   const joining = (await searchParams).join;
   const league = joining ? getLeague(joining) : undefined;
   const lists = SLOTS.map((slot) => ({
@@ -27,6 +30,7 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
       price: a.price_now ?? a.price_listed, spark: a.spark ? (JSON.parse(a.spark) as number[]) : null,
       // A new token's pool age, liquidity and holder facts: what a newcomer needs to judge it.
       note: slot === "new" ? a.note : null,
+      held: a.kind === "coin" && !!owned?.has(a.key),
     })),
   }));
 

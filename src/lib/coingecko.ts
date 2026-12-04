@@ -4,6 +4,7 @@ import { db, now } from "./db.ts";
 const KEY = process.env.COINGECKO_API_KEY;
 const BASE = KEY ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
 const GAP_MS = KEY ? 150 : 4500; // the keyless public API allows only a few calls a minute
+const HEADERS = { accept: "application/json", ...(KEY ? { "x-cg-pro-api-key": KEY } : {}) };
 
 export { ATTRIBUTION } from "./brand.ts";
 export const hasKey = Boolean(KEY);
@@ -16,10 +17,7 @@ async function fetchJson(path: string): Promise<unknown> {
     const wait = last + GAP_MS - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     last = Date.now();
-    const res = await fetch(BASE + path, {
-      headers: { accept: "application/json", ...(KEY ? { "x-cg-pro-api-key": KEY } : {}) },
-      signal: AbortSignal.timeout(25_000),
-    });
+    const res = await fetch(BASE + path, { headers: HEADERS, signal: AbortSignal.timeout(25_000) });
     if (res.ok) return res.json();
     if (res.status === 429 && attempt < 3) {
       await new Promise((r) => setTimeout(r, 20_000 * (attempt + 1)));
@@ -27,6 +25,16 @@ async function fetchJson(path: string): Promise<unknown> {
     }
     throw new Error(`Coingecko ${res.status} for ${path.split("?")[0]}`);
   }
+}
+
+/**
+ * One GET for a page that is waiting on it: no cache, no queue, no retry, and a short timeout. For data that must
+ * not be written down, such as a player's wallet holdings.
+ */
+export async function cgNow<T>(path: string): Promise<T> {
+  const res = await fetch(BASE + path, { headers: HEADERS, signal: AbortSignal.timeout(5_000) });
+  if (!res.ok) throw new Error(`Coingecko ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
 /** GET with a cache in SQLite. Calls run one at a time so the rate limit holds across requests. */

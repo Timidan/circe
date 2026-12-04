@@ -13,6 +13,7 @@ import { benchmark, getRound, openRoundId, pricePaths, roundAssets, squadOf, tab
 import { SLOTS, change, squadScore, type Entry } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
 import { currentPlayer } from "@/lib/session";
+import { heldCoins } from "@/lib/wallet";
 import { Tabs } from "@/components/tabs";
 import { SLOT_SHORT } from "@/components/week-lists";
 import { ordinal, percent, usd } from "@/lib/time";
@@ -301,7 +302,7 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-x-10">
         {mine && points && (
           <Panel className="lg:col-start-2 lg:row-start-1">
-            <Result round={round} squad={mine} points={points} assets={assets} place={mineAt + 1} of={list.length} seals={false} />
+            <Result round={round} squad={mine} points={points} assets={assets} place={mineAt + 1} of={list.length} seals={false} held={player?.wallet ? await heldCoins(player.wallet) : null} />
             <div className="mt-5">
               <ShareButton
                 wide

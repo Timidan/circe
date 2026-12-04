@@ -167,12 +167,13 @@ export default async function Me() {
                     </span>
                     <CopyAddress address={player.wallet} />
                   </div>
-                  <p className="mt-2 text-[14px] text-soft">Sign in with it on any phone.</p>
+                  <p className="mt-2 text-[14px] text-soft">Sign in with it on any phone. When you pick, coins it holds on Solana are marked.</p>
                 </>
               ) : (
                 <>
                   <ul className="mb-4 text-[14px] text-soft">
                     <li>Your login on any phone.</li>
+                    <li>Marks the coins you already hold when you pick.</li>
                     <li>Signs one message. Free, no transaction.</li>
                     <li>Your address stays private.</li>
                   </ul>

@@ -18,6 +18,7 @@ import { CHIP_NAME, SLOTS } from "@/lib/scoring";
 import { currentPlayer, type Player } from "@/lib/session";
 import { ordinal } from "@/lib/time";
 import { latestRound, leagueStanding, rivals, sampleFive } from "@/lib/views";
+import { heldCoins } from "@/lib/wallet";
 
 const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" } as const;
 // "1st of 4 new tokens": each list named the way the sentence reads.
@@ -131,6 +132,7 @@ async function YourWeek({ round, player }: { round: Round; player: Player }) {
         assets={roundAssets(round.id)}
         place={i + 1}
         of={list.length}
+        held={player.wallet ? await heldCoins(player.wallet) : null}
         under={
           <>
             <Rivals round={round} player={player} />

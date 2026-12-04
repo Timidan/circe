@@ -120,10 +120,12 @@ type Props = {
   under?: ReactNode;
   /** The seal rows under the five. The week page leaves them out: it has its own section for both seals. */
   seals?: boolean;
+  /** What the player's linked wallet holds, for their own view only: never pass it on a page others can open. */
+  held?: Set<string> | null;
 };
 
 /** One player's week: their points, their place, the week as a chart, and each pick with where it stands in its list. */
-export function Result({ round, squad, points, assets, place, of, rules, who, under, seals = true }: Props) {
+export function Result({ round, squad, points, assets, place, of, rules, who, under, seals = true, held }: Props) {
   const scored = squadScore(squad, points, rules);
   const final = round.status === "final";
   const paths = pricePaths(round.id, round.starts_at);
@@ -156,6 +158,7 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
   const moves = rows.filter((r) => r.moved != null).map((r) => r.moved!);
   const average = moves.length ? moves.reduce((s, m) => s + m, 0) / moves.length : null;
   const lock = new Map(rows.filter((r) => r.lock).map((r) => [r.key, r.lock!]));
+  const owned = held ? rows.filter((r) => held.has(r.key)).length : null;
 
   return (
     // Sized by its column, not the screen: the same week reads as a phone card in a side column and spreads out in a wide one.
@@ -173,6 +176,11 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
       {average != null && (
         <p className="mt-1 text-[15px]">
           <Change value={average} /> <span className="text-soft">average move</span>
+        </p>
+      )}
+      {owned != null && (
+        <p className="mt-1 text-[15px] text-soft">
+          {owned === 0 ? "None of your five are" : owned === 1 ? "1 of your five is" : `${owned} of your five are`} in your wallet
         </p>
       )}
       {under}
