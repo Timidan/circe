@@ -13,7 +13,7 @@ export type SlotList = {
   slot: Slot;
   title: string;
   rule: string;
-  assets: { key: string; name: string; symbol: string; image: string | null; change7d: number | null; price: number | null; spark: number[] | null }[];
+  assets: { key: string; name: string; symbol: string; image: string | null; change7d: number | null; price: number | null; spark: number[] | null; note: string | null }[];
 };
 
 type Props = {
@@ -221,7 +221,7 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     tabIndex={on || (!picks[list.slot] && i === 0) ? 0 : -1}
                     title={a.name}
                     onClick={() => choose(list.slot, a.key)}
-                    className={`flex min-h-[68px] w-full items-center gap-3 border-t border-line px-4 text-left transition-colors ${COLS} ${on ? "bg-volt/10" : "hover:bg-pitch active:bg-raised"}`}
+                    className={`flex min-h-[68px] w-full flex-wrap items-center gap-3 border-t border-line px-4 text-left transition-colors ${COLS} ${on ? "bg-volt/10" : "hover:bg-pitch active:bg-raised"}`}
                   >
                     <span
                       aria-hidden="true"
@@ -239,6 +239,8 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     <span className="mono hidden text-right text-[15px] lg:block">{usd(a.price)}</span>
                     <Spark values={a.spark} width={wide ? 120 : 52} height={wide ? 32 : 24} className="max-[359px]:hidden" />
                     <MovePill value={a.change7d} className="lg:justify-self-end" />
+                    {/* Its own line under the row, lined up with the symbol: the name column is too narrow on a phone. */}
+                    {a.note && <span className="-mt-2 basis-full pb-3 pl-[84px] text-[13px] leading-snug text-soft lg:col-span-4 lg:col-start-2 lg:mt-[-10px] lg:pl-12">{a.note}</span>}
                   </button>
                 );
               })}

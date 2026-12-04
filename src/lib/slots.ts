@@ -81,6 +81,13 @@ export function looksSafe(t: TokenInfo): boolean {
     (t.holders?.count ?? 0) >= 1000 && Number.isFinite(top10) && top10 <= 35;
 }
 
+/** The facts behind `looksSafe`, in plain words for the picker. The authority clause only when Coingecko checked both. */
+export function safetyFacts(t: TokenInfo): string {
+  const fixed = t.mint_authority === "no" && t.freeze_authority === "no";
+  return `${(t.holders?.count ?? 0).toLocaleString("en-US")} holders, top 10 hold ${Math.round(Number(t.holders?.distribution_percentage?.top_10))}%` +
+    (fixed ? ", nobody can mint more or freeze wallets" : "");
+}
+
 // Funds that move a multiple of their index, or against it, would top the list most weeks.
 const GEARED = /\b\d(\.\d+)?x\b|ultra|\bbull\b|\bbear\b|inverse|leveraged/i;
 // Bond, treasury and cash funds barely move, so they would finish mid-list every week: a pick with no story.
@@ -225,14 +232,18 @@ async function cryptoSlots(age: number, rwaSymbols: Set<string>): Promise<Asset[
     .filter((l) => l.age >= 7 && l.age <= 90 && l.reserve >= 100_000 && l.volume >= 50_000)
     .sort((a, b) => b.reserve - a.reserve);
   const fresh: Listed[] = [];
+  const facts = new Map<string, string>();
   for (const l of candidates) {
     if (fresh.length === 12) break;
     // A token whose data cannot be fetched is left out: the list fails closed and is retried while it is empty.
     const info = await cg<{ data?: { attributes?: TokenInfo } }>(`/onchain/networks/solana/tokens/${l.mint}/info`, age).catch(() => null);
-    if (info?.data?.attributes && looksSafe(info.data.attributes)) fresh.push(l);
+    if (info?.data?.attributes && looksSafe(info.data.attributes)) {
+      fresh.push(l);
+      facts.set(l.id, safetyFacts(info.data.attributes));
+    }
   }
   const fresher = await withPrices("new", fresh, "/onchain/pools/megafilter",
-    (l) => `Pool opened ${Math.round(l.age)} days ago, ${money(l.reserve)} liquidity`, age);
+    (l) => `Pool opened ${Math.round(l.age)} days ago, ${money(l.reserve)} liquidity. ${facts.get(l.id)}`, age);
   return [...blue, ...sol, ...fresher];
 }
 

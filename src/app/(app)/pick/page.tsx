@@ -25,6 +25,8 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
     assets: assets.filter((a) => a.slot === slot).map((a) => ({
       key: a.key, name: a.name, symbol: a.symbol, image: a.image, change7d: a.change_7d,
       price: a.price_now ?? a.price_listed, spark: a.spark ? (JSON.parse(a.spark) as number[]) : null,
+      // A new token's pool age, liquidity and holder facts: what a newcomer needs to judge it.
+      note: slot === "new" ? a.note : null,
     })),
   }));
 
