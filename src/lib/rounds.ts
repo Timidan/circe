@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { FIRST_DEADLINE, LOCK_PRICE_MAX_AGE, ROUND_SECONDS, firstRoundOf, seasonOf } from "./config.ts";
+import { FIRST_DEADLINE, LOCK_PRICE_MAX_AGE, ROUND_SECONDS, firstRoundOf, seasonOf, seasonWeeks } from "./config.ts";
 import { UserError, db, now, tx } from "./db.ts";
 import { merkleRoot } from "./merkle.ts";
 import { CHIPS, SLOTS, change, isSlot, slotPoints, squadScore, type Chip, type Entry, type Slot } from "./scoring.ts";
@@ -205,7 +205,7 @@ export function saveSquad(playerId: string, picks: Record<string, unknown>, capt
 
   let vice: Slot | null = null;
   if (extras.vice != null && extras.vice !== "") {
-    if (!isSlot(extras.vice) || extras.vice === captain || !inPlay.includes(extras.vice)) throw new UserError("The vice-captain must be a different pick from the captain.");
+    if (!isSlot(extras.vice) || extras.vice === captain || !inPlay.includes(extras.vice)) throw new UserError("The backup captain must be a different pick from the captain.");
     vice = extras.vice;
   }
   let ranking: Slot[] | null = null;
@@ -217,7 +217,7 @@ export function saveSquad(playerId: string, picks: Record<string, unknown>, capt
   }
   let chip: Chip | null = null;
   if (extras.chip != null && extras.chip !== "") {
-    if (!CHIPS.includes(extras.chip as Chip)) throw new UserError("That chip does not exist.");
+    if (!CHIPS.includes(extras.chip as Chip)) throw new UserError("That boost does not exist.");
     chip = extras.chip as Chip;
   }
 
@@ -233,7 +233,7 @@ export function saveSquad(playerId: string, picks: Record<string, unknown>, capt
   const hash = fingerprint(round.id, playerId, entry, salt);
   return tx(() => {
     // Checked inside the transaction so two saves cannot both spend the same chip.
-    if (chip && chipsLeft(playerId, round.id)[chip] < 1) throw new UserError("You have already played that chip this season.");
+    if (chip && chipsLeft(playerId, round.id)[chip] < 1) throw new UserError(`You have already used that boost in ${seasonWeeks(round.id)}.`);
     const t = now();
     db().prepare(
       `INSERT INTO squads (id, round_id, player_id, picks, captain, vice, ranking, chip, guess, salt, hash, carried, created_at, updated_at)

@@ -6,7 +6,7 @@ import { save } from "@/app/actions";
 import { Countdown } from "@/components/countdown";
 import { Coin, MovePill, Panel, Spark, button, title } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { pointsRange, type Chip, type Slot } from "@/lib/scoring";
+import { CHIP_NAME, pointsRange, type Chip, type Slot } from "@/lib/scoring";
 import { usd } from "@/lib/time";
 
 export type SlotList = {
@@ -22,6 +22,8 @@ type Props = {
   lists: SlotList[];
   initial: { picks: Partial<Record<Slot, string>>; captain: Slot | null; vice: Slot | null; chip: Chip | null; guess: number | null };
   chipsLeft: Record<Chip, number>;
+  /** The weeks each boost lasts for, "weeks 1–4". */
+  seasonWeeks: string;
   /** The coin whose weekly change settles level scores. */
   tieBreak: string | null;
   needsNickname: boolean;
@@ -33,8 +35,8 @@ type Props = {
 
 const SHORT: Record<Slot, string> = { blue: "Blue chip", sol: "Solana", new: "New", stock: "Stock", gold: "Gold or fund" };
 const CHIP_TEXT: Record<Chip, [string, string]> = {
-  triple: ["Triple captain", "Captain scores ×3"],
-  shield: ["Shield", "Worst pick scores at least 5.5"],
+  triple: [CHIP_NAME.triple, "Your captain scores triple, not double"],
+  shield: [CHIP_NAME.shield, "Your worst pick scores at least 5.5"],
 };
 const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-[16px] text-chalk placeholder:text-soft/60 focus:border-volt";
 // The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them; one
@@ -58,7 +60,7 @@ const onWide = (change: () => void) => {
  * at the bottom is always the next step; on a wide screen a rail beside the step holds your five, the clock and the
  * button.
  */
-export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickname, join, until, from }: Props) {
+export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak, needsNickname, join, until, from }: Props) {
   const inPlay = lists.filter((l) => l.assets.length);
   const ROLES = inPlay.length;
   const FINISH = inPlay.length + 1;
@@ -251,10 +253,10 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
             <Roles title="Captain" lists={inPlay} all={inPlay} picks={picks} selected={captain} onPick={makeCaptain} tone="captain" />
             {captain && (
               <>
-                <h3 className="mt-8 text-[22px] font-semibold lg:mt-10">Vice-captain</h3>
-                <p className="mt-1 text-[15px] text-soft">Optional. Covers your captain if its price is missing.</p>
+                <h3 className="mt-8 text-[22px] font-semibold lg:mt-10">Backup captain</h3>
+                <p className="mt-1 text-[15px] text-soft">Optional. Scores double instead if your captain has no price.</p>
                 <Roles
-                  title="Vice-captain"
+                  title="Backup captain"
                   lists={inPlay.filter((l) => l.slot !== captain)}
                   all={inPlay}
                   picks={picks}
@@ -280,14 +282,14 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
                     <li key={l.slot} className="flex w-[19%] flex-col items-center gap-1.5">
                       <span className="relative flex">
                         <Coin src={a?.image} name={a?.name ?? l.slot} size={48} ring={role} solana={l.slot === "sol" || l.slot === "new"} />
-                        {role && (
+                        {role === "captain" && (
                           // Top right: the bottom right corner carries the Solana badge on Solana picks.
-                          <span className={`absolute -top-1 -right-1 rounded-md px-1 text-[12px] font-black ${role === "captain" ? "bg-volt text-ink" : "bg-chalk text-ink"}`}>
-                            {role === "captain" ? (chip === "triple" ? "×3" : "×2") : "V"}
-                          </span>
+                          <span className="absolute -top-1 -right-1 rounded-md bg-volt px-1 text-[12px] font-black text-ink">{chip === "triple" ? "×3" : "×2"}</span>
                         )}
                       </span>
                       <span className="mono w-full truncate text-center text-[12px] font-semibold">${a?.symbol}</span>
+                      {/* The role in words under the coin, as on the app's home page. */}
+                      <span className={`text-[12px] ${role === "captain" ? "font-semibold text-volt" : "text-soft"}`}>{role === "captain" ? "Captain" : role === "vice" ? "Backup" : " "}</span>
                     </li>
                   );
                 })}
@@ -306,15 +308,15 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
             {/* Optional choices fold away, with what is chosen still in view. */}
             <details open={extras} onToggle={(e) => setExtras(e.currentTarget.open)} className="group mt-8 border-y border-line lg:max-w-[38rem]">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                <span className="text-[16px] font-semibold">Chip and tie-break</span>
+                <span className="text-[16px] font-semibold">Boost and tie-break</span>
                 <span className="flex items-center gap-2 text-[14px] text-soft">
-                  {chip ? CHIP_TEXT[chip][0] : "No chip"}
+                  {chip ? CHIP_TEXT[chip][0] : "No boost"}
                   {guess ? ` · ${guess}%` : ""}
                   <Icon name="down" size={18} className="transition-transform duration-200 group-open:rotate-180" />
                 </span>
               </summary>
-            <p className="text-[15px] text-soft">Optional. Each chip once per season.</p>
-            <div role="radiogroup" aria-label="Chip" onKeyDown={roving} className="-mx-4 mt-2 lg:mx-0">
+            <p className="text-[15px] text-soft">Optional. Each boost once in {seasonWeeks}.</p>
+            <div role="radiogroup" aria-label="Boost" onKeyDown={roving} className="-mx-4 mt-2 lg:mx-0">
               {(["", "triple", "shield"] as const).map((c) => {
                 const out = c !== "" && chipsLeft[c] < 1 && initial.chip !== c;
                 const on = chip === c;
@@ -331,8 +333,8 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
                   >
                     <Icon name={c === "triple" ? "triple" : c === "shield" ? "shield" : "none"} size={24} className={on ? "text-volt" : "text-soft"} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[16px] font-semibold">{c ? CHIP_TEXT[c][0] : "No chip"}</span>
-                      <span className="block text-[13px] text-soft">{c ? (out ? "Played this season" : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
+                      <span className="block text-[16px] font-semibold">{c ? CHIP_TEXT[c][0] : "No boost"}</span>
+                      <span className="block text-[13px] text-soft">{c ? (out ? `Used in ${seasonWeeks}` : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
                     </span>
                     <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}>
                       {on && <Icon name="check" size={14} className="tick" />}
@@ -404,7 +406,7 @@ export function Picker({ round, lists, initial, chipsLeft, tieBreak, needsNickna
                   )}
                   {role && (
                     <span className={`shrink-0 text-[14px] font-semibold ${role === "captain" ? "text-volt" : "text-chalk"}`}>
-                      {role === "captain" ? `Captain ${chip === "triple" ? "×3" : "×2"}` : "Vice"}
+                      {role === "captain" ? `Captain ${chip === "triple" ? "×3" : "×2"}` : "Backup"}
                     </span>
                   )}
                 </button>

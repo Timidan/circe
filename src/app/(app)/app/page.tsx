@@ -14,7 +14,7 @@ import { now } from "@/lib/db";
 import { leaguesOf } from "@/lib/leagues";
 import { pushKey } from "@/lib/push";
 import { ensureRound, getRound, openRoundId, roundAssets, squadOf, squads, table, type Round } from "@/lib/rounds";
-import { SLOTS } from "@/lib/scoring";
+import { CHIP_NAME, SLOTS } from "@/lib/scoring";
 import { currentPlayer, type Player } from "@/lib/session";
 import { ordinal } from "@/lib/time";
 import { latestRound, leagueStanding, rivals, sampleFive } from "@/lib/views";
@@ -199,14 +199,14 @@ function OpenWeek({ round, player, hero, delay }: { round: Round; player: Player
               <Coin src={a?.image} name={a?.name ?? slot} size={44} ring={mine.captain === slot ? "captain" : mine.vice === slot ? "vice" : undefined} solana={slot === "sol" || slot === "new"} />
               <span className="mono mt-0.5 w-full truncate text-[12px] font-semibold">${a?.symbol}</span>
               {/* What you entered, not how it moved last week: the week has not started scoring. */}
-              <span className={`text-[12px] ${mine.captain === slot ? "font-semibold text-volt" : "text-soft"}`}>{mine.captain === slot ? "Captain" : mine.vice === slot ? "Vice" : "\u00a0"}</span>
+              <span className={`text-[12px] ${mine.captain === slot ? "font-semibold text-volt" : "text-soft"}`}>{mine.captain === slot ? `Captain ${mine.chip === "triple" ? "\u00d73" : "\u00d72"}` : mine.vice === slot ? "Backup" : "\u00a0"}</span>
             </li>
           );
         })}
       </ul>
       <p className="mt-3 text-[14px] text-soft">
         {mine.carried ? "Kept from last week. " : ""}Hidden until the deadline.
-        {mine.chip ? ` ${mine.chip === "triple" ? "Triple captain" : "Shield"} played.` : ""}
+        {mine.chip ? ` Boost: ${CHIP_NAME[mine.chip]}.` : ""}
       </p>
     </div>
   );

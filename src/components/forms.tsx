@@ -114,7 +114,7 @@ export function LeagueForm() {
             </select>
           </label>
           <label className="mt-3 block">
-            <span className="block text-[14px] font-semibold">Vice-captain</span>
+            <span className="block text-[14px] font-semibold">Backup captain</span>
             <select name="vice" defaultValue="fallback" className={`mt-1 ${field}`}>
               <option value="fallback">Covers a captain with no price</option>
               <option value="half">Also scores ×1.5</option>
@@ -124,7 +124,7 @@ export function LeagueForm() {
         </div>
         <label className="mt-3 flex min-h-12 items-center gap-3">
           <input type="checkbox" name="chips" defaultChecked className="size-5 accent-volt" />
-          <span className="text-[16px]">Chips count (triple captain, shield)</span>
+          <span className="text-[16px]">Boosts count (captain ×3, safety net)</span>
         </label>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" name="differential" className="size-5 accent-volt" />

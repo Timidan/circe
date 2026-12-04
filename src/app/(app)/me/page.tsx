@@ -9,6 +9,7 @@ import { CopyAddress, WalletConnect } from "@/components/wallet";
 import { firstRoundOf, seasonOf } from "@/lib/config";
 import { chipsLeft, ensureRound, getRound, openRoundId, squadOf, streak, table } from "@/lib/rounds";
 import { pushKey } from "@/lib/push";
+import { CHIP_NAME } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
 import { currentPlayer } from "@/lib/session";
 import { ordinal, short } from "@/lib/time";
@@ -35,7 +36,7 @@ export default async function Me() {
   const run = player ? streak(player.id) : 0;
   // A chip is only spent at the deadline, so one played this week still counts as left. Say it is in use instead.
   const thisWeek = player ? squadOf(openRoundId(), player.id)?.chip : null;
-  const chipState = (c: "triple" | "shield") => (thisWeek === c ? "Played this week" : chips?.[c] ? "1 left" : "Played");
+  const chipState = (c: "triple" | "shield") => (thisWeek === c ? "On this week" : chips?.[c] ? "1 left" : "Used");
   const season = player ? await seasonSoFar(player.id) : null;
   const weeks = player ? await weeksOf(player.id, latest.id) : [];
   const row = "flex min-h-14 items-center justify-between gap-3 border-t border-line";
@@ -98,11 +99,11 @@ export default async function Me() {
                     <span className="num text-[15px] font-semibold">{run}</span>
                   </li>
                   <li className={row}>
-                    <span className="text-[16px]">Triple captain</span>
+                    <span className="text-[16px]">{CHIP_NAME.triple}</span>
                     <span className="text-[15px] font-semibold">{chipState("triple")}</span>
                   </li>
                   <li className={row}>
-                    <span className="text-[16px]">Shield</span>
+                    <span className="text-[16px]">{CHIP_NAME.shield}</span>
                     <span className="text-[15px] font-semibold">{chipState("shield")}</span>
                   </li>
                 </ul>

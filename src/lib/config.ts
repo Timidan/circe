@@ -19,3 +19,8 @@ export const MAX_LEAGUES_PER_PLAYER = 20;
 
 export const seasonOf = (roundId: number) => Math.floor((roundId - 1) / ROUNDS_PER_SEASON) + 1;
 export const firstRoundOf = (season: number) => (season - 1) * ROUNDS_PER_SEASON + 1;
+/** The season a week belongs to, said as its weeks: "weeks 1–4". Players see weeks, never a season number. */
+export const seasonWeeks = (roundId: number) => {
+  const first = firstRoundOf(seasonOf(roundId));
+  return `weeks ${first}–${first + ROUNDS_PER_SEASON - 1}`;
+};

@@ -2,14 +2,19 @@ import { connection } from "next/server";
 import { TickerPause } from "@/components/ticker-pause";
 import { Change, Coin } from "@/components/ui";
 import { ensureRound, openRoundId, roundAssets } from "@/lib/rounds";
+import type { Slot } from "@/lib/scoring";
 import { usd } from "@/lib/time";
+
+const LEAD: Slot[] = ["blue", "stock", "gold", "sol", "new"];
 
 /** This week's lists running across the top of every page: logo, ticker, price and seven-day change. */
 export async function Ticker() {
   await connection();
   const assets = roundAssets(ensureRound(openRoundId()).id);
   if (!assets.length) return null;
-  const items = [...assets].sort((a, b) => Math.abs(b.change_7d ?? 0) - Math.abs(a.change_7d ?? 0));
+  // Names a newcomer knows lead: blue chips, stocks and gold, then Solana tokens, new tokens last. Sorting by the size of
+  // the move put a +1,000% memecoin first on every page. Within a list, the list's own order (largest first).
+  const items = [...assets].sort((a, b) => LEAD.indexOf(a.slot) - LEAD.indexOf(b.slot));
   const row = (copy: number) =>
     items.map((a) => (
       <li key={`${copy}-${a.slot}-${a.key}`} className="flex shrink-0 items-center gap-1.5 px-3" aria-hidden={copy ? "true" : undefined}>

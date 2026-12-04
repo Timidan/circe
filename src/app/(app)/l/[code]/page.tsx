@@ -22,8 +22,8 @@ const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" }
 function rules(r: Rules) {
   return [
     r.captain === "double" ? "Captain ×2" : r.captain === "confidence" ? "Picks ranked ×5 to ×1" : "No captain",
-    r.vice === "fallback" ? "Vice-captain covers a missing price" : r.vice === "half" ? "Vice-captain ×1.5" : null,
-    r.chips ? "Chips count" : "No chips",
+    r.vice === "fallback" ? "Backup captain covers a missing price" : r.vice === "half" ? "Backup captain ×1.5" : null,
+    r.chips ? "Boosts count" : "No boosts",
     r.differential ? "+2 for rare winners" : null,
     r.format === "h2h" && r.median ? "Everyone also plays the middle score" : null,
     ...(r.format === "survivor" ? [`${r.lives} ${r.lives === 1 ? "life" : "lives"}`, "Captain below the top half costs a life", "Reused captain costs a life"] : []),

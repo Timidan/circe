@@ -94,6 +94,8 @@ export function parseRules(input: unknown): Rules {
 /** triple: the captain scores x3. shield: the squad's worst pick is lifted to the halfway mark. Each can be played once a season. */
 export const CHIPS = ["triple", "shield"] as const;
 export type Chip = (typeof CHIPS)[number];
+/** What players call a chip: a boost, named for what it does. */
+export const CHIP_NAME: Record<Chip, string> = { triple: "Captain ×3", shield: "Safety net" };
 
 export const DIFFERENTIAL_BONUS = 2;
 export const DIFFERENTIAL_MIN_POINTS = 8;

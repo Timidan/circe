@@ -86,7 +86,7 @@ A squad is scored under each league's own rules, so a player picks once a week.
 
 Also built:
 
-- **Chips**, one each per season of four rounds: `triple` (captain ×3) and `shield` (the worst pick is lifted to 5.5). A chip is spent at the lock, not at the save.
+- **Chips**, one each per season of four rounds: `triple` (captain ×3) and `shield` (the worst pick is lifted to 5.5). A chip is spent at the lock, not at the save. Players see chips as boosts named for what they do ("Captain ×3", "Safety net") and the vice-captain as the "backup captain".
 - **Carry-over**: a player who does not touch their squad has it entered again, at most twice in a row, without chip or tie-break guess. It is not carried if it would be incomplete for the new lists.
 - **Streak**: rounds in a row with a squad the player picked themselves. One carried round is forgiven.
 - **Tie-break**: an optional guess at the largest coin's change over the week. Level scores are separated by the closer guess, then the better captain's pick, then the earlier save.

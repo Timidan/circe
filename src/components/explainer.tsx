@@ -19,7 +19,7 @@ const RULES = [
   "Ranked by price move from one deadline to the next.",
   `A list of ${FULL_RANGE_FROM}+ scores ${TOP} down to ${LAST}.`,
   `A list of 5 scores ${TOP5} down to ${LAST5}.`,
-  "Captain scores ×2; if it has no price, the vice does.",
+  "Captain scores ×2; if it has no price, the backup captain does.",
 ];
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;

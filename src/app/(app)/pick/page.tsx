@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { LiveRefresh } from "@/components/live";
 import { Picker } from "@/components/picker";
 import { Disclaimer } from "@/components/ui";
+import { seasonWeeks } from "@/lib/config";
 import { now } from "@/lib/db";
 import { getLeague } from "@/lib/leagues";
 import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf } from "@/lib/rounds";
@@ -42,6 +43,7 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
           // A new week starts the picker afresh: picks from the week that closed do not carry into it.
           key={round.id}
           round={round.id}
+          seasonWeeks={seasonWeeks(round.id)}
           lists={lists}
           initial={{ picks: mine?.picks ?? {}, captain: mine?.captain ?? null, vice: mine?.vice ?? null, chip: mine?.chip ?? null, guess: mine?.guess ?? null }}
           chipsLeft={player ? chipsLeft(player.id, round.id) : (Object.fromEntries(CHIPS.map((c) => [c, 1])) as Record<(typeof CHIPS)[number], number>)}
