@@ -14,7 +14,7 @@ export const SLOT_INFO: Record<Slot, { title: string; rule: string }> = {
   sol: { title: "Solana token", rule: hasKey ? SOL_RULES.pools : SOL_RULES.category },
   new: {
     title: "New on Solana",
-    rule: "Solana tokens whose trading pool opened 7 to 90 days ago, with at least $100,000 of liquidity and $50,000 traded in a day, that Coingecko lists and whose token data looks safe: at least 1,000 holders, the top 10 holding 35% or less, and nobody able to mint more or freeze wallets. Tokens that also trade in one of the 100 busiest Solana pools over 90 days old, stablecoins, stock tokens and wrapped or staked copies are left out. Up to 12, deepest first.",
+    rule: "Solana tokens whose trading pool opened 7 to 90 days ago, with at least $100,000 of liquidity and $50,000 traded in a day, that Coingecko lists and whose token data looks safe: at least 1,000 holders, the top 10 holding 35% or less, and, where Coingecko has checked, nobody able to mint more or freeze wallets. Tokens that also trade in one of the 100 busiest Solana pools over 90 days old, stablecoins, stock tokens and wrapped or staked copies are left out. Up to 12, deepest first.",
   },
   stock: { title: "Stock", rule: "The 15 largest tokenized stocks with at least $500,000 traded in a day. Pre-IPO tokens of private companies are left out." },
   gold: {

@@ -143,7 +143,10 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[16px] font-semibold">
-                  {s.nickname}
+                  {/* Their week, pick by pick, with how each pick did against its list. */}
+                  <Link href={`/s/${s.id}`} className="underline-offset-4 hover:underline">
+                    {s.nickname}
+                  </Link>
                   {me && <span className="sr-only"> (you)</span>}
                   <WalletMark linked={s.wallet} />
                 </span>
