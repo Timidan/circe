@@ -23,7 +23,7 @@ real week ends. The other three are the live site.
 1. Each week you pick one asset from each of five lists: a blue-chip coin, a Solana token, a new Solana token, a
    tokenized stock, and gold or a fund.
 2. You name a captain, whose points count double, and a vice-captain who covers if the captain has no price.
-3. Picks close on Sunday at 18:00 Lagos time. For the next seven days each pick is ranked inside its own list by how
+3. Picks close on Sunday at 17:00 UTC, shown in each player's own time zone. For the next seven days each pick is ranked inside its own list by how
    far its price moves. First in a list of ten or more scores 10 and last scores 1; a shorter list has a narrower
    range, and a list with fewer than four assets sits out that week.
 4. You play in private leagues with friends: most points over a season, head to head, or last one standing.
