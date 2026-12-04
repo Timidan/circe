@@ -19,13 +19,15 @@ services:
     depends_on: [web]
     networks: [public_proxy]
     mem_limit: 96m
+    # Every 5 minutes on the clock (hh:00:02, hh:05:02 and so on), so a deadline on the hour locks seconds after it.
     command:
       - node
       - -e
       - >-
         const go = () => fetch("http://longball-web:3000/api/tick", { method: "POST", headers: { authorization: "Bearer " + process.env.TICK_SECRET } })
         .then((r) => r.text()).then((t) => console.log(new Date().toISOString(), t.slice(0, 400)), (e) => console.error(new Date().toISOString(), e.message));
-        setTimeout(go, 20000); setInterval(go, 300000);
+        const next = () => setTimeout(() => { go(); next(); }, 300000 - (Date.now() % 300000) + 2000);
+        setTimeout(go, 20000); next();
 networks:
   public_proxy:
     external: true

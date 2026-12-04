@@ -1,5 +1,5 @@
 import { LIST_REFRESH_SECONDS } from "./config.ts";
-import { now } from "./db.ts";
+import { now, snapshot } from "./db.ts";
 import { drawFixtures, scoreLeagues } from "./leagues.ts";
 import { remind } from "./push.ts";
 import { ensureRound, hasSquads, lockRound, openRoundId, roundAssets, saveLists, savePrices, settleRound, unfinished } from "./rounds.ts";
@@ -77,14 +77,27 @@ async function step(rebuild: boolean, source: Source): Promise<string[]> {
     }
   }
 
+  // A copy of the database once a day, and just before a deadline or a result changes it for good.
+  const day = new Date(now() * 1000).toISOString().slice(0, 10);
+  const copy = (name: string) => {
+    try {
+      if (snapshot(name)) done.push(`saved a copy of the database: ${name}`);
+    } catch (e) {
+      done.push(`copy of the database NOT saved: ${why(e)}`);
+    }
+  };
+  copy(`day-${day}`);
+
   for (const round of unfinished()) {
     if (round.status !== "open" || round.starts_at > now() || !priced.has(round.id)) continue;
+    copy(`before-lock-round-${round.id}`);
     const locked = lockRound(round.id, () => drawFixtures(round.id));
     if (locked) done.push(`locked round ${round.id}: ${locked.squads} squads, ${locked.carried} carried over`);
   }
 
   for (const round of unfinished()) {
     if (round.status !== "live" || round.ends_at > now() || !priced.has(round.id)) continue;
+    copy(`before-settle-round-${round.id}`);
     if (settleRound(round.id, (points) => scoreLeagues(round.id, points))) done.push(`settled round ${round.id}`);
   }
 

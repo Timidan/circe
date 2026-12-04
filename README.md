@@ -113,8 +113,8 @@ scores, the result, the three league formats, the seal and the reminders.
 
 ### Deploy
 
-`Dockerfile` and `compose.yaml` run the site and a second small container that calls the tick every five minutes.
-The site keeps its data in one SQLite file under `./data`.
+`Dockerfile` and `compose.yaml` run the site and a second small container that calls the tick every five minutes, on the clock.
+The site keeps its data in one SQLite file under `./data`, with a copy each day and before every deadline and result in `./data/backups`.
 
 ## How it is built
 

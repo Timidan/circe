@@ -40,9 +40,10 @@ Two rounds are in play at any time: the one that is live and the next one, open 
 
 1. **Lists.** Build the open round's lists if it has none or they are more than 6 hours old. While a list is empty and nobody has entered, ask for it again every 15 minutes, skipping the cache, and fill only the empty list. A failure here is reported and the step carries on.
 2. **Prices.** Fetch the current price of every asset in every unfinished round. A round whose prices could not be fetched, or for which fewer than half the coin or tokenized-asset prices came back, is left alone for this step.
-3. **Lock.** For each open round whose deadline has passed: carry over untouched squads, fix every asset's starting price, count how many squads chose each asset, compute the fingerprint, draw head-to-head fixtures. One transaction.
-4. **Settle.** For each live round whose week has ended: fix end prices, score every asset and squad, write every league's results. One transaction.
-5. **Seal.** Publish the fingerprint of any locked round that has none on Solana yet.
+3. **Copy.** Save a copy of the database to `data/backups/` once a day and just before each lock and settle, keeping the newest 14.
+4. **Lock.** For each open round whose deadline has passed: carry over untouched squads, fix every asset's starting price, count how many squads chose each asset, compute the fingerprint, draw head-to-head fixtures. One transaction.
+5. **Settle.** For each live round whose week has ended: fix end prices, score every asset and squad, write every league's results. One transaction.
+6. **Seal.** Publish the fingerprint of any locked round that has none on Solana yet.
 
 Lock and settle are guarded by the round's status, so calling `tick()` again, or twice at once, changes nothing.
 
@@ -147,7 +148,7 @@ JSON in, JSON out. Errors are `{ "error": "a sentence the player can read" }` wi
 | `GET /api/leagues/{code}` | anyone | Table and fixtures. `?round=3` picks a round |
 | `POST /api/leagues/{code}/join` | player | Join. Joining twice changes nothing |
 | `GET /api/squads/{id}/proof` | anyone | The proof above. 404 before the deadline |
-| `GET /api/health` | anyone | Database up, key present, sealing on, latest round |
+| `GET /api/health` | anyone | Database up, key present, sealing on, latest round, when prices last came in. A 503 with `problems` when, 15 minutes after it was due, a deadline has not locked, a week has not settled, a seal has not gone out or prices have not refreshed |
 | `POST /api/tick` | scheduler | Run the engine. `Authorization: Bearer $TICK_SECRET`. `?rebuild` forces a list refresh that skips the cache |
 
 `POST /api/squad` body:
@@ -164,7 +165,7 @@ JSON in, JSON out. Errors are `{ "error": "a sentence the player can read" }` wi
 }
 ```
 
-`picks` needs one key from every list that has assets; `captain` is a slot. Everything after `captain` is optional. A save after the deadline, a pick that is not on the list, a chip already played this season and a taken nickname are each refused with their own message.
+`picks` needs one key from every list that has assets; `captain` is a slot. Everything after `captain` is optional. `round`, also optional, is the week the picks were made for: a save sent after that week's deadline is refused instead of entering the next week. A save after the deadline, a pick that is not on the list, a chip already played this season and a taken nickname are each refused with their own message.
 
 The address is the right-most `X-Forwarded-For` entry, so the proxy in front must append the client's address. Rate limits, per address unless noted: squad saves 30 a minute, sign-ups 10 an hour, transfer claims 10 an hour; per player: leagues created 10 an hour, joins 30 an hour, transfer codes 5 an hour.
 
@@ -193,7 +194,7 @@ See `.env.example`. `TICK_SECRET` is required in production: without it the tick
 
 ## Running it
 
-The scheduler is any timer that calls the tick route every two minutes:
+The scheduler is any timer that calls the tick route every few minutes. The one in `compose.yaml` calls it at two seconds past every fifth minute on the clock, so a deadline on the hour locks seconds after it:
 
 ```bash
 curl -fsS -X POST -H "Authorization: Bearer $TICK_SECRET" http://127.0.0.1:3000/api/tick
@@ -215,7 +216,8 @@ Tests: `pnpm test` runs the scoring rules and one full round (lists, squads, dea
 
 - One server, one SQLite file, rate-limit counters in memory. Move to Postgres and shared counters if there are ever two instances.
 - If the process dies between sending a memo and storing its signature, the next step sends a second identical memo.
-- Lock and settle prices are taken on the first tick after the deadline, so they are up to one scheduler interval late.
+- Lock and settle prices are taken on the first tick after the deadline: seconds late with the compose scheduler, up to one interval late with a timer that is not on the clock.
+- The database copies in `data/backups/` are on the same disk as the database. They cover a bad write or a bug, not a lost server.
 - Every league is rescored at every settle. Fine for hundreds of leagues; index by round if there are thousands.
 - If the scheduler is down past a round's end, that round is locked and settled in the same step at the same prices, and everyone scores 5.5 per pick. Rounds with no lists in the gap are never created.
 - Head-to-head pairings come from the current members each round. Someone joining mid-season reshuffles them, so a pair can meet twice before another pair meets once.

@@ -1,5 +1,5 @@
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 // ponytail: one SQLite file on one server. Move to Postgres if this ever needs two app instances.
@@ -102,6 +102,24 @@ export function db(): DatabaseSync {
     g.__longballDb = d;
   }
   return g.__longballDb;
+}
+
+/**
+ * Copy the whole database to `backups/<name>.db` beside it, unless that copy already exists, and keep only the newest
+ * 14 copies. Returns the new file's path, or null when nothing was written.
+ * ponytail: the copies sit on the same disk, so they cover a bad write or a bug, not a lost server. Pull them off the
+ * server if that matters.
+ */
+export function snapshot(name: string): string | null {
+  if (file === ":memory:") return null;
+  const dir = join(dirname(file), "backups");
+  const path = join(dir, `${name}.db`);
+  if (existsSync(path)) return null;
+  mkdirSync(dir, { recursive: true });
+  db().exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`);
+  const copies = readdirSync(dir).filter((f) => f.endsWith(".db")).map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs }));
+  for (const old of copies.sort((a, b) => b.t - a.t).slice(14)) unlinkSync(join(dir, old.f));
+  return path;
 }
 
 let depth = 0;
