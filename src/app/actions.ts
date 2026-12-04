@@ -6,7 +6,7 @@ import { createLeague, joinLeague } from "@/lib/leagues";
 import { saveSquad } from "@/lib/rounds";
 import { SLOTS } from "@/lib/scoring";
 import { headers } from "next/headers";
-import { limit } from "@/lib/http";
+import { SIGNUPS_PER_HOUR, clientOf, limit } from "@/lib/http";
 import { subscribe, unsubscribe } from "@/lib/push";
 import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, linkWallet, requirePlayer, signIn, signInWithWallet, transferCode } from "@/lib/session";
 import { challenge, prove } from "@/lib/wallet";
@@ -27,10 +27,12 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
   let token: string | null = null;
   try {
     const player = await currentPlayer();
+    const client = clientOf(await headers());
     tx(() => {
       let id = player?.id;
       if (!id) {
-        cleanNickname(text(form, "nickname"));
+        cleanNickname(text(form, "nickname")); // fail before the sign-up allowance is spent
+        limit(`signup:${client}`, SIGNUPS_PER_HOUR, 3600);
         const created = insertPlayer(text(form, "nickname"));
         id = created.player.id;
         token = created.token;

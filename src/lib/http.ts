@@ -74,4 +74,7 @@ export function limit(key: string, max: number, seconds: number) {
  * The caller's address as our proxy reports it. Only good enough for rate limiting.
  * The right-most entry is the one our own proxy added; anything to its left was sent by the client and can be made up.
  */
-export const clientOf = (request: Request) => request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+export const clientOf = (headers: Headers) => headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+
+/** New players allowed per address per hour. High enough for a class on one Wi-Fi, low enough to stop a script. */
+export const SIGNUPS_PER_HOUR = 100;
