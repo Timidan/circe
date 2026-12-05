@@ -10,6 +10,7 @@ import { SIGNUPS_PER_HOUR, clientOf, limit } from "@/lib/http";
 import { subscribe, unsubscribe } from "@/lib/push";
 import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, linkWallet, requirePlayer, signIn, signInWithWallet, transferCode } from "@/lib/session";
 import { challenge, prove } from "@/lib/wallet";
+import { originOf, startPhantom } from "@/lib/phantom";
 
 export type FormState = { error: string };
 
@@ -109,6 +110,18 @@ export async function walletChallenge(address: string): Promise<WalletStep> {
     return { error: "", message: challenge(address, host) };
   } catch (e) {
     return { error: message(e) };
+  }
+}
+
+/** Phantom's connect link for a phone browser with no wallet in it. Made when the sheet opens, so the tap goes straight to Phantom. */
+export async function phantomLink(back: string): Promise<string | null> {
+  try {
+    const h = await headers();
+    limit(`phantom:${clientOf(h)}`, 30, 600);
+    const host = h.get("host") ?? "";
+    return startPhantom(originOf(host), (await currentPlayer())?.id ?? null, String(back));
+  } catch {
+    return null;
   }
 }
 

@@ -2,19 +2,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
-import { base58, heldIds, signedBy } from "./wallet.ts";
-
-const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const toBase58 = (bytes: Uint8Array) => {
-  let n = BigInt("0x" + Buffer.from(bytes).toString("hex"));
-  let out = "";
-  while (n > BigInt(0)) {
-    out = ALPHABET[Number(n % BigInt(58))] + out;
-    n /= BigInt(58);
-  }
-  for (const b of bytes) if (b === 0) out = "1" + out; else break;
-  return out;
-};
+import { base58, heldIds, signedBy, toBase58 } from "./wallet.ts";
 
 test("a wallet's signature over the message passes; another message or another key fails", () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");

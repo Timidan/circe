@@ -29,6 +29,21 @@ export function base58(text: string): Uint8Array | null {
   return Uint8Array.from(out);
 }
 
+/** Bytes to base58. */
+export function toBase58(bytes: Uint8Array): string {
+  let n = BigInt("0x0" + Buffer.from(bytes).toString("hex"));
+  let out = "";
+  while (n > BigInt(0)) {
+    out = ALPHABET[Number(n % BigInt(58))] + out;
+    n /= BigInt(58);
+  }
+  for (const b of bytes) {
+    if (b !== 0) break;
+    out = "1" + out;
+  }
+  return out;
+}
+
 /** A Solana address is the base58 form of a 32-byte ed25519 public key. */
 export function publicKeyOf(address: unknown): Uint8Array {
   const bytes = typeof address === "string" && address.length >= 32 && address.length <= 44 ? base58(address) : null;

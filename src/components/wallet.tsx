@@ -6,7 +6,7 @@ import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { StandardConnect, type StandardConnectFeature } from "@wallet-standard/features";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { walletChallenge, walletFinish } from "@/app/actions";
+import { phantomLink, walletChallenge, walletFinish } from "@/app/actions";
 import { SolanaMark, button } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
@@ -35,6 +35,10 @@ function addPhoneWallet() {
 const nameOf = (w: Wallet) => (w.name === PHONE_WALLET ? "your wallet app" : w.name);
 // In-app browsers (WhatsApp, Telegram, X, Instagram, Facebook) cannot open a wallet app.
 export const inAppBrowser = () => /; wv\)|WhatsApp|Telegram|FBAN|FBAV|Instagram|Twitter/i.test(navigator.userAgent);
+// Any phone browser can sign in through the Phantom app by link (Safari and every iPhone browser have no wallet inside).
+// Not from in-app browsers: Phantom returns to the phone's default browser, never to them.
+const phantomByLink = (wallets: Wallet[]) =>
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !inAppBrowser() && !wallets.some((w) => w.name === "Phantom");
 
 /** The Solana wallets this browser has, kept current as extensions register. */
 function useWallets() {
@@ -76,6 +80,8 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   const router = useRouter();
   const [step, setStep] = useState<Step | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
+  // Phantom's link: null while it is made, false if it could not be (the row is then left out).
+  const [phantom, setPhantom] = useState<string | null | false>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const open = step != null;
   useEffect(() => {
@@ -98,6 +104,9 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
         : rejected(e) ? `You closed the request in ${nameOf(wallet)}. Nothing was signed.` : "The wallet stopped before signing. Try again.",
     });
   }
+
+  // Only read once the sheet is open, so the server render never touches `navigator`.
+  const byLink = step?.kind === "choose" && phantom !== false && phantomByLink(wallets);
 
   async function use(wallet: Wallet) {
     try {
@@ -140,6 +149,9 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
         onClick={() => {
           addPhoneWallet();
           setStep({ kind: "choose" });
+          // The link is made now, while the sheet opens: a phone opens another app only from a tap on a ready link.
+          setPhantom(null);
+          if (phantomByLink(wallets)) phantomLink(location.pathname).then((url) => setPhantom(url ?? false), () => setPhantom(false));
         }}
         className={
           compact ? "flex min-h-11 items-center gap-2 rounded-full bg-raised px-4 text-[15px] font-semibold active:scale-[0.96]" : `w-full gap-2 ${button.secondary}`
@@ -181,7 +193,7 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
             {step.kind === "choose" && (
               <>
                 <p className="mt-1 text-[14px] text-soft">Sign one message to prove the wallet is yours. It is free and sends no transaction.</p>
-                {wallets.length ? (
+                {wallets.length || byLink ? (
                   <ul className="mt-4 space-y-2">
                     {wallets.map((w) => (
                       <li key={w.name}>
@@ -197,14 +209,29 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                         </button>
                       </li>
                     ))}
+                    {byLink && (
+                      <li>
+                        <a
+                          href={phantom || undefined}
+                          aria-disabled={!phantom}
+                          className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border border-line bg-night px-4 text-left hover:border-volt"
+                        >
+                          <span className="flex-1 text-[16px] font-bold">Phantom</span>
+                          <span className="text-[13px] text-soft">{phantom ? "Opens the app" : "Preparing"}</span>
+                        </a>
+                      </li>
+                    )}
                   </ul>
-                ) : (
+                ) : null}
+                {!wallets.length && (
                   <div className="mt-4">
                     {inAppBrowser() ? (
                       <>
                         <p className="text-[15px]">This in-app browser cannot reach a wallet.</p>
                         <p className="mt-1 text-[14px] text-soft">Open circe in Chrome, or inside your wallet app:</p>
                       </>
+                    ) : byLink ? (
+                      <p className="text-[14px] text-soft">Or open circe inside your wallet app:</p>
                     ) : (
                       <>
                         <p className="text-[15px]">No Solana wallet in this browser.</p>

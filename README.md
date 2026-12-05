@@ -61,7 +61,8 @@ Data is credited wherever it is shown, as "Powered by Coingecko API", linked to 
 1. **Solana onchain data.** Two of the five lists are built from Solana DEX pools and token data: pool age,
    liquidity and volume, holders, and mint and freeze authority.
 2. **Wallet sign-in.** A player can link a Solana wallet by signing a message (Wallet Standard on desktop, Mobile
-   Wallet Adapter on Android). Signing is free and sends no transaction. The wallet then signs the player in on any
+   Wallet Adapter on Android, and Phantom's deeplinks from any phone browser, iPhone included). Signing is free and
+   sends no transaction. The wallet then signs the player in on any
    device. Other players never see the address. While picking, the coins the wallet already holds on Solana are
    marked "In your wallet", and the player's result says how many of their five it holds.
 3. **Each week is sealed on Solana.** At the deadline the server writes the Merkle root of every entry to Solana as
