@@ -80,7 +80,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             </span>
           )}
         </div>
-        <span style={{ fontSize: 24, color: BRAND.soft }}>Pick five from coins, stocks and gold. Free, every week.</span>
+        <span style={{ fontSize: 24, color: BRAND.soft }}>A fantasy league for the markets. Free, every week.</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", width: CW, marginLeft: 20, justifyContent: "space-between" }}>

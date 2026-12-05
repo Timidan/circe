@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,6 +29,16 @@ function rules(r: Rules) {
     r.format === "h2h" && r.median ? "Everyone also plays the middle score" : null,
     ...(r.format === "survivor" ? [`${r.lives} ${r.lives === 1 ? "life" : "lives"}`, "Captain below the top half costs a life", "Reused captain costs a life"] : []),
   ].filter((x): x is string => Boolean(x));
+}
+
+/** The words a chat or feed shows beside the invite card. */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const league = getLeague((await params).code);
+  if (!league) return {};
+  const owner = members(league.id).find((m) => m.player_id === league.owner_id)?.nickname;
+  const title = owner ? `Join ${owner}'s league: ${league.name}` : `Join ${league.name} on circe`;
+  const description = "A fantasy league for the markets. Pick five from coins, stocks and gold, captain one, and beat your friends every week. Free.";
+  return { title, description, openGraph: { title, description, siteName: "circe", type: "website" } };
 }
 
 export default async function LeaguePage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ week?: string; joined?: string }> }) {

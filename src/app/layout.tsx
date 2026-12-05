@@ -12,9 +12,9 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   openGraph: { siteName: "circe", type: "website" },
-  title: "circe: pick five from coins, stocks and gold",
+  title: "circe: a fantasy league for the markets",
   description:
-    "A free weekly game. Pick five from coins, stocks and gold, name a captain, and see who called the week best. No money in or out.",
+    "Pick five from coins, stocks and gold, captain one, and beat your friends every week. Free, with no money in or out.",
 };
 export const viewport: Viewport = { themeColor: "#000000", viewportFit: "cover" };
 
