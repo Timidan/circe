@@ -1,12 +1,12 @@
 "use client";
 
-import { SolanaSignMessage, type SolanaSignMessageFeature } from "@solana/wallet-standard-features";
+import { SolanaSignIn, SolanaSignMessage, type SolanaSignInFeature, type SolanaSignMessageFeature } from "@solana/wallet-standard-features";
 import { getWallets } from "@wallet-standard/app";
-import type { Wallet, WalletAccount } from "@wallet-standard/base";
+import type { Wallet } from "@wallet-standard/base";
 import { StandardConnect, type StandardConnectFeature } from "@wallet-standard/features";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { phantomLink, walletChallenge, walletFinish } from "@/app/actions";
+import { type WalletStep, phantomLink, walletChallenge, walletFinish, walletSignIn, walletSignedIn } from "@/app/actions";
 import { SolanaMark, button } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
@@ -17,15 +17,18 @@ const usable = (w: Wallet) => w.chains.some((c) => c.startsWith("solana:")) && S
 
 // Android Chrome has no wallet extensions; Solana's Mobile Wallet Adapter reaches the wallet app on the phone instead
 // (Phantom, Solflare, Seed Vault). It is loaded on the first tap of "Connect wallet", and only on Android.
+// It signs in on one trip to the app (connect and sign in one approval): a second trip to sign failed on a real phone.
 const PHONE_WALLET = "Mobile Wallet Adapter";
+const android = () => /android/i.test(navigator.userAgent);
 let phoneWallet: Promise<void> | null = null;
 function addPhoneWallet() {
-  if (phoneWallet || !/android/i.test(navigator.userAgent)) return;
+  if (phoneWallet || !android()) return;
   phoneWallet = import("@solana-mobile/wallet-standard-mobile").then((m) =>
     m.registerMwa({
       appIdentity: { name: "circe", uri: location.origin, icon: "icon.svg" },
       chains: ["solana:mainnet"],
-      authorizationCache: m.createDefaultAuthorizationCache(),
+      // Nothing kept between visits: with a kept authorization the adapter hands back the old connection, unsigned.
+      authorizationCache: { get: async () => undefined, set: async () => {}, clear: async () => {} },
       chainSelector: m.createDefaultChainSelector(),
       // Our own sheet says what went wrong, so the package's built-in error screen is switched off.
       onWalletNotFound: async () => {},
@@ -57,13 +60,12 @@ function useWallets() {
   return wallets;
 }
 
-type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string } | { kind: "error"; text: string };
+type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string } | { kind: "error"; text: string; detail?: string };
 
 const rejected = (e: unknown) => /reject|denied|cancel|closed|declin/i.test(e instanceof Error ? e.message : String(e));
 // The phone wallet's error when no app on the phone answers: "Found no installed wallet that supports the mobile wallet protocol."
 const noWalletApp = (e: unknown) =>
   (e as { code?: string } | null)?.code === "ERROR_WALLET_NOT_FOUND" || /no installed wallet/i.test(e instanceof Error ? e.message : "");
-type Ready = { wallet: Wallet; account: WalletAccount; message: string };
 const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
 /** Phantom's and Solflare's links that open this page inside their app, for a phone with no wallet in its browser. */
@@ -79,9 +81,10 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   const wallets = useWallets();
   const router = useRouter();
   const [step, setStep] = useState<Step | null>(null);
-  const [ready, setReady] = useState<Ready | null>(null);
   // Phantom's link: null while it is made, false if it could not be (the row is then left out).
   const [phantom, setPhantom] = useState<string | null | false>(null);
+  // What the phone wallet writes its sign-in message from, fetched when the sheet opens: undefined while it comes, null if it could not.
+  const [signIn, setSignIn] = useState<Awaited<ReturnType<typeof walletSignIn>> | undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
   const open = step != null;
   useEffect(() => {
@@ -91,17 +94,27 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   }, [open]);
 
   function close() {
-    setReady(null);
     setStep(null);
   }
 
+  /** Open the list. What a phone needs is fetched now: it opens another app only from a tap, with nothing to wait for. */
+  function choose() {
+    addPhoneWallet();
+    setStep({ kind: "choose" });
+    setPhantom(null);
+    if (phantomByLink(wallets)) phantomLink(location.pathname).then((url) => setPhantom(url ?? false), () => setPhantom(false));
+    setSignIn(undefined);
+    if (android()) walletSignIn().then(setSignIn, () => setSignIn(null));
+  }
+
   function fail(wallet: Wallet, e: unknown) {
-    setReady(null);
     setStep({
       kind: "error",
       text: noWalletApp(e)
         ? "No wallet app on this phone answered. Install Phantom or Solflare, then try again."
         : rejected(e) ? `You closed the request in ${nameOf(wallet)}. Nothing was signed.` : "The wallet stopped before signing. Try again.",
+      // The wallet's own words, so a failure on someone's phone can be told apart from the others.
+      detail: (e instanceof Error ? e.message : String(e)).slice(0, 160),
     });
   }
 
@@ -111,48 +124,40 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   async function use(wallet: Wallet) {
     try {
       setStep({ kind: "connect", wallet: nameOf(wallet) });
+      if (wallet.name === PHONE_WALLET) {
+        if (!signIn) return setStep({ kind: "error", text: "The sign-in could not be prepared. Try again." });
+        const [out] = await (wallet.features[SolanaSignIn] as SolanaSignInFeature[typeof SolanaSignIn]).signIn(signIn);
+        setStep({ kind: "check", wallet: nameOf(wallet) });
+        return finished(await walletSignedIn(out.account.address, base64(out.signedMessage), base64(out.signature)));
+      }
       const { accounts } = await (wallet.features[StandardConnect] as StandardConnectFeature[typeof StandardConnect]).connect();
       const account = accounts.find((a) => a.chains.some((c) => c.startsWith("solana:"))) ?? accounts[0];
       if (!account) throw new Error("The wallet shared no account.");
       const asked = await walletChallenge(account.address);
       if (!asked.message) return setStep({ kind: "error", text: asked.error });
       setStep({ kind: "sign", wallet: nameOf(wallet) });
-      // A phone browser opens another app only straight after a tap, so the phone wallet waits for one.
-      if (wallet.name === PHONE_WALLET) return setReady({ wallet, account, message: asked.message });
-      await sign({ wallet, account, message: asked.message });
+      const [signed] = await (wallet.features[SolanaSignMessage] as SolanaSignMessageFeature[typeof SolanaSignMessage]).signMessage({
+        account,
+        message: new TextEncoder().encode(asked.message),
+      });
+      setStep({ kind: "check", wallet: nameOf(wallet) });
+      finished(await walletFinish(account.address, base64(signed.signature)));
     } catch (e) {
       fail(wallet, e);
     }
   }
 
-  async function sign({ wallet, account, message }: Ready) {
-    try {
-      setReady(null);
-      const [signed] = await (wallet.features[SolanaSignMessage] as SolanaSignMessageFeature[typeof SolanaSignMessage]).signMessage({
-        account,
-        message: new TextEncoder().encode(message),
-      });
-      setStep({ kind: "check", wallet: nameOf(wallet) });
-      const result = await walletFinish(account.address, base64(signed.signature));
-      if (!result.done) return setStep({ kind: "error", text: result.error });
-      setStep({ kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` });
-      router.refresh();
-    } catch (e) {
-      fail(wallet, e);
-    }
+  function finished(result: WalletStep) {
+    if (!result.done) return setStep({ kind: "error", text: result.error });
+    setStep({ kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` });
+    router.refresh();
   }
 
   return (
     <>
       <button
         type="button"
-        onClick={() => {
-          addPhoneWallet();
-          setStep({ kind: "choose" });
-          // The link is made now, while the sheet opens: a phone opens another app only from a tap on a ready link.
-          setPhantom(null);
-          if (phantomByLink(wallets)) phantomLink(location.pathname).then((url) => setPhantom(url ?? false), () => setPhantom(false));
-        }}
+        onClick={choose}
         className={
           compact ? "flex min-h-11 items-center gap-2 rounded-full bg-raised px-4 text-[15px] font-semibold active:scale-[0.96]" : `w-full gap-2 ${button.secondary}`
         }
@@ -200,12 +205,16 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                         <button
                           type="button"
                           onClick={() => use(w)}
+                          // The phone wallet waits for its sign-in fields, so the tap can go straight to the app.
+                          disabled={w.name === PHONE_WALLET && signIn === undefined}
                           className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border border-line bg-night px-4 text-left hover:border-volt"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- the wallet's own icon, a data URI it supplies */}
                           <img src={w.icon} alt="" width={32} height={32} className="size-8 rounded-[8px]" />
                           <span className="flex-1 text-[16px] font-bold">{w.name === PHONE_WALLET ? "Wallet app on this phone" : w.name}</span>
-                          <span className="text-[13px] text-soft">{w.name === PHONE_WALLET ? "Phantom, Solflare" : "Detected"}</span>
+                          <span className="text-[13px] text-soft">
+                            {w.name !== PHONE_WALLET ? "Detected" : signIn === undefined ? "Preparing" : "Phantom, Solflare"}
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -270,11 +279,6 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                 })}
               </ol>
             )}
-            {ready && (
-              <button type="button" onClick={() => sign(ready)} className={`mt-4 ${button.primary}`}>
-                Sign in your wallet app
-              </button>
-            )}
 
             {step.kind === "done" && (
               <>
@@ -289,7 +293,8 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                 <p role="alert" className="mt-2 rounded-[12px] border border-down/40 bg-down/10 px-3 py-2 text-[15px] font-semibold text-down">
                   {step.text}
                 </p>
-                <button type="button" onClick={() => setStep({ kind: "choose" })} className={`mt-4 ${button.primary}`}>
+                {step.detail && <p className="mt-2 text-[13px] break-words text-soft">From the wallet: {step.detail}</p>}
+                <button type="button" onClick={choose} className={`mt-4 ${button.primary}`}>
                   Try again
                 </button>
               </>

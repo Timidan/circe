@@ -9,7 +9,7 @@ import { headers } from "next/headers";
 import { SIGNUPS_PER_HOUR, clientOf, limit } from "@/lib/http";
 import { subscribe, unsubscribe } from "@/lib/push";
 import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, linkWallet, requirePlayer, signIn, signInWithWallet, transferCode } from "@/lib/session";
-import { challenge, prove } from "@/lib/wallet";
+import { challenge, prove, proveSignIn, signInInput } from "@/lib/wallet";
 import { originOf, startPhantom } from "@/lib/phantom";
 
 export type FormState = { error: string };
@@ -144,14 +144,37 @@ export async function reminders(endpoint: string, on: boolean): Promise<FormStat
  */
 export async function walletFinish(address: string, signature: string): Promise<WalletStep> {
   try {
-    const proven = prove(address, signature);
-    const player = await currentPlayer();
-    if (player) {
-      linkWallet(player.id, proven);
-      return { error: "", done: "linked", nickname: player.nickname };
-    }
-    const owner = await signInWithWallet(proven);
-    return { error: "", done: "signed-in", nickname: owner.nickname };
+    return await settle(prove(address, signature));
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+async function settle(proven: string): Promise<WalletStep> {
+  const player = await currentPlayer();
+  if (player) {
+    linkWallet(player.id, proven);
+    return { error: "", done: "linked", nickname: player.nickname };
+  }
+  const owner = await signInWithWallet(proven);
+  return { error: "", done: "signed-in", nickname: owner.nickname };
+}
+
+/** One trip for a phone wallet: the fields it writes its own sign-in message from. Made when the sheet opens. */
+export async function walletSignIn(): Promise<ReturnType<typeof signInInput> | null> {
+  try {
+    const h = await headers();
+    limit(`signin:${clientOf(h)}`, 30, 600);
+    return signInInput(h.get("host") ?? "circe");
+  } catch {
+    return null;
+  }
+}
+
+/** The phone wallet's signed sign-in message: checked, then the wallet is linked or this browser signed in, as above. */
+export async function walletSignedIn(address: string, signedMessage: string, signature: string): Promise<WalletStep> {
+  try {
+    return await settle(proveSignIn(address, Buffer.from(String(signedMessage), "base64"), Buffer.from(String(signature), "base64")));
   } catch (e) {
     return { error: message(e) };
   }

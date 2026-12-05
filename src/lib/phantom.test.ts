@@ -1,4 +1,5 @@
-// Phantom's side of its deeplinks, played here: its encrypted replies must open, and only the wallet's own signature passes.
+// Signing in from a phone, with the wallet's side played here: Phantom's deeplinks (encrypted replies must open) and the
+// phone wallet's one-trip sign-in (it writes the message itself). Only the wallet's own signature on a fresh nonce passes.
 process.env.DATABASE_FILE = ":memory:";
 
 import assert from "node:assert/strict";
@@ -6,7 +7,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import nacl from "tweetnacl";
 
-const { base58, toBase58 } = await import("./wallet.ts");
+const { base58, proveSignIn, signInInput, toBase58 } = await import("./wallet.ts");
 const { phantomConnected, phantomSigned, startPhantom } = await import("./phantom.ts");
 
 const app = nacl.box.keyPair();
@@ -38,4 +39,15 @@ test("a sign-in through Phantom's links proves the wallet once; another key's si
 
   const other = connect();
   assert.throws(() => other.reply(sign(null, other.message, generateKeyPairSync("ed25519").privateKey)), /does not match/);
+});
+
+test("a sign-in message the wallet writes passes once, and only for our host", () => {
+  const signed = (domain: string, nonce: string) => {
+    const m = Buffer.from(`${domain} wants you to sign in with your Solana account:\n${address}\n\nSign in to circe.\n\nURI: https://${domain}\nVersion: 1\nNonce: ${nonce}\nIssued At: 2026-12-05T06:00:00.000Z`);
+    return [m, sign(null, m, wallet.privateKey)] as const;
+  };
+  assert.throws(() => proveSignIn(address, ...signed("evil.test", signInInput("circe.test").nonce)), /different message/);
+  const { nonce } = signInInput("circe.test");
+  assert.equal(proveSignIn(address, ...signed("circe.test", nonce)), address);
+  assert.throws(() => proveSignIn(address, ...signed("circe.test", nonce)), /expired/);
 });

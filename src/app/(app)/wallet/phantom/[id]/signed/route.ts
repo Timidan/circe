@@ -8,7 +8,9 @@ import { currentPlayer, linkWallet, signInWithWallet } from "@/lib/session";
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const reply = Object.fromEntries(new URL(request.url).searchParams);
-  const page = (fail: string) => `/wallet/phantom/${encodeURIComponent(id)}?fail=${fail}`;
+  // Phantom's own error code rides along (digits only), so a failure on someone's phone can be told apart.
+  const code = /^-?\d{1,6}$/.test(reply.errorCode ?? "") ? `&code=${reply.errorCode}` : "";
+  const page = (fail: string) => `/wallet/phantom/${encodeURIComponent(id)}?fail=${fail}${code}`;
   let to = page(replyFail(reply.errorCode ?? ""));
   if (!reply.errorCode) {
     try {

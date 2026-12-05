@@ -50,6 +50,9 @@ export default async function PhantomReturn({
             <p role="alert" className="mt-2 rounded-[12px] border border-down/40 bg-down/10 px-3 py-2 text-[15px] font-semibold text-down">
               {PHANTOM_FAILS[fail ?? "failed"] ?? PHANTOM_FAILS.failed}
             </p>
+            {/^-?\d{1,6}$/.test(reply.errorCode ?? reply.code ?? "") && (
+              <p className="mt-2 text-[13px] text-soft">Phantom&apos;s code: {reply.errorCode ?? reply.code}</p>
+            )}
             <Link href="/me" className={`mt-4 ${button.primary}`}>
               Try again
             </Link>

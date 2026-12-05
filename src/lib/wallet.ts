@@ -55,10 +55,40 @@ export function publicKeyOf(address: unknown): Uint8Array {
 const SPKI_ED25519 = Buffer.from("302a300506032b6570032100", "hex");
 
 /** Whether `signature` is the wallet's signature over `message`. */
-export function signedBy(address: string, message: string, signature: Uint8Array): boolean {
+export function signedBy(address: string, message: string | Uint8Array, signature: Uint8Array): boolean {
   if (signature.length !== 64) return false;
   const key = createPublicKey({ key: Buffer.concat([SPKI_ED25519, publicKeyOf(address)]), format: "der", type: "spki" });
-  return verify(null, Buffer.from(message, "utf8"), key, signature);
+  return verify(null, typeof message === "string" ? Buffer.from(message, "utf8") : message, key, signature);
+}
+
+const STATEMENT = "Sign in to circe with this wallet. Signing is free and sends no transaction.";
+
+/**
+ * One trip to a phone wallet: the wallet connects and signs in one approval, writing the Sign In With Solana message
+ * itself from these fields. The nonce is kept, with the host it was issued for, until `proveSignIn` spends it.
+ */
+export function signInInput(host: string) {
+  const t = now();
+  const nonce = randomBytes(12).toString("hex");
+  const d = db();
+  d.prepare("DELETE FROM wallet_challenges WHERE expires_at < ?").run(t);
+  d.prepare("INSERT INTO wallet_challenges (address, message, expires_at) VALUES (?, ?, ?)").run(`nonce:${nonce}`, host, t + CHALLENGE_SECONDS);
+  return { domain: host, statement: STATEMENT, uri: `https://${host}`, version: "1", nonce, issuedAt: new Date(t * 1000).toISOString() };
+}
+
+/** Check a message the wallet wrote for `signInInput`: our host, this address, one of our nonces (spent here), its signature. */
+export function proveSignIn(address: unknown, signedMessage: Uint8Array, signature: Uint8Array): string {
+  publicKeyOf(address);
+  const text = Buffer.from(signedMessage).toString("utf8");
+  const nonce = /^Nonce: (\S+)$/m.exec(text)?.[1];
+  const row = nonce
+    ? (db().prepare("DELETE FROM wallet_challenges WHERE address = ? AND expires_at >= ? RETURNING message").get(`nonce:${nonce}`, now()) as { message: string } | undefined)
+    : undefined;
+  if (!row) throw new UserError("That request has expired. Try again.", 410);
+  const [first, second] = text.split("\n");
+  if (first !== `${row.message} wants you to sign in with your Solana account:` || second !== address) throw new UserError("The wallet signed a different message.", 401);
+  if (!signedBy(String(address), signedMessage, signature)) throw new UserError("The signature does not match this wallet.", 401);
+  return String(address);
 }
 
 /** Write the message for this address to sign. It names the site, says what signing does, and carries a one-time nonce. */
@@ -69,7 +99,7 @@ export function challenge(address: unknown, host: string): string {
     `${host} wants you to sign in with your Solana account:`,
     String(address),
     "",
-    "Sign in to circe with this wallet. Signing is free and sends no transaction.",
+    STATEMENT,
     "",
     `URI: https://${host}`,
     "Version: 1",
