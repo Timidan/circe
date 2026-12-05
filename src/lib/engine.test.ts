@@ -15,6 +15,7 @@ const { merkleRoot, verifyProof } = await import("./merkle.ts");
 const { chipsLeft, getRound, roundAssets, saveSquad, squadOf, streak, table } = await import("./rounds.ts");
 const { roundDetail } = await import("./views.ts");
 const { proofFor } = await import("./seal.ts");
+const { trophiesOf } = await import("./trophies.ts");
 const { SLOTS } = await import("./scoring.ts");
 
 const DEADLINE = 2_000_000_000;
@@ -81,7 +82,7 @@ test("a round from lists to result", async () => {
   assert.equal(roundAssets(1).find((a) => a.key === "aapl")!.price_lock, null, "a stale price is not a starting price: the asset is void");
   assert.deepEqual((await tick({ source })).filter((s) => /locked/.test(s)), [], "a second call does not lock again");
   assert.throws(() => saveSquad("chidi", first, "stock", { round: 1 }), /deadline for week 1 has passed/, "picks made for a closed week are refused");
-  assert.equal(saveSquad("chidi", first, "stock").round_id, 2, "after a deadline, a new squad belongs to the next round");
+  assert.equal(saveSquad("chidi", first, "stock", { chip: "triple" }).round_id, 2, "after a deadline, a new squad belongs to the next round");
   assert.throws(() => joinLeague(survivor.code, "chidi"), /already started/);
   assert.equal(leagueFixtures(getLeague(h2h.code)!, getRound(1)!).length, 2, "three players: one match and one bye");
   const proof = proofFor(ada.id)!;
@@ -122,8 +123,18 @@ test("a round from lists to result", async () => {
   // ada's captain tsla topped its list (6); bisi's captain nvda finished last (5), under the 5.5 pass mark.
   assert.deepEqual(last.map((r) => [r.player_id, r.alive, r.lives_left]), [["ada", true, 1], ["bisi", false, 0]]);
 
-  // A chip is spent for the season, and an untouched squad is carried once without it.
-  assert.equal(chipsLeft("ada", 2).triple, 0);
+  // Trophies: ada topped both three-player leagues in week 1. The survivor league has two players and the week across
+  // circe two squads, too few for either.
+  assert.deepEqual(trophiesOf("ada").map((t) => [t.round_id, t.league, t.kind, t.points]), [[1, "Head to head", "week", 39], [1, "Yaba boys", "week", 39]]);
+  assert.deepEqual(trophiesOf("bisi"), []);
+  // A chip is spent for the season, but a league week won gives a Captain ×3 played before the win was known back, for
+  // week 3 on (week 1 settled as week 2 locked): ada played it in week 1 and won that week. chidi played it in week 2,
+  // which locked just before week 1's result; a week 1 league win would give it back too. An untouched squad is carried
+  // once without its chip.
+  assert.equal(chipsLeft("ada", 3).triple, 1);
+  assert.equal(chipsLeft("chidi", 3).triple, 0);
+  db().prepare("INSERT INTO trophies (player_id, round_id, league_id, kind, points, created_at) VALUES ('chidi', 1, 'x', 'week', 1, 0)").run();
+  assert.equal(chipsLeft("chidi", 3).triple, 1);
   const carried = squadOf(2, "ada")!;
   assert.equal(carried.carried, 1);
   assert.equal(carried.chip, null);

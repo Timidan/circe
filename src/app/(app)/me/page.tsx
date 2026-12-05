@@ -13,6 +13,7 @@ import { CHIP_NAME } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
 import { currentPlayer } from "@/lib/session";
 import { ordinal, short } from "@/lib/time";
+import { trophiesOf } from "@/lib/trophies";
 import { latestRound, seasonSoFar } from "@/lib/views";
 
 /** This season's weeks the player entered, newest first: place, field size and points, live while the week is played. */
@@ -39,6 +40,7 @@ export default async function Me() {
   const chipState = (c: "triple" | "shield") => (thisWeek === c ? "On this week" : chips?.[c] ? "1 left" : "Used");
   const season = player ? await seasonSoFar(player.id) : null;
   const weeks = player ? await weeksOf(player.id, latest.id) : [];
+  const trophies = player ? trophiesOf(player.id) : [];
   const row = "flex min-h-14 items-center justify-between gap-3 border-t border-line";
   return (
     <main>
@@ -138,6 +140,22 @@ export default async function Me() {
                           <span className="sr-only"> points</span>
                         </span>
                       </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {trophies.length > 0 && (
+              <Section delay={0.13} className="mt-12">
+                <h2 className="text-[22px] font-semibold">Trophies</h2>
+                <ul className="mt-3 lg:max-w-[27.5rem]">
+                  {trophies.map((t) => (
+                    <li key={`${t.kind}-${t.round_id}-${t.league_id}`} className={row}>
+                      <span className="min-w-0 truncate text-[16px]">
+                        {t.kind === "season" ? `Season ${seasonOf(t.round_id)}` : `Week ${t.round_id}`}, {t.league ?? "all of circe"}
+                      </span>
+                      <span className="num shrink-0 text-[15px] font-semibold">{t.points.toFixed(1)}</span>
                     </li>
                   ))}
                 </ul>

@@ -171,9 +171,19 @@ export const fingerprint = (roundId: number, playerId: string, e: Entry & { gues
 export function chipsLeft(playerId: string, roundId: number): Record<Chip, number> {
   const first = firstRoundOf(seasonOf(roundId));
   const used = db()
-    .prepare("SELECT chip, COUNT(*) AS n FROM squads WHERE player_id = ? AND round_id >= ? AND round_id < ? AND round_id != ? AND chip IS NOT NULL GROUP BY chip")
-    .all(playerId, first, firstRoundOf(seasonOf(roundId) + 1), roundId) as unknown as { chip: Chip; n: number }[];
-  return Object.fromEntries(CHIPS.map((c) => [c, Math.max(0, 1 - (used.find((u) => u.chip === c)?.n ?? 0))])) as Record<Chip, number>;
+    .prepare("SELECT chip, MAX(round_id) AS last FROM squads WHERE player_id = ? AND round_id >= ? AND round_id < ? AND round_id != ? AND chip IS NOT NULL GROUP BY chip")
+    .all(playerId, first, firstRoundOf(seasonOf(roundId) + 1), roundId) as unknown as { chip: Chip; last: number }[];
+  // The week's top score in a league gives back a Captain ×3 played before it was known (src/lib/trophies.ts), one spare
+  // at most. Week N settles as week N+1 locks, so its win counts against a Captain ×3 played up to week N+1, and can be
+  // played from week N+2.
+  const wonSince = (last: number) =>
+    db().prepare("SELECT 1 FROM trophies WHERE player_id = ? AND kind = 'week' AND league_id != '' AND round_id >= ? AND round_id < ?").get(playerId, last - 1, roundId) != null;
+  return Object.fromEntries(
+    CHIPS.map((c) => {
+      const last = used.find((u) => u.chip === c)?.last;
+      return [c, last == null || (c === "triple" && wonSince(last)) ? 1 : 0];
+    }),
+  ) as Record<Chip, number>;
 }
 
 /** `round` is the week the picks were made for, when the client says so. */

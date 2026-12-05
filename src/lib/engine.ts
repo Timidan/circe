@@ -5,6 +5,7 @@ import { remind } from "./push.ts";
 import { ensureRound, hasSquads, lockRound, openRoundId, roundAssets, saveLists, savePrices, settleRound, unfinished } from "./rounds.ts";
 import { SLOTS } from "./scoring.ts";
 import { sealRound, unsealed } from "./seal.ts";
+import { awardTrophies } from "./trophies.ts";
 import { buildLists, prices, type Asset } from "./slots.ts";
 
 // The one job that moves the game forward. A scheduler calls it every few minutes; it is safe to call at any time.
@@ -98,7 +99,11 @@ async function step(rebuild: boolean, source: Source): Promise<string[]> {
   for (const round of unfinished()) {
     if (round.status !== "live" || round.ends_at > now() || !priced.has(round.id)) continue;
     copy(`before-settle-round-${round.id}`);
-    if (settleRound(round.id, (points) => scoreLeagues(round.id, points))) done.push(`settled round ${round.id}`);
+    const settled = settleRound(round.id, (points) => {
+      scoreLeagues(round.id, points);
+      awardTrophies(round.id);
+    });
+    if (settled) done.push(`settled round ${round.id}`);
   }
 
   // The seal is published after the lock and never blocks it: a failed send is retried on the next step.

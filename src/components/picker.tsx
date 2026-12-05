@@ -322,7 +322,7 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                   <Icon name="down" size={18} className="transition-transform duration-200 group-open:rotate-180" />
                 </span>
               </summary>
-            <p className="text-[15px] text-soft">Optional. Each boost once in {seasonWeeks}.</p>
+            <p className="text-[15px] text-soft">Optional. Each boost once in {seasonWeeks}. The top score in one of your leagues in a week wins Captain ×3 back for a later week.</p>
             <div role="radiogroup" aria-label="Boost" onKeyDown={roving} className="-mx-4 mt-2 lg:mx-0">
               {(["", "triple", "shield"] as const).map((c) => {
                 const out = c !== "" && chipsLeft[c] < 1 && initial.chip !== c;
@@ -341,7 +341,7 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     <Icon name={c === "triple" ? "triple" : c === "shield" ? "shield" : "none"} size={24} className={on ? "text-volt" : "text-soft"} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[16px] font-semibold">{c ? CHIP_TEXT[c][0] : "No boost"}</span>
-                      <span className="block text-[13px] text-soft">{c ? (out ? `Used in ${seasonWeeks}` : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
+                      <span className="block text-[13px] text-soft">{c ? (out ? (c === "triple" ? "Used. A week's top score in a league wins it back" : `Used in ${seasonWeeks}`) : CHIP_TEXT[c][1]) : "Keep them for later"}</span>
                     </span>
                     <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-volt bg-volt text-ink" : "border-edge"}`}>
                       {on && <Icon name="check" size={14} className="tick" />}

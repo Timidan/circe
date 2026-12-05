@@ -73,7 +73,7 @@ export function joinLeague(code: string, playerId: string): League {
   });
 }
 
-const allLeagues = () => (db().prepare("SELECT * FROM leagues").all() as unknown as LeagueRow[]).map(toLeague);
+export const allLeagues = () => (db().prepare("SELECT * FROM leagues").all() as unknown as LeagueRow[]).map(toLeague);
 
 /** At a deadline, pair up the members of every head-to-head league for the round that just locked. */
 export function drawFixtures(roundId: number) {

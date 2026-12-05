@@ -78,6 +78,12 @@ ALTER TABLE rounds ADD COLUMN results_root TEXT;
 ALTER TABLE rounds ADD COLUMN results_count INTEGER;
 ALTER TABLE rounds ADD COLUMN results_tx TEXT;
 `,
+  `
+-- A trophy: a player who topped a week (kind 'week') or a season ('season'), across circe (league_id '') or in one
+-- league. mint and tx are set once it is minted to the player's wallet on Solana.
+CREATE TABLE trophies (player_id TEXT NOT NULL, round_id INTEGER NOT NULL, league_id TEXT NOT NULL, kind TEXT NOT NULL,
+  points REAL NOT NULL, created_at INTEGER NOT NULL, mint TEXT, tx TEXT, PRIMARY KEY (player_id, round_id, league_id, kind));
+`,
 ];
 
 const g = globalThis as unknown as { __longballDb?: DatabaseSync };

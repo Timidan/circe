@@ -27,6 +27,8 @@ real week ends. The other three are the live site.
    far its price moves. First in a list of ten or more scores 10 and last scores 1; a shorter list has a narrower
    range, and a list with fewer than four assets sits out that week.
 4. You play in private leagues with friends: most points over a season, head to head, or last one standing.
+5. Winning earns a trophy, never money: the top score of a week or a season, across circe or in a league of three
+   or more. A week's top score in a league also wins back a used Captain ×3 for a later week, one spare at most.
 
 It is free. There is no money in or out, and no wallet is needed: a nickname is enough to play.
 
