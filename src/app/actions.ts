@@ -100,7 +100,9 @@ export async function useCode(_prev: FormState, form: FormData): Promise<FormSta
   redirect("/app");
 }
 
-export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in"; nickname?: string };
+export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in"; nickname?: string; newcomer?: boolean };
+// A proven wallet that no player has yet (404): the sheet sends them to pick their five instead of trying again.
+const walletFailed = (e: unknown): WalletStep => ({ error: message(e), newcomer: e instanceof UserError && e.status === 404 });
 
 /** Step one of signing in with Solana: the message for this wallet to sign. */
 export async function walletChallenge(address: string): Promise<WalletStep> {
@@ -146,7 +148,7 @@ export async function walletFinish(address: string, signature: string): Promise<
   try {
     return await settle(prove(address, signature));
   } catch (e) {
-    return { error: message(e) };
+    return walletFailed(e);
   }
 }
 
@@ -176,6 +178,6 @@ export async function walletSignedIn(address: string, signedMessage: string, sig
   try {
     return await settle(proveSignIn(address, Buffer.from(String(signedMessage), "base64"), Buffer.from(String(signature), "base64")));
   } catch (e) {
-    return { error: message(e) };
+    return walletFailed(e);
   }
 }

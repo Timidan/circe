@@ -53,8 +53,8 @@ export default async function PhantomReturn({
             {/^-?\d{1,6}$/.test(reply.errorCode ?? reply.code ?? "") && (
               <p className="mt-2 text-[13px] text-soft">Phantom&apos;s code: {reply.errorCode ?? reply.code}</p>
             )}
-            <Link href="/me" className={`mt-4 ${button.primary}`}>
-              Try again
+            <Link href={fail === "none" ? "/pick" : "/me"} className={`mt-4 ${button.primary}`}>
+              {fail === "none" ? "Pick your five" : "Try again"}
             </Link>
           </>
         )}

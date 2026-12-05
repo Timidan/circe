@@ -4,6 +4,7 @@ import { SolanaSignIn, SolanaSignMessage, type SolanaSignInFeature, type SolanaS
 import { getWallets } from "@wallet-standard/app";
 import type { Wallet } from "@wallet-standard/base";
 import { StandardConnect, type StandardConnectFeature } from "@wallet-standard/features";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type WalletStep, phantomLink, walletChallenge, walletFinish, walletSignIn, walletSignedIn } from "@/app/actions";
@@ -60,13 +61,29 @@ function useWallets() {
   return wallets;
 }
 
-type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string } | { kind: "error"; text: string; detail?: string };
+type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string } | { kind: "error"; text: string; detail?: string; newcomer?: boolean };
 
 const rejected = (e: unknown) => /reject|denied|cancel|closed|declin/i.test(e instanceof Error ? e.message : String(e));
 // The phone wallet's error when no app on the phone answers: "Found no installed wallet that supports the mobile wallet protocol."
 const noWalletApp = (e: unknown) =>
   (e as { code?: string } | null)?.code === "ERROR_WALLET_NOT_FOUND" || /no installed wallet/i.test(e instanceof Error ? e.message : "");
 const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
+/**
+ * Call circe once the page is back in front. The phone wallet can hand its answer back while the browser is still
+ * behind the wallet app, where a request fails ("Failed to fetch"). A network failure is tried twice more.
+ */
+async function whenBack<T>(call: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    while (document.visibilityState !== "visible") await new Promise((r) => document.addEventListener("visibilitychange", r, { once: true }));
+    try {
+      return await call();
+    } catch (e) {
+      if (tries === 3 || !(e instanceof TypeError)) throw e;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
 
 /** Phantom's and Solflare's links that open this page inside their app, for a phone with no wallet in its browser. */
 function openIn(page: string) {
@@ -128,7 +145,7 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
         if (!signIn) return setStep({ kind: "error", text: "The sign-in could not be prepared. Try again." });
         const [out] = await (wallet.features[SolanaSignIn] as SolanaSignInFeature[typeof SolanaSignIn]).signIn(signIn);
         setStep({ kind: "check", wallet: nameOf(wallet) });
-        return finished(await walletSignedIn(out.account.address, base64(out.signedMessage), base64(out.signature)));
+        return finished(await whenBack(() => walletSignedIn(out.account.address, base64(out.signedMessage), base64(out.signature))));
       }
       const { accounts } = await (wallet.features[StandardConnect] as StandardConnectFeature[typeof StandardConnect]).connect();
       const account = accounts.find((a) => a.chains.some((c) => c.startsWith("solana:"))) ?? accounts[0];
@@ -148,7 +165,7 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   }
 
   function finished(result: WalletStep) {
-    if (!result.done) return setStep({ kind: "error", text: result.error });
+    if (!result.done) return setStep({ kind: "error", text: result.error, newcomer: result.newcomer });
     setStep({ kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` });
     router.refresh();
   }
@@ -294,9 +311,15 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                   {step.text}
                 </p>
                 {step.detail && <p className="mt-2 text-[13px] break-words text-soft">From the wallet: {step.detail}</p>}
-                <button type="button" onClick={choose} className={`mt-4 ${button.primary}`}>
-                  Try again
-                </button>
+                {step.newcomer ? (
+                  <Link href="/pick" onClick={close} className={`mt-4 ${button.primary}`}>
+                    Pick your five
+                  </Link>
+                ) : (
+                  <button type="button" onClick={choose} className={`mt-4 ${button.primary}`}>
+                    Try again
+                  </button>
+                )}
               </>
             )}
           </div>
