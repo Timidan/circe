@@ -1,30 +1,35 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { UserError } from "@/lib/db";
 import { clientOf, limit } from "@/lib/http";
-import { failOf, phantomSigned, replyFail } from "@/lib/phantom";
-import { currentPlayer, linkWallet, signInWithWallet } from "@/lib/session";
+import { PHANTOM_COOKIE, failOf, phantomSigned, phantomTake, replyFail } from "@/lib/phantom";
+import { settleWallet } from "@/lib/session";
 
-/** Phantom comes back here with the signature. A good one links the wallet or signs this browser in, then goes on. */
+/**
+ * Phantom comes back here with the signature, in the phone's default browser. If that is the browser that started,
+ * the wallet is linked or this browser signed in. If not, the proof waits for the player to go back to the one that
+ * started (`phantomClaim`), so a sign-in link opened anywhere else changes nothing there.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const reply = Object.fromEntries(new URL(request.url).searchParams);
   // Phantom's own error code rides along (digits only), so a failure on someone's phone can be told apart.
   const code = /^-?\d{1,6}$/.test(reply.errorCode ?? "") ? `&code=${reply.errorCode}` : "";
-  const page = (fail: string) => `/wallet/phantom/${encodeURIComponent(id)}?fail=${fail}${code}`;
-  let to = page(replyFail(reply.errorCode ?? ""));
+  const page = (query: string) => `/wallet/phantom/${encodeURIComponent(id)}?${query}`;
+  let to = page(`fail=${replyFail(reply.errorCode ?? "")}${code}`);
   if (!reply.errorCode) {
     try {
       limit(`phantom:${clientOf(request.headers)}`, 30, 600);
-      const { address, starter, back } = phantomSigned(id, reply);
-      const player = await currentPlayer();
-      // This browser must be signed in as whoever started, or signed out if they were. So a sign-in link sent to someone
-      // else never links a wallet to their player, nor swaps the player they are signed in as.
-      if ((player?.id ?? null) !== starter) throw new UserError("Started in another browser.", 403);
-      if (player) linkWallet(player.id, address);
-      else await signInWithWallet(address);
-      to = back;
+      phantomSigned(id, reply);
+      const jar = await cookies();
+      const taken = jar.get(PHANTOM_COOKIE)?.value === id ? phantomTake(id) : null;
+      if (!taken) to = page("ok=elsewhere");
+      else {
+        jar.delete(PHANTOM_COOKIE);
+        await settleWallet(taken.address);
+        to = taken.back;
+      }
     } catch (e) {
-      to = page(failOf(e));
+      to = page(`fail=${failOf(e)}`);
     }
   }
   redirect(to);

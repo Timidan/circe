@@ -7,7 +7,7 @@ import { StandardConnect, type StandardConnectFeature } from "@wallet-standard/f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { type WalletStep, phantomLink, walletChallenge, walletFinish, walletSignIn, walletSignedIn } from "@/app/actions";
+import { type WalletStep, phantomClaim, phantomLink, walletChallenge, walletFinish, walletSignIn, walletSignedIn } from "@/app/actions";
 import { SolanaMark, button } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
@@ -68,6 +68,10 @@ const rejected = (e: unknown) => /reject|denied|cancel|closed|declin/i.test(e in
 const noWalletApp = (e: unknown) =>
   (e as { code?: string } | null)?.code === "ERROR_WALLET_NOT_FOUND" || /no installed wallet/i.test(e instanceof Error ? e.message : "");
 const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const outcome = (result: WalletStep): Step =>
+  result.done
+    ? { kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` }
+    : { kind: "error", text: result.error, newcomer: result.newcomer };
 
 /**
  * Call circe once the page is back in front. The phone wallet can hand its answer back while the browser is still
@@ -109,6 +113,24 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
     if (open && d && !d.open) d.showModal();
     if (!open && d?.open) d.close();
   }, [open]);
+
+  // Phantom may finish in the phone's default browser instead of this one. Each time this page is back in front,
+  // take over a sign-in Phantom finished elsewhere.
+  const [phantomOut, setPhantomOut] = useState(false);
+  useEffect(() => {
+    if (!phantomOut) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      phantomClaim().then((result) => {
+        if (!result) return;
+        setPhantomOut(false);
+        setStep(outcome(result));
+        if (result.done) router.refresh();
+      }, () => {});
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [phantomOut, router]);
 
   function close() {
     setStep(null);
@@ -165,9 +187,8 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
   }
 
   function finished(result: WalletStep) {
-    if (!result.done) return setStep({ kind: "error", text: result.error, newcomer: result.newcomer });
-    setStep({ kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` });
-    router.refresh();
+    setStep(outcome(result));
+    if (result.done) router.refresh();
   }
 
   return (
@@ -240,6 +261,7 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
                         <a
                           href={phantom || undefined}
                           aria-disabled={!phantom}
+                          onClick={() => setPhantomOut(true)}
                           className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border border-line bg-night px-4 text-left hover:border-volt"
                         >
                           <span className="flex-1 text-[16px] font-bold">Phantom</span>

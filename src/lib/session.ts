@@ -34,6 +34,16 @@ export async function signInWithWallet(address: string): Promise<Player> {
   return player;
 }
 
+/** A proven wallet: linked to the player signed in here, or this browser signed in as the player who owns it. */
+export async function settleWallet(address: string): Promise<{ done: "linked" | "signed-in"; nickname: string }> {
+  const player = await currentPlayer();
+  if (player) {
+    linkWallet(player.id, address);
+    return { done: "linked", nickname: player.nickname };
+  }
+  return { done: "signed-in", nickname: (await signInWithWallet(address)).nickname };
+}
+
 /** The signed-in player, or a 401 the client can act on. */
 export async function requirePlayer(): Promise<Player> {
   const player = await currentPlayer();

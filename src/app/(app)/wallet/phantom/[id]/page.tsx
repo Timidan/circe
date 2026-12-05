@@ -20,6 +20,16 @@ export default async function PhantomReturn({
   await connection();
   const { id } = await params;
   const reply = await searchParams;
+  // Phantom finished in a browser other than the one that started: the player finishes back there.
+  if (reply.ok === "elsewhere")
+    return (
+      <main className="mx-auto max-w-md">
+        <Panel>
+          <h1 className="text-[20px] font-bold">Signed in Phantom</h1>
+          <p className="mt-2 text-[15px]">Go back to the browser you started in to finish.</p>
+        </Panel>
+      </main>
+    );
   let fail = reply.fail ?? (reply.errorCode ? replyFail(reply.errorCode) : null);
   let next: { address: string; url: string } | null = null;
   if (!fail) {

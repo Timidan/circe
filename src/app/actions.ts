@@ -5,12 +5,12 @@ import { UserError, tx } from "@/lib/db";
 import { createLeague, joinLeague } from "@/lib/leagues";
 import { saveSquad } from "@/lib/rounds";
 import { SLOTS } from "@/lib/scoring";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SIGNUPS_PER_HOUR, clientOf, limit } from "@/lib/http";
 import { subscribe, unsubscribe } from "@/lib/push";
-import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, linkWallet, requirePlayer, signIn, signInWithWallet, transferCode } from "@/lib/session";
+import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, requirePlayer, settleWallet, signIn, transferCode } from "@/lib/session";
 import { challenge, prove, proveSignIn, signInInput } from "@/lib/wallet";
-import { originOf, startPhantom } from "@/lib/phantom";
+import { PHANTOM_COOKIE, originOf, phantomTake, startPhantom } from "@/lib/phantom";
 
 export type FormState = { error: string };
 
@@ -115,15 +115,32 @@ export async function walletChallenge(address: string): Promise<WalletStep> {
   }
 }
 
-/** Phantom's connect link for a phone browser with no wallet in it. Made when the sheet opens, so the tap goes straight to Phantom. */
+/**
+ * Phantom's connect link for a phone browser with no wallet in it. Made when the sheet opens, so the tap goes straight
+ * to Phantom. A cookie marks this browser as the one that started, the only one that may finish.
+ */
 export async function phantomLink(back: string): Promise<string | null> {
   try {
     const h = await headers();
     limit(`phantom:${clientOf(h)}`, 30, 600);
-    const host = h.get("host") ?? "";
-    return startPhantom(originOf(host), (await currentPlayer())?.id ?? null, String(back));
+    const { id, url } = startPhantom(originOf(h.get("host") ?? ""), String(back));
+    (await cookies()).set(PHANTOM_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/" });
+    return url;
   } catch {
     return null;
+  }
+}
+
+/** Back in the browser that started: finish a Phantom sign-in that Phantom sent to another browser. Null until there is one. */
+export async function phantomClaim(): Promise<WalletStep | null> {
+  const jar = await cookies();
+  const taken = phantomTake(jar.get(PHANTOM_COOKIE)?.value ?? "");
+  if (!taken) return null;
+  jar.delete(PHANTOM_COOKIE);
+  try {
+    return await settle(taken.address);
+  } catch (e) {
+    return walletFailed(e);
   }
 }
 
@@ -152,15 +169,7 @@ export async function walletFinish(address: string, signature: string): Promise<
   }
 }
 
-async function settle(proven: string): Promise<WalletStep> {
-  const player = await currentPlayer();
-  if (player) {
-    linkWallet(player.id, proven);
-    return { error: "", done: "linked", nickname: player.nickname };
-  }
-  const owner = await signInWithWallet(proven);
-  return { error: "", done: "signed-in", nickname: owner.nickname };
-}
+const settle = async (proven: string): Promise<WalletStep> => ({ error: "", ...(await settleWallet(proven)) });
 
 /** One trip for a phone wallet: the fields it writes its own sign-in message from. Made when the sheet opens. */
 export async function walletSignIn(): Promise<ReturnType<typeof signInInput> | null> {
