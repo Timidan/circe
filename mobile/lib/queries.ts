@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { syncClock } from '@/components/ui'
-import { api, ApiError, LeagueDetail, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
+import { api, ApiError, AssetDetail, LeagueDetail, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
 
 /** The week open for picks: its deadline, its five lists and, for a signed-in player, their squad. */
 export function useOpenRound() {
@@ -50,6 +50,16 @@ export function useLeague(code: string | undefined) {
     enabled: !!code,
     queryFn: () => api<LeagueDetail>(`/api/leagues/${code}`),
     queryKey: ['league', code],
+    staleTime: 60_000,
+  })
+}
+
+/** One asset's panel. Null where the server has no such route yet or the asset is not in that week's lists. */
+export function useAsset(round: number, key: string) {
+  return useQuery({
+    queryFn: () =>
+      api<AssetDetail>(`/api/assets?round=${round}&key=${encodeURIComponent(key)}`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    queryKey: ['asset', round, key],
     staleTime: 60_000,
   })
 }

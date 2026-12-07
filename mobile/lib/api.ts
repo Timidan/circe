@@ -165,3 +165,34 @@ export type LeagueDetail = {
   table: LeagueRow[]
   fixtures: { home: string; home_points: number | null; away: string | null; away_points: number | null }[]
 }
+
+/** `GET /api/assets?round=&key=`: one asset of one week's lists, for its panel. */
+export type AssetDetail = {
+  name: string
+  symbol: string
+  image: string | null
+  slot: Slot
+  list: string
+  rule: string
+  note: string | null
+  price: number | null
+  change_7d: number | null
+  spark: number[] | null
+  /** Coingecko's own page for a coin. Tokenized stocks and funds have none. */
+  link: string | null
+  week: {
+    round: number
+    final: boolean
+    start: number | null
+    price: number | null
+    moved: number | null
+    at: number | null
+    size: number
+    points: number | null
+    picked: number
+    best: { name: string; moved: number; self: boolean } | null
+    middle: number | null
+    /** The asset's prices through the week, once the server sends them (SERVER-NEEDS.md, 2). */
+    path?: number[] | null
+  } | null
+}

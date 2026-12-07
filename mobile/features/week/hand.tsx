@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Coin, MovePill, Spark } from '@/components/ui'
 import { onSolana } from '@/features/lists/week-lists'
 import { Slot } from '@/lib/api'
@@ -28,7 +29,7 @@ export type Card = {
 
 const WIDTH = 156
 
-function PickCard({ c }: { c: Card }) {
+function PickCard({ c, round }: { c: Card; round: number }) {
   const s = c.scoring
   const under = s
     ? s.at != null
@@ -40,7 +41,12 @@ function PickCard({ c }: { c: Card }) {
         ? 'Backup'
         : c.list
   return (
-    <View style={{ backgroundColor: color.pitch, borderRadius: 18, padding: 14, width: WIDTH }}>
+    <Pressable
+      accessibilityLabel={`${c.name}, ${under}`}
+      accessibilityRole="button"
+      onPress={() => router.navigate({ pathname: '/asset', params: { key: c.key, round } })}
+      style={({ pressed }) => ({ backgroundColor: pressed ? color.raised : color.pitch, borderRadius: 18, padding: 14, width: WIDTH })}
+    >
       <View style={{ alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' }}>
         <View>
           <Coin src={c.image} name={c.name} size={44} ring={c.role} solana={onSolana(c.slot)} />
@@ -77,12 +83,12 @@ function PickCard({ c }: { c: Card }) {
           <Text style={type.mono(15)}>{usd(c.price)}</Text>
         )}
       </View>
-    </View>
+    </Pressable>
   )
 }
 
 /** The five, side by side: a row to swipe. The next card always shows at the edge and says there is more. */
-export function Hand({ cards }: { cards: Card[] }) {
+export function Hand({ cards, round }: { cards: Card[]; /** The week the five belong to, so a tap opens the asset for that week. */ round: number }) {
   return (
     <ScrollView
       horizontal
@@ -93,7 +99,7 @@ export function Hand({ cards }: { cards: Card[] }) {
       contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
     >
       {cards.map((c) => (
-        <PickCard key={c.slot} c={c} />
+        <PickCard key={c.slot} c={c} round={round} />
       ))}
     </ScrollView>
   )

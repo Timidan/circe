@@ -45,7 +45,7 @@ export function HomeScreen() {
           </View>
           {squad ? (
             <View style={{ marginTop: 16 }}>
-              <Hand cards={enteredCards(week.lists, squad)} />
+              <Hand cards={enteredCards(week.lists, squad)} round={week.round.id} />
               <Text style={[type.sans(14, '400', color.soft), { marginTop: 12 }]}>
                 {squad.carried ? 'Kept from last week. ' : ''}Hidden until the deadline.
                 {squad.chip ? ` Boost: ${squad.chip === 'triple' ? 'Captain ×3' : 'Safety net'}.` : ''}
@@ -62,7 +62,7 @@ export function HomeScreen() {
           )}
 
           <Text style={[type.sans(22, '500'), { marginBottom: 12, marginTop: 36 }]}>Week {week.round.id} pick lists</Text>
-          <WeekLists lists={week.lists} />
+          <WeekLists lists={week.lists} onOpen={(a) => router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })} />
           <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 8, paddingTop: 16 }}>
             <Disclaimer />
           </View>

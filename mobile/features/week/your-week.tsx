@@ -161,7 +161,7 @@ export function YourWeek({ week, race, nickname }: { week: RoundDetail; race: Ra
       </View>
 
       <View style={{ marginTop: 24 }}>
-        <Hand cards={cards} />
+        <Hand cards={cards} round={round.id} />
         {/* The five were fixed at the deadline: the transaction that fixed them, one tap away. */}
         {seal?.transaction ? (
           <Pressable
