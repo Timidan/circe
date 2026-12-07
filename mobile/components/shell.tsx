@@ -62,7 +62,8 @@ export function TopBar() {
       <Pressable
         accessibilityLabel={name ? `You, ${name}` : 'Connect wallet'}
         accessibilityRole="button"
-        onPress={() => router.navigate('/me')}
+        // With nobody signed in the pill is the way in: it opens the wallet at once, and the You tab shows the outcome.
+        onPress={() => (name ? router.navigate('/me') : router.navigate({ pathname: '/me', params: { connect: String(Date.now()) } }))}
         style={({ pressed }) => ({
           alignItems: 'center',
           backgroundColor: color.raised,

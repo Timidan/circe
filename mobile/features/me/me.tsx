@@ -1,6 +1,7 @@
 import { SeekerConnect, SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useLocalSearchParams } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Icon } from '@/components/icons'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
@@ -45,6 +46,15 @@ function Wallet() {
       setBusy(false)
     }
   }
+
+  // Arriving from the top bar's Connect wallet: start the flow once for that tap.
+  const { connect: asked } = useLocalSearchParams<{ connect?: string }>()
+  const answered = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!asked || answered.current === asked || account) return
+    answered.current = asked
+    void connect()
+  })
 
   return (
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, padding: 20 }}>

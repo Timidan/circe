@@ -45,3 +45,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# APKs built locally; releases go on GitHub, not in git
+/builds
