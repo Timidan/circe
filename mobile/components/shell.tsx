@@ -1,0 +1,171 @@
+import { router } from 'expo-router'
+import type { BottomTabBarProps } from 'expo-router/js-tabs'
+import { ReactNode } from 'react'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { Icon, IconName, Mark, SolanaMark } from '@/components/icons'
+import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { useMe } from '@/lib/queries'
+import { color, gutter, type } from '@/lib/theme'
+
+// What every screen shares: the top bar, the page column and the tab bar. The web app's phone layout, as native views.
+
+/** A wallet's avatar: two colours and an angle drawn from the address, so the same wallet always looks the same. */
+export function WalletAvatar({ address, size = 28 }: { address: string; size?: number }) {
+  let h = 0
+  for (const ch of address) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const a = h % 360
+  const b = (a + 60 + ((h >>> 9) % 120)) % 360
+  const angle = (((h >>> 17) % 360) * Math.PI) / 180
+  return (
+    <Svg width={size} height={size} viewBox="0 0 2 2">
+      <Defs>
+        <LinearGradient
+          id="face"
+          gradientUnits="userSpaceOnUse"
+          x1={1 - Math.cos(angle)}
+          y1={1 - Math.sin(angle)}
+          x2={1 + Math.cos(angle)}
+          y2={1 + Math.sin(angle)}
+        >
+          <Stop stopColor={`hsl(${a}, 70%, 62%)`} />
+          <Stop offset="1" stopColor={`hsl(${b}, 65%, 45%)`} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="2" height="2" rx="1" fill="url(#face)" />
+    </Svg>
+  )
+}
+
+/** Which Solana network a chain id names, said once in the top bar. Nothing here is on mainnet. */
+const NETWORKS: Record<string, string> = { 'solana:devnet': 'Devnet', 'solana:localnet': 'Local chain', 'solana:testnet': 'Testnet' }
+
+/** The brand, the network the weeks are sealed on, and who this phone is: a player, a connected wallet, or the way in. */
+export function TopBar() {
+  const { account, chain } = useSeekerWallet()
+  const me = useMe().data?.player
+  const address = me?.wallet ?? account?.address
+  const name = me?.nickname ?? (address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null)
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', height: 64, justifyContent: 'space-between' }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+        <Mark size={28} />
+        <Text style={[type.sans(22, '600'), { letterSpacing: -0.8 }]}>circe</Text>
+        {NETWORKS[chain] ? (
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 8 }}>
+            <SolanaMark size={13} />
+            <Text style={type.small}>{NETWORKS[chain]}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Pressable
+        accessibilityLabel={name ? `You, ${name}` : 'Connect wallet'}
+        accessibilityRole="button"
+        onPress={() => router.navigate('/me')}
+        style={({ pressed }) => ({
+          alignItems: 'center',
+          backgroundColor: color.raised,
+          borderRadius: 999,
+          flexDirection: 'row',
+          gap: 8,
+          height: 44,
+          paddingLeft: name ? 8 : 16,
+          paddingRight: 16,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        })}
+      >
+        {name && address ? <WalletAvatar address={address} size={28} /> : null}
+        <Text numberOfLines={1} style={[type.sans(15, '500'), { maxWidth: 120 }]}>
+          {name ?? 'Connect wallet'}
+        </Text>
+      </Pressable>
+    </View>
+  )
+}
+
+/** A screen: black to the edges, the top bar, then the page's own column inside the gutter. Pull down to refresh. */
+export function Screen({
+  children,
+  refreshing,
+  onRefresh,
+  foot,
+}: {
+  children: ReactNode
+  refreshing?: boolean
+  onRefresh?: () => void
+  /** Pinned above the tab bar: the one next step, always in reach. */
+  foot?: ReactNode
+}) {
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={{ backgroundColor: color.night, flex: 1, paddingTop: insets.top }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: gutter }}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              colors={[color.volt]}
+              onRefresh={onRefresh}
+              progressBackgroundColor={color.raised}
+              refreshing={!!refreshing}
+            />
+          ) : undefined
+        }
+      >
+        <TopBar />
+        {children}
+      </ScrollView>
+      {foot ? <View style={{ paddingBottom: 12, paddingHorizontal: gutter, paddingTop: 8 }}>{foot}</View> : null}
+    </View>
+  )
+}
+
+const TABS: Record<string, { icon: IconName; label: string }> = {
+  index: { icon: 'week', label: 'This week' },
+  leagues: { icon: 'leagues', label: 'Leagues' },
+  me: { icon: 'you', label: 'You' },
+  pick: { icon: 'pick', label: 'Pick' },
+}
+
+/**
+ * The tab bar of a market app: icons on black. Where you are is said by shape and colour: the icon you are on is
+ * filled and white, the others are outlines in grey. Each tab keeps its name for a screen reader.
+ */
+export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+  return (
+    <View
+      style={{
+        backgroundColor: color.night,
+        borderTopColor: color.line,
+        borderTopWidth: 1,
+        flexDirection: 'row',
+        paddingBottom: insets.bottom,
+      }}
+    >
+      {state.routes.map((route, i) => {
+        const tab = TABS[route.name]
+        if (!tab) return null
+        const on = state.index === i
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityLabel={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => navigateToTab(route.key)}
+            style={({ pressed }) => ({
+              alignItems: 'center',
+              flex: 1,
+              height: 64,
+              justifyContent: 'center',
+              transform: [{ scale: pressed ? 0.96 : 1 }],
+            })}
+          >
+            <Icon name={tab.icon} size={26} tone={on ? color.chalk : '#6f6f6f'} filled={on} />
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}

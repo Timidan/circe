@@ -79,3 +79,8 @@ export type OpenRound = {
   me: { player: Player; squad: OwnSquad | null; chips: Record<Chip, number>; streak: number } | null
   attribution: string
 }
+
+export type LeagueRef = { code: string; name: string; rules: Record<string, unknown> }
+
+/** `GET /api/me`: who this phone is. Only `player` is sent for a visitor, as null. */
+export type Me = { player: Player | null; streak?: number; chips?: Record<Chip, number>; leagues?: LeagueRef[] }
