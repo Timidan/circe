@@ -1,0 +1,97 @@
+# What the Android app needs from the server
+
+For the lead session. The app holds no Coingecko key and calls only `https://circe.timidan.xyz/api/*`. It sends `Origin: <the server's own origin>` on every request and keeps the `lb_player` cookie in Android's cookie store, so the existing JSON routes work as they are. Everything below is missing today. Each item names the server code that already does the work, so a route is a thin wrapper.
+
+Order is the order the app is blocked: 1 and 2 first.
+
+## 1. Wallet sign-in over JSON (blocks the track's "connect and sign" against the real server)
+
+The app uses Seeker Connect's one-trip sign-in (`SeekerConnect.signIn`, Sign In With Solana over Mobile Wallet Adapter): the wallet connects and signs in one approval. It is the same flow `walletSignIn` and `walletSignedIn` in `src/app/actions.ts` already serve to the phone browser.
+
+### `POST /api/wallet/sign-in`
+
+No body. Wraps `signInInput(host)` with the same limit as `walletSignIn` (`signin:<address>`, 30 per 10 minutes).
+
+```json
+{ "domain": "circe.timidan.xyz", "statement": "Sign in to circe with this wallet. Signing is free and sends no transaction.", "uri": "https://circe.timidan.xyz", "version": "1", "nonce": "9f2c…", "issuedAt": "2026-12-07T16:40:00.000Z" }
+```
+
+The app passes these fields to the wallet unchanged, so the message's first line is `<domain> wants you to sign in with your Solana account:` as `proveSignIn` expects.
+
+### `POST /api/wallet/signed-in`
+
+```json
+{ "address": "<base58>", "signedMessage": "<base64 of the message bytes the wallet signed>", "signature": "<base64, 64 bytes>" }
+```
+
+Wraps `settleWallet(proveSignIn(address, signedMessage, signature))`, as `walletSignedIn` does. It sets `lb_player` (wallet already owned: this phone is signed in as that player) or `lb_wallet` (nobody owns it yet: held for an hour).
+
+```json
+{ "done": "linked", "nickname": "Ada" }
+```
+
+`done` is `linked` (a signed-in player got the wallet linked), `signed-in` (this phone is now the player who owns the wallet) or `ready` (held for a newcomer; `nickname` is `""`). Errors keep the usual shape, `{ "error": "…" }`, with the statuses `proveSignIn` and `linkWallet` already throw: 410 expired nonce, 401 wrong message or signature, 409 wallet linked to another player.
+
+### `POST /api/squad` must link a held wallet
+
+The form action `save` links `heldWallet()` to a player it creates and then calls `dropHeldWallet()`. The JSON route does not, so a newcomer who connects in the app and then saves their first five ends up with no wallet. Please do the same in `src/app/api/squad/route.ts` when it creates a player.
+
+## 2. The week's race and each pick's week (blocks "Your week")
+
+### `GET /api/rounds/{id}/race`
+
+`raceOf(round, list, mySquadId)` from `src/lib/views.ts`, where `mySquadId` is the cookie's player's squad in that round, if any. 404 while the round is open.
+
+```json
+{ "x": [0, 0.012, 0.024], "runners": [{ "id": "<squad id>", "name": "Chidi", "values": [27.5, 27.9, 28.4], "total": 49.8, "me": false }] }
+```
+
+`x` runs 0 to 1 across the week; `name` is the nickname (the app writes "You" for `me`).
+
+### `week.path` on `GET /api/assets?round=&key=`
+
+Add `path: number[] | null` to the `week` object: the asset's prices through that week (`pricePaths(round.id, round.starts_at).get(key)`), thinned to 60 points at most. The token card draws it once the week is scoring, the way `Card.scoring.path` does on the web. Five calls per screen, one per pick.
+
+### `you` on `GET /api/rounds/{id}`
+
+Add `you: true` to the table row of the cookie's player (after the deadline). Today the app would have to match rows by nickname.
+
+## 3. Sparklines in the lists (the lists and pick screens are plainer without it)
+
+### `spark` on `GET /api/round`
+
+Add `spark: number[] | null` to each asset in `lists[].assets`: Coingecko's 7-day sparkline already stored in `round_assets.spark`, thinned to 42 points at most (55 assets, so about 2,300 numbers). Without it the app has to call `/api/assets` once per row to draw the "Last 7 days" column.
+
+## 4. Profile
+
+### `trophies` and `season` on `GET /api/me`
+
+For a signed-in player:
+
+```json
+{
+  "trophies": [{ "round": 1, "league": "Office league", "kind": "week", "points": 49.8 }],
+  "season": { "season": 1, "started": 2, "of": 4, "played": 2, "total": 88.1, "best": { "week": 1, "total": 49.8 }, "captain": { "week": 1, "symbol": "SOL", "points": 20 } }
+}
+```
+
+`trophies` from `trophiesOf(player.id)` (`league` null for the circe-wide trophy), `season` from `seasonSoFar(player.id)`, null before the first deadline.
+
+### `POST /api/me/sign-out` (only if the web gets one too)
+
+The cookie is HTTP-only, so the app cannot drop it itself. A route that clears `lb_player` lets "Sign out on this phone" exist. Skip it if the product has no sign-out; moving to another phone already signs this one out.
+
+## 5. Later, not blocking
+
+- **App links.** For `https://circe.timidan.xyz/l/{code}` and `/s/{id}` to open in the app, the server must serve `/.well-known/assetlinks.json` naming package `xyz.timidan.circe` and the SHA-256 of the release signing certificate. I will send the fingerprint once the release key exists. Until then the app opens `circe://l/{code}`.
+- **Root config before `seeker-app` is merged** (this session may not edit root config): add `"mobile/**"` to `globalIgnores` in `eslint.config.mjs`, `"mobile"` to `exclude` in `tsconfig.json`, and `mobile` to `.dockerignore`.
+
+## What already works, for reference
+
+| Screen | Routes used |
+|---|---|
+| This week's lists, Pick | `GET /api/round`, `POST /api/squad` |
+| Your week | `GET /api/rounds/{id}` (table, assets, both seals), `GET /api/assets` |
+| Leagues | `GET /api/me`, `POST /api/leagues`, `GET /api/leagues/{code}`, `POST /api/leagues/{code}/join` |
+| Profile | `GET /api/me`, `POST /api/me/transfer`, `POST /api/me/claim` |
+| Proof | `GET /api/squads/{id}/proof` |
