@@ -215,30 +215,3 @@ export function Explainer({ coins, deadline }: { coins?: SceneCoin[]; deadline: 
     </div>
   );
 }
-
-/**
- * A list whose items play their entrance (`.sf-a` pieces and counts) once each item is half on screen, so "The game so
- * far" moves where it can be seen. Until then they hold their first frame; with motion off they show their last.
- */
-export function PlayInView({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const list = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          e.target.setAttribute("data-in", "");
-          io.unobserve(e.target);
-        }
-      },
-      { threshold: 0.5 },
-    );
-    list.current!.querySelectorAll(":scope > li").forEach((li) => io.observe(li));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <ul ref={list} className={`sf ${className}`}>
-      {children}
-    </ul>
-  );
-}

@@ -86,6 +86,17 @@ export function SolanaMark({ size = 14, className = "" }: { size?: number; class
   );
 }
 
+/** Which Solana network the weekly seals are written to, said once in the header. Nothing on mainnet. */
+export function Network({ name }: { name: string | null }) {
+  if (!name) return null;
+  return (
+    <span className="flex items-center gap-1.5 text-[13px] text-soft" title={`Each week is sealed on Solana ${name.toLowerCase()}`}>
+      <SolanaMark size={13} />
+      {name}
+    </span>
+  );
+}
+
 /** A coin, stock or fund logo from Coingecko, or its initials. Tokens that live on Solana carry Solana's mark. */
 export function Coin({ src, name, size = 32, ring, solana }: { src?: string | null; name: string; size?: number; ring?: "captain" | "vice"; solana?: boolean }) {
   // The captain's ring is drawn in Solana's own gradient (see `.captain-ring`), the backup's in white.
