@@ -20,6 +20,8 @@ export function HomeScreen() {
   const playing = useRound(playingId)
   const race = useRace(playing.data ? playingId : undefined)
   const squad = week?.me?.squad
+  // Both weeks are read before anything is drawn, so the week in play never arrives late and pushes the page down.
+  const settled = !playingId || playingId < 1 || playing.isFetched
   const refetch = () => void Promise.all([open.refetch(), playing.refetch(), race.refetch()])
 
   return (
@@ -27,10 +29,12 @@ export function HomeScreen() {
       refreshing={open.isRefetching || playing.isRefetching}
       onRefresh={refetch}
       foot={
-        week && !squad && week.round.lists_ready ? <Button title="Pick your five" onPress={() => router.navigate('/pick')} /> : undefined
+        week && !squad && week.round.lists_ready ? (
+          <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
+        ) : undefined
       }
     >
-      {week ? (
+      {week && settled ? (
         <>
           {playing.data?.table[0]?.picks ? (
             <View style={{ marginBottom: 40, marginTop: 12 }}>
@@ -50,19 +54,31 @@ export function HomeScreen() {
                 {squad.carried ? 'Kept from last week. ' : ''}Hidden until the deadline.
                 {squad.chip ? ` Boost: ${squad.chip === 'triple' ? 'Captain ×3' : 'Safety net'}.` : ''}
               </Text>
-              <Button kind="secondary" title="Change your five" onPress={() => router.navigate('/pick')} style={{ marginTop: 16 }} />
+              <Button
+                kind="secondary"
+                title="Change your five"
+                onPress={() => router.navigate('/pick')}
+                style={{ marginTop: 16 }}
+              />
             </View>
           ) : (
             <>
               <Text style={[type.display(38), { marginTop: 16 }]}>
                 Pick five from coins, stocks, gold. <Text style={{ color: color.volt }}>Beat your friends.</Text>
               </Text>
-              <Text style={[type.sans(17, '400', color.soft), { marginTop: 14 }]}>A free weekly game. No wallet needed.</Text>
+              <Text style={[type.sans(17, '400', color.soft), { marginTop: 14 }]}>
+                A free weekly game. No wallet needed.
+              </Text>
             </>
           )}
 
-          <Text style={[type.sans(22, '500'), { marginBottom: 12, marginTop: 36 }]}>Week {week.round.id} pick lists</Text>
-          <WeekLists lists={week.lists} onOpen={(a) => router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })} />
+          <Text style={[type.sans(22, '500'), { marginBottom: 12, marginTop: 36 }]}>
+            Week {week.round.id} pick lists
+          </Text>
+          <WeekLists
+            lists={week.lists}
+            onOpen={(a) => router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })}
+          />
           <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 8, paddingTop: 16 }}>
             <Disclaimer />
           </View>

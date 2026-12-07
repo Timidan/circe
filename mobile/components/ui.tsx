@@ -1,8 +1,10 @@
 import { Image } from 'expo-image'
 import { ReactNode, useEffect, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { SolanaMark } from '@/components/icons'
+import { DrawPath, Follow, Press } from '@/components/motion'
 import { ATTRIBUTION, ATTRIBUTION_URL } from '@/lib/api'
 import { clock, move } from '@/lib/format'
 import { color, type } from '@/lib/theme'
@@ -60,7 +62,9 @@ export function Coin({
           cy={size / 2}
           r={size / 2 - (ring ? 1 : 0.5)}
           fill="none"
-          stroke={ring === 'captain' ? 'url(#ring)' : ring === 'vice' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.1)'}
+          stroke={
+            ring === 'captain' ? 'url(#ring)' : ring === 'vice' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.1)'
+          }
           strokeWidth={ring ? 2 : 1}
         />
       </Svg>
@@ -110,30 +114,52 @@ export function MovePill({ value, small }: { value: number | null | undefined; s
   )
 }
 
-/** A small price chart. Green if it ended higher than it started, red if lower. */
-export function Spark({ values, width = 64, height = 24 }: { values: number[] | null | undefined; width?: number; height?: number }) {
+/** A small price chart. Green if it ended higher than it started, red if lower. It draws itself once, left to right. */
+export function Spark({
+  values,
+  width = 64,
+  height = 24,
+  order = 0,
+}: {
+  values: number[] | null | undefined
+  width?: number
+  height?: number
+  order?: number
+}) {
   if (!values || values.length < 2 || width <= 0) return <View style={{ height, width }} />
   const lo = Math.min(...values)
   const span = Math.max(...values) - lo || 1
-  const line = values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * width
-      const y = height - 2 - ((v - lo) / span) * (height - 4)
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`
-    })
-    .join('')
+  const points = values.map(
+    (v, i) => [(i / (values.length - 1)) * width, height - 2 - ((v - lo) / span) * (height - 4)] as const,
+  )
+  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
   const tone = values[values.length - 1] >= values[0] ? color.up : color.down
   return (
-    <Svg width={width} height={height}>
-      <Defs>
-        <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={tone} stopOpacity={0.28} />
-          <Stop offset="1" stopColor={tone} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Path d={`${line}L${width} ${height}L0 ${height}Z`} fill="url(#fade)" />
-      <Path d={line} fill="none" stroke={tone} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-    </Svg>
+    <View style={{ height, width }}>
+      {/* The tint under the line arrives after the line has drawn. */}
+      <Follow order={order} style={{ position: 'absolute' }}>
+        <Svg width={width} height={height}>
+          <Defs>
+            <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={tone} stopOpacity={0.28} />
+              <Stop offset="1" stopColor={tone} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Path d={`${line}L${width} ${height}L0 ${height}Z`} fill="url(#fade)" />
+        </Svg>
+      </Follow>
+      <Svg width={width} height={height}>
+        <DrawPath
+          points={points}
+          order={order}
+          fill="none"
+          stroke={tone}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
   )
 }
 
@@ -158,12 +184,12 @@ export function Button({
 }) {
   const primary = kind === 'primary'
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         {
           alignItems: 'center',
           backgroundColor: primary && !disabled ? color.chalk : color.raised,
@@ -173,14 +199,15 @@ export function Button({
           height: primary ? 56 : 48,
           justifyContent: 'center',
           paddingHorizontal: primary ? 32 : 20,
-          transform: [{ scale: pressed ? 0.96 : 1 }],
         },
         style,
       ]}
     >
       {icon}
-      <Text style={type.sans(primary ? 17 : 16, '500', disabled ? color.soft : primary ? color.ink : color.chalk)}>{title}</Text>
-    </Pressable>
+      <Text style={type.sans(primary ? 17 : 16, '500', disabled ? color.soft : primary ? color.ink : color.chalk)}>
+        {title}
+      </Text>
+    </Press>
   )
 }
 
@@ -199,6 +226,19 @@ export function Segments<T extends string>({
   onChoose: (id: T) => void
   label: string
 }) {
+  // Where each tab sits in the track, so the lighter block can travel to the chosen one instead of jumping.
+  const [boxes, setBoxes] = useState<Partial<Record<T, { x: number; width: number }>>>({})
+  const x = useSharedValue(0)
+  const width = useSharedValue(0)
+  const box = boxes[chosen]
+  useEffect(() => {
+    if (!box) return
+    // The first placement is where the block simply is; only a change of tab is a journey.
+    const first = width.value === 0
+    x.value = first ? box.x : withSpring(box.x, { damping: 18, stiffness: 260 })
+    width.value = first ? box.width : withSpring(box.width, { damping: 18, stiffness: 260 })
+  }, [box, width, x])
+  const block = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }))
   return (
     <ScrollView
       horizontal
@@ -211,6 +251,19 @@ export function Segments<T extends string>({
         accessibilityRole="tablist"
         style={{ backgroundColor: color.track, borderRadius: 12, flexDirection: 'row', gap: 2, padding: 4 }}
       >
+        <Animated.View
+          style={[
+            {
+              backgroundColor: 'rgba(255,255,255,0.16)',
+              borderRadius: 9,
+              bottom: 4,
+              left: 0,
+              position: 'absolute',
+              top: 4,
+            },
+            block,
+          ]}
+        />
         {tabs.map((t) => {
           const on = t.id === chosen
           return (
@@ -219,10 +272,17 @@ export function Segments<T extends string>({
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               hitSlop={{ bottom: 4, top: 4 }}
+              onLayout={(e) => {
+                const { x: left, width: wide } = e.nativeEvent.layout
+                setBoxes((was) =>
+                  was[t.id]?.x === left && was[t.id]?.width === wide
+                    ? was
+                    : { ...was, [t.id]: { width: wide, x: left } },
+                )
+              }}
               onPress={() => onChoose(t.id)}
               style={{
                 alignItems: 'center',
-                backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'transparent',
                 borderRadius: 9,
                 flexDirection: 'row',
                 gap: 6,
@@ -232,7 +292,12 @@ export function Segments<T extends string>({
             >
               <Text style={type.sans(14, '500', on ? color.chalk : color.soft)}>{t.label}</Text>
               {t.count != null ? (
-                <Text style={[type.sans(14, '400', on ? 'rgba(255,255,255,0.75)' : color.soft), { fontVariant: ['tabular-nums'] }]}>
+                <Text
+                  style={[
+                    type.sans(14, '400', on ? 'rgba(255,255,255,0.75)' : color.soft),
+                    { fontVariant: ['tabular-nums'] },
+                  ]}
+                >
                   {t.count}
                 </Text>
               ) : null}

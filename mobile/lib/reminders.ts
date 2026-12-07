@@ -20,13 +20,19 @@ const BEFORE: [number, string][] = [
 
 // A reminder that arrives while circe is open is shown like any other.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  handleNotification: async () => ({
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
 })
 
 /** Whether reminders are on for this phone. Off until the player turns them on. */
 export function useReminders() {
   const queryClient = useQueryClient()
-  const on = useQuery({ queryFn: async () => (await AsyncStorage.getItem(KEY)) === 'on', queryKey: [KEY] }).data ?? false
+  const on =
+    useQuery({ queryFn: async () => (await AsyncStorage.getItem(KEY)) === 'on', queryKey: [KEY] }).data ?? false
   /** Turn them on (asking Android for leave to notify) or off. Returns false when the player said no to Android. */
   async function set(next: boolean): Promise<boolean> {
     if (next && !(await Notifications.requestPermissionsAsync()).granted) return false
@@ -45,7 +51,10 @@ export function useReminders() {
  */
 export async function syncReminders(week: OpenRound) {
   if ((await AsyncStorage.getItem(KEY)) !== 'on') return
-  await Notifications.setNotificationChannelAsync(CHANNEL, { importance: Notifications.AndroidImportance.DEFAULT, name: 'Deadline reminders' })
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    importance: Notifications.AndroidImportance.DEFAULT,
+    name: 'Deadline reminders',
+  })
   await Notifications.cancelAllScheduledNotificationsAsync()
   const weeks = [
     ...(week.me?.squad ? [] : [{ deadline: week.round.deadline, id: week.round.id }]),

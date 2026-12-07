@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import Svg, { Line, Path } from 'react-native-svg'
+import Svg, { Line } from 'react-native-svg'
+import { DrawPath, Follow } from '@/components/motion'
 import { serverNow } from '@/components/ui'
 import { Race as RaceData, RoundView } from '@/lib/api'
 import { weekday } from '@/lib/format'
@@ -36,7 +37,10 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
   const pad = (hi - lo || 1) * 0.14
   const yOf = (v: number) => H - ((v - lo + pad) / (hi - lo + 2 * pad)) * H
   const start = lines[0].pts[0][1]
-  const named = [...new Set([lines[0], ...lines.filter((l) => l.me), ...lines])].slice(0, lines.length <= NAMED + 1 ? lines.length : NAMED)
+  const named = [...new Set([lines[0], ...lines.filter((l) => l.me), ...lines])].slice(
+    0,
+    lines.length <= NAMED + 1 ? lines.length : NAMED,
+  )
   // Labels sit at their line's end. Ones that would overlap are moved apart, top to bottom.
   const labels = named
     .map((l) => ({ l, y: yOf(l.total!) }))
@@ -59,15 +63,23 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
           <>
             <Svg width={W} height={H}>
               {/* Where everyone started: above it a squad has gained on the field, below it lost. */}
-              <Line x1={0} x2={W} y1={yOf(start)} y2={yOf(start)} stroke={color.line} strokeWidth={1.5} strokeDasharray="2 6" />
+              <Line
+                x1={0}
+                x2={W}
+                y1={yOf(start)}
+                y2={yOf(start)}
+                stroke={color.line}
+                strokeWidth={1.5}
+                strokeDasharray="2 6"
+              />
               {/* Drawn last to first, so the leader and then your own line sit on top. */}
               {lines
                 .map((l, i) => ({ i, l }))
                 .sort((a, b) => Number(a.l.me ?? false) - Number(b.l.me ?? false) || b.i - a.i)
                 .map(({ l, i }) => (
-                  <Path
+                  <DrawPath
                     key={l.id}
-                    d={l.pts.map(([t, v], k) => `${k ? 'L' : 'M'}${(t * W).toFixed(1)} ${yOf(v).toFixed(1)}`).join('')}
+                    points={l.pts.map(([t, v]) => [t * W, yOf(v)] as const)}
                     fill="none"
                     stroke={tone(l, i)}
                     strokeWidth={l.me ? 2.5 : i === 0 ? 2 : 1.25}
@@ -77,8 +89,9 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
                 ))}
             </Svg>
             {labels.map(({ l, y }) => (
-              <View
+              <Follow
                 key={l.id}
+                order={4}
                 style={{
                   alignItems: 'baseline',
                   flexDirection: 'row',
@@ -90,14 +103,26 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
               >
                 <Text
                   numberOfLines={1}
-                  style={[type.sans(13, l.me || l === lines[0] ? '500' : '400', l.me ? color.volt : l === lines[0] ? color.chalk : color.soft), { maxWidth: 68 }]}
+                  style={[
+                    type.sans(
+                      13,
+                      l.me || l === lines[0] ? '500' : '400',
+                      l.me ? color.volt : l === lines[0] ? color.chalk : color.soft,
+                    ),
+                    { maxWidth: 68 },
+                  ]}
                 >
                   {l.me ? 'You' : l.name}
                 </Text>
-                <Text style={[type.sans(13, '400', l.me ? color.volt : l === lines[0] ? color.chalk : color.soft), { fontVariant: ['tabular-nums'] }]}>
+                <Text
+                  style={[
+                    type.sans(13, '400', l.me ? color.volt : l === lines[0] ? color.chalk : color.soft),
+                    { fontVariant: ['tabular-nums'] },
+                  ]}
+                >
                   {l.total!.toFixed(1)}
                 </Text>
-              </View>
+              </Follow>
             ))}
           </>
         ) : null}
@@ -105,7 +130,14 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
       <View style={{ flexDirection: 'row', paddingRight: NAMES, paddingTop: 8 }}>
         {Array.from({ length: 7 }, (_, i) => (
           <View key={i} style={{ alignItems: 'center', flex: 1 }}>
-            <View style={{ backgroundColor: i === today ? color.raised : 'transparent', borderRadius: 8, paddingHorizontal: 3, paddingVertical: 4 }}>
+            <View
+              style={{
+                backgroundColor: i === today ? color.raised : 'transparent',
+                borderRadius: 8,
+                paddingHorizontal: 3,
+                paddingVertical: 4,
+              }}
+            >
               <Text style={type.sans(12, i === today ? '500' : '400', i === today ? color.chalk : color.soft)}>
                 {weekday(round.deadline + (i + 0.5) * (span / 7))}
               </Text>

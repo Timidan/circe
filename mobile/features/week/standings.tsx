@@ -33,13 +33,30 @@ export function StandingsScreen() {
             {week.table.map((s, i) => (
               <View
                 key={s.squad_id ?? s.nickname}
-                style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: 1, flexDirection: 'row', gap: 8, minHeight: 56 }}
+                style={{
+                  alignItems: 'center',
+                  borderTopColor: color.line,
+                  borderTopWidth: 1,
+                  flexDirection: 'row',
+                  gap: 8,
+                  minHeight: 56,
+                }}
               >
-                <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'], width: 28 }]}>{s.place ?? ''}</Text>
-                <Text numberOfLines={1} style={[type.sans(16, '500', i === you ? color.volt : color.chalk), { flex: 1 }]}>
+                <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'], width: 28 }]}>
+                  {s.place ?? ''}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[type.sans(16, '500', i === you ? color.volt : color.chalk), { flex: 1 }]}
+                >
                   {i === you ? 'You' : s.nickname}
                 </Text>
-                <Text style={[type.sans(17, '500', i === you ? color.volt : color.chalk), { fontVariant: ['tabular-nums'] }]}>
+                <Text
+                  style={[
+                    type.sans(17, '500', i === you ? color.volt : color.chalk),
+                    { fontVariant: ['tabular-nums'] },
+                  ]}
+                >
                   {s.total == null ? 'In' : s.total.toFixed(1)}
                 </Text>
               </View>

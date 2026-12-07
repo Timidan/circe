@@ -105,11 +105,22 @@ export function Timeline({ week }: { week: RoundDetail }) {
         <View key={s.key} style={{ flexDirection: 'row', gap: 12, paddingBottom: i < steps.length - 1 ? 16 : 0 }}>
           {/* The line down to the next step, behind the marks. */}
           {i < steps.length - 1 ? (
-            <View style={{ backgroundColor: color.line, bottom: 0, left: 11, position: 'absolute', top: 24, width: 2 }} />
+            <View
+              style={{ backgroundColor: color.line, bottom: 0, left: 11, position: 'absolute', top: 24, width: 2 }}
+            />
           ) : null}
           <Mark state={s.state} />
           <View style={{ flex: 1 }}>
-            <View style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', minHeight: 24 }}>
+            <View
+              style={{
+                alignItems: 'center',
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 12,
+                justifyContent: 'space-between',
+                minHeight: 24,
+              }}
+            >
               <Text
                 accessibilityLabel={s.state === 'now' ? `${s.title}, now` : s.title}
                 style={type.sans(15, '500', s.state === 'next' ? color.soft : color.chalk)}

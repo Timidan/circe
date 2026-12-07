@@ -10,14 +10,21 @@ import { ordinal } from '@/lib/format'
 import { useLeague, useMe } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
-export const FORMAT: Record<LeagueRules['format'], string> = { classic: 'Classic', h2h: 'Head to head', survivor: 'Survivor' }
+export const FORMAT: Record<LeagueRules['format'], string> = {
+  classic: 'Classic',
+  h2h: 'Head to head',
+  survivor: 'Survivor',
+}
 const FORMAT_DOES: Record<LeagueRules['format'], string> = {
   classic: 'Most points over the season wins.',
   h2h: 'A match against one player each week: 3 for a win, 1 for a draw.',
   survivor: 'Your captain must finish in the top half of its list, or you lose a life.',
 }
 
-export const field = [type.body, { borderColor: color.edge, borderRadius: 12, borderWidth: 1, height: 48, paddingHorizontal: 12 }]
+export const field = [
+  type.body,
+  { borderColor: color.edge, borderRadius: 12, borderWidth: 1, height: 48, paddingHorizontal: 12 },
+]
 
 /** One of your leagues: its name, its format, and where you stand in it once the table has loaded. */
 function LeagueLine({ league }: { league: LeagueRef }) {
@@ -97,7 +104,8 @@ export function LeaguesScreen() {
       ) : !player ? (
         <View style={{ gap: 16 }}>
           <Text style={[type.sans(16, '400', color.soft), { lineHeight: 23 }]}>
-            A league is you and your friends on one table. Pick your five first: that gives you the nickname a league shows.
+            A league is you and your friends on one table. Pick your five first: that gives you the nickname a league
+            shows.
           </Text>
           <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
         </View>
@@ -106,7 +114,9 @@ export function LeaguesScreen() {
           {leagues.map((l) => (
             <LeagueLine key={l.code} league={l} />
           ))}
-          {leagues.length ? <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginHorizontal: -16 }} /> : null}
+          {leagues.length ? (
+            <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginHorizontal: -16 }} />
+          ) : null}
 
           <Text style={[type.sans(22, '500'), { marginTop: leagues.length ? 32 : 0 }]}>Start a league</Text>
           <TextInput
@@ -124,8 +134,12 @@ export function LeaguesScreen() {
             chosen={format}
             onChoose={setFormat}
           />
-          <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, marginTop: 10 }]}>{FORMAT_DOES[format]}</Text>
-          {start.isError ? <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{start.error.message}</Text> : null}
+          <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, marginTop: 10 }]}>
+            {FORMAT_DOES[format]}
+          </Text>
+          {start.isError ? (
+            <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{start.error.message}</Text>
+          ) : null}
           <Button
             disabled={start.isPending || name.trim().length < 2}
             title={start.isPending ? 'Starting' : 'Start league'}
@@ -143,12 +157,29 @@ export function LeaguesScreen() {
               onChangeText={setCode}
               placeholder="JVST3E"
               placeholderTextColor="rgba(155,155,155,0.6)"
-              style={[type.mono(16), { borderColor: color.edge, borderRadius: 12, borderWidth: 1, flex: 1, height: 48, paddingHorizontal: 12 }]}
+              style={[
+                type.mono(16),
+                {
+                  borderColor: color.edge,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  flex: 1,
+                  height: 48,
+                  paddingHorizontal: 12,
+                },
+              ]}
               value={code}
             />
-            <Button kind="secondary" disabled={join.isPending || code.trim().length < 4} title={join.isPending ? 'Joining' : 'Join'} onPress={() => join.mutate()} />
+            <Button
+              kind="secondary"
+              disabled={join.isPending || code.trim().length < 4}
+              title={join.isPending ? 'Joining' : 'Join'}
+              onPress={() => join.mutate()}
+            />
           </View>
-          {join.isError ? <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{join.error.message}</Text> : null}
+          {join.isError ? (
+            <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{join.error.message}</Text>
+          ) : null}
         </>
       )}
     </Screen>

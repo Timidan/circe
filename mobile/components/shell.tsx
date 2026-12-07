@@ -1,10 +1,12 @@
 import { router } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { ComponentRef, ReactNode, RefObject } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ComponentRef, ReactNode, RefObject, useEffect } from 'react'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Icon, IconName, Mark, SolanaMark } from '@/components/icons'
+import { ease, Press } from '@/components/motion'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { useMe } from '@/lib/queries'
 import { color, gutter, type } from '@/lib/theme'
@@ -39,7 +41,11 @@ export function WalletAvatar({ address, size = 28 }: { address: string; size?: n
 }
 
 /** Which Solana network a chain id names, said once in the top bar. Nothing here is on mainnet. */
-const NETWORKS: Record<string, string> = { 'solana:devnet': 'Devnet', 'solana:localnet': 'Local chain', 'solana:testnet': 'Testnet' }
+const NETWORKS: Record<string, string> = {
+  'solana:devnet': 'Devnet',
+  'solana:localnet': 'Local chain',
+  'solana:testnet': 'Testnet',
+}
 
 /** The brand, the network the weeks are sealed on, and who this phone is: a player, a connected wallet, or the way in. */
 export function TopBar() {
@@ -50,7 +56,7 @@ export function TopBar() {
   return (
     <View style={{ alignItems: 'center', flexDirection: 'row', height: 64, justifyContent: 'space-between' }}>
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-        <Mark size={28} />
+        <Mark size={28} fly />
         <Text style={[type.sans(22, '600'), { letterSpacing: -0.8 }]}>circe</Text>
         {NETWORKS[chain] ? (
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 8 }}>
@@ -59,12 +65,14 @@ export function TopBar() {
           </View>
         ) : null}
       </View>
-      <Pressable
+      <Press
         accessibilityLabel={name ? `You, ${name}` : 'Connect wallet'}
         accessibilityRole="button"
         // With nobody signed in the pill is the way in: it opens the wallet at once, and the You tab shows the outcome.
-        onPress={() => (name ? router.navigate('/me') : router.navigate({ pathname: '/me', params: { connect: String(Date.now()) } }))}
-        style={({ pressed }) => ({
+        onPress={() =>
+          name ? router.navigate('/me') : router.navigate({ pathname: '/me', params: { connect: String(Date.now()) } })
+        }
+        style={{
           alignItems: 'center',
           backgroundColor: color.raised,
           borderRadius: 999,
@@ -73,14 +81,13 @@ export function TopBar() {
           height: 44,
           paddingLeft: name ? 8 : 16,
           paddingRight: 16,
-          transform: [{ scale: pressed ? 0.96 : 1 }],
-        })}
+        }}
       >
         {name && address ? <WalletAvatar address={address} size={28} /> : null}
         <Text numberOfLines={1} style={[type.sans(15, '500'), { maxWidth: 120 }]}>
           {name ?? 'Connect wallet'}
         </Text>
-      </Pressable>
+      </Press>
     </View>
   )
 }
@@ -106,7 +113,14 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ backgroundColor: color.night, flex: 1, paddingBottom: stack ? insets.bottom : 0, paddingTop: insets.top }}>
+    <View
+      style={{
+        backgroundColor: color.night,
+        flex: 1,
+        paddingBottom: stack ? insets.bottom : 0,
+        paddingTop: insets.top,
+      }}
+    >
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
@@ -126,7 +140,15 @@ export function Screen({
         {children}
       </ScrollView>
       {foot ? (
-        <View style={{ borderTopColor: color.line, borderTopWidth: 1, paddingBottom: 8, paddingHorizontal: gutter, paddingTop: 8 }}>
+        <View
+          style={{
+            borderTopColor: color.line,
+            borderTopWidth: 1,
+            paddingBottom: 8,
+            paddingHorizontal: gutter,
+            paddingTop: 8,
+          }}
+        >
           {foot}
         </View>
       ) : null}
@@ -139,6 +161,27 @@ const TABS: Record<string, { icon: IconName; label: string }> = {
   leagues: { icon: 'leagues', label: 'Leagues' },
   me: { icon: 'you', label: 'You' },
   pick: { icon: 'pick', label: 'Pick' },
+}
+
+/** A tab's icon: outline when you are elsewhere, filled when you are there. Both stay in place and cross-fade, so the
+ *  change reads as the same icon lighting up. */
+function TabIcon({ name, on }: { name: IconName; on: boolean }) {
+  const lit = useSharedValue(on ? 1 : 0)
+  useEffect(() => {
+    lit.value = withTiming(on ? 1 : 0, { duration: 260, easing: ease })
+  }, [lit, on])
+  const outline = useAnimatedStyle(() => ({ opacity: 1 - lit.value, transform: [{ scale: 1 - lit.value * 0.4 }] }))
+  const filled = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 0.6 + lit.value * 0.4 }] }))
+  return (
+    <View style={{ height: 26, width: 26 }}>
+      <Animated.View style={[{ position: 'absolute' }, outline]}>
+        <Icon name={name} size={26} tone="#6f6f6f" />
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute' }, filled]}>
+        <Icon name={name} size={26} tone={color.chalk} filled />
+      </Animated.View>
+    </View>
+  )
 }
 
 /**
@@ -161,22 +204,17 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         if (!tab) return null
         const on = state.index === i
         return (
-          <Pressable
+          <Press
             key={route.key}
             accessibilityLabel={tab.label}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
+            depth={0.1}
             onPress={() => navigateToTab(route.key)}
-            style={({ pressed }) => ({
-              alignItems: 'center',
-              flex: 1,
-              height: 64,
-              justifyContent: 'center',
-              transform: [{ scale: pressed ? 0.96 : 1 }],
-            })}
+            style={{ alignItems: 'center', flex: 1, height: 64, justifyContent: 'center' }}
           >
-            <Icon name={tab.icon} size={26} tone={on ? color.chalk : '#6f6f6f'} filled={on} />
-          </Pressable>
+            <TabIcon name={tab.icon} on={on} />
+          </Press>
         )
       })}
     </View>

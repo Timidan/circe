@@ -26,7 +26,11 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
     res = await fetch(API + path, {
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'include',
-      headers: { Accept: 'application/json', Origin: API, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: {
+        Accept: 'application/json',
+        Origin: API,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       method: body === undefined ? 'GET' : 'POST',
     })
   } catch {
@@ -54,7 +58,13 @@ export type Asset = {
 
 export type List = { slot: Slot; title: string; rule: string; assets: Asset[] }
 
-export type RoundView = { id: number; season: number; deadline: number; ends_at: number; status: 'open' | 'live' | 'final' }
+export type RoundView = {
+  id: number
+  season: number
+  deadline: number
+  ends_at: number
+  status: 'open' | 'live' | 'final'
+}
 
 export type Player = { id: string; nickname: string; wallet?: string | null }
 
@@ -83,7 +93,13 @@ export type OpenRound = {
 export type LeagueRef = { code: string; name: string; rules: Record<string, unknown> }
 
 /** `GET /api/me`: who this phone is. Only `player` is sent for a visitor, as null. */
-export type Me = { player: Player | null; streak?: number; chips?: Record<Chip, number>; leagues?: LeagueRef[]; trophies?: Trophy[] }
+export type Me = {
+  player: Player | null
+  streak?: number
+  chips?: Record<Chip, number>
+  leagues?: LeagueRef[]
+  trophies?: Trophy[]
+}
 
 /** A trophy, once the server sends them (SERVER-NEEDS.md, 4). `league` is null for the circe-wide one. */
 export type Trophy = { round: number; league: string | null; kind: 'week' | 'season'; points: number }
@@ -130,18 +146,36 @@ export type RoundDetail = {
 }
 
 /** `GET /api/rounds/{id}/race`: every squad's points through the week, `x` running 0 to 1. */
-export type Race = { x: number[]; runners: { id: string; name: string; values: number[]; total: number | null; me?: boolean }[] }
+export type Race = {
+  x: number[]
+  runners: { id: string; name: string; values: number[]; total: number | null; me?: boolean }[]
+}
 
 /** A transaction on Solana Explorer, on the cluster the seal was sent to. */
 export function explorerUrl(signature: string, rpc: string): string {
-  const cluster = /devnet/.test(rpc) ? '?cluster=devnet' : /testnet/.test(rpc) ? '?cluster=testnet' : /mainnet/.test(rpc) ? '' : `?cluster=custom&customUrl=${encodeURIComponent(rpc)}`
+  const cluster = /devnet/.test(rpc)
+    ? '?cluster=devnet'
+    : /testnet/.test(rpc)
+      ? '?cluster=testnet'
+      : /mainnet/.test(rpc)
+        ? ''
+        : `?cluster=custom&customUrl=${encodeURIComponent(rpc)}`
   return `https://explorer.solana.com/tx/${signature}${cluster}`
 }
 
 /** "devnet", "testnet" or "" for mainnet: which Solana network a seal was written to. */
-export const networkOf = (rpc: string) => (/devnet/.test(rpc) ? 'devnet' : /testnet/.test(rpc) ? 'testnet' : /mainnet/.test(rpc) ? '' : 'local chain')
+export const networkOf = (rpc: string) =>
+  /devnet/.test(rpc) ? 'devnet' : /testnet/.test(rpc) ? 'testnet' : /mainnet/.test(rpc) ? '' : 'local chain'
 
-export type LeagueRules = { format: 'classic' | 'h2h' | 'survivor'; captain: string; vice: string; chips: boolean; differential: boolean; median: boolean; lives: number }
+export type LeagueRules = {
+  format: 'classic' | 'h2h' | 'survivor'
+  captain: string
+  vice: string
+  chips: boolean
+  differential: boolean
+  median: boolean
+  lives: number
+}
 
 /** One row of a league's table. Head to head adds the match record; survivor adds lives. */
 export type LeagueRow = {

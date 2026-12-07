@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { Linking, Pressable, Share, Text, View } from 'react-native'
 import { Icon, SolanaMark } from '@/components/icons'
+import { CountUp } from '@/components/motion'
 import { Button, Countdown } from '@/components/ui'
 import { SLOT_SHORT } from '@/features/lists/week-lists'
 import { Card, Hand } from '@/features/week/hand'
@@ -135,9 +136,10 @@ export function YourWeek({
       <Text style={[type.sans(15, '400', color.soft), { marginTop: 12 }]}>
         {yours ? 'You' : row.nickname} · {ordinal(i + 1)} of {table.length}
       </Text>
-      <Text style={[type.display(46), { fontVariant: ['tabular-nums'], marginTop: 2 }]}>
-        {row.total.toFixed(1)} points
-      </Text>
+      <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10, marginTop: 2 }}>
+        <CountUp value={row.total} style={[type.display(46), { fontVariant: ['tabular-nums'] }]} />
+        <Text style={type.display(46)}>points</Text>
+      </View>
       {average != null ? (
         <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>
           <Text style={type.mono(15, '500', average > 0.005 ? color.up : average < -0.005 ? color.down : color.soft)}>

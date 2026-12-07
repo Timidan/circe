@@ -10,7 +10,16 @@ export default function RootLayout() {
       <Stack screenOptions={{ contentStyle: { backgroundColor: color.night }, headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         {/* An asset opens over whatever screen it was tapped on and closes back to it. */}
-        <Stack.Screen name="asset" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
+        <Stack.Screen
+          name="asset"
+          options={{
+            contentStyle: { backgroundColor: color.pitch },
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.82, 1],
+            sheetCornerRadius: 28,
+            sheetGrabberVisible: true,
+          }}
+        />
       </Stack>
       <StatusBar style="light" />
     </AppProviders>

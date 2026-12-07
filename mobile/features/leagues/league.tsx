@@ -57,17 +57,32 @@ export function LeagueScreen() {
               kind="secondary"
               icon={<Icon name="share" size={20} />}
               title="Invite"
-              onPress={() => void Share.share({ message: `Join my circe league, ${data.league.name}. Code ${data.league.code}. ${API}/l/${data.league.code}` })}
+              onPress={() =>
+                void Share.share({
+                  message: `Join my circe league, ${data.league.name}. Code ${data.league.code}. ${API}/l/${data.league.code}`,
+                })
+              }
             />
           </View>
           {!data.joined ? (
             player ? (
-              <Button disabled={join.isPending} title={join.isPending ? 'Joining' : 'Join this league'} onPress={() => join.mutate()} style={{ marginTop: 20 }} />
+              <Button
+                disabled={join.isPending}
+                title={join.isPending ? 'Joining' : 'Join this league'}
+                onPress={() => join.mutate()}
+                style={{ marginTop: 20 }}
+              />
             ) : (
-              <Button title="Pick your five to join" onPress={() => router.navigate('/pick')} style={{ marginTop: 20 }} />
+              <Button
+                title="Pick your five to join"
+                onPress={() => router.navigate('/pick')}
+                style={{ marginTop: 20 }}
+              />
             )
           ) : null}
-          {join.isError ? <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{join.error.message}</Text> : null}
+          {join.isError ? (
+            <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{join.error.message}</Text>
+          ) : null}
 
           <View style={{ flexDirection: 'row', marginTop: 32, paddingBottom: 8 }}>
             <Text style={[type.small, { flex: 1 }]}>Player</Text>
@@ -81,9 +96,17 @@ export function LeagueScreen() {
             return (
               <View
                 key={r.nickname}
-                style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: 1, flexDirection: 'row', minHeight: 56 }}
+                style={{
+                  alignItems: 'center',
+                  borderTopColor: color.line,
+                  borderTopWidth: 1,
+                  flexDirection: 'row',
+                  minHeight: 56,
+                }}
               >
-                <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'], width: 28 }]}>{r.place}</Text>
+                <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'], width: 28 }]}>
+                  {r.place}
+                </Text>
                 <Text numberOfLines={1} style={[type.sans(16, '500', tone), { flex: 1 }]}>
                   {r.you ? 'You' : r.nickname}
                   {out ? <Text style={type.small}> out</Text> : null}
@@ -97,11 +120,20 @@ export function LeagueScreen() {
 
           {games.length ? (
             <>
-              <Text style={[type.sans(22, '500'), { marginBottom: 8, marginTop: 32 }]}>Week {data.round.id} matches</Text>
+              <Text style={[type.sans(22, '500'), { marginBottom: 8, marginTop: 32 }]}>
+                Week {data.round.id} matches
+              </Text>
               {games.map((g) => (
                 <View
                   key={`${g.home}-${g.away}`}
-                  style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: 1, flexDirection: 'row', gap: 8, minHeight: 56 }}
+                  style={{
+                    alignItems: 'center',
+                    borderTopColor: color.line,
+                    borderTopWidth: 1,
+                    flexDirection: 'row',
+                    gap: 8,
+                    minHeight: 56,
+                  }}
                 >
                   <Text numberOfLines={1} style={[type.sans(16, '500'), { flex: 1 }]}>
                     {g.home}
@@ -118,7 +150,9 @@ export function LeagueScreen() {
           ) : null}
         </>
       ) : (
-        <Text style={[type.sans(15, '400', color.soft), { marginTop: 16 }]}>{query.isError ? query.error.message : 'Loading the league'}</Text>
+        <Text style={[type.sans(15, '400', color.soft), { marginTop: 16 }]}>
+          {query.isError ? query.error.message : 'Loading the league'}
+        </Text>
       )}
     </Screen>
   )

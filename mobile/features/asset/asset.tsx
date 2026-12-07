@@ -82,7 +82,7 @@ export function AssetScreen() {
   const strong = type.sans(15, '500')
 
   return (
-    <View style={{ backgroundColor: color.pitch, flex: 1, paddingTop: insets.top }}>
+    <View style={{ backgroundColor: color.pitch, flex: 1 }}>
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width - 40)}

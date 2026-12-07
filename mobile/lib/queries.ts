@@ -29,7 +29,10 @@ export function useMe() {
 export function useRound(id: number | undefined) {
   return useQuery({
     enabled: !!id && id > 0,
-    queryFn: () => api<RoundDetail>(`/api/rounds/${id}`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    queryFn: () =>
+      api<RoundDetail>(`/api/rounds/${id}`).catch((e) =>
+        e instanceof ApiError && e.status === 404 ? null : Promise.reject(e),
+      ),
     queryKey: ['rounds', id],
     refetchInterval: 5 * 60_000,
     staleTime: 60_000,
@@ -40,7 +43,10 @@ export function useRound(id: number | undefined) {
 export function useRace(id: number | undefined) {
   return useQuery({
     enabled: !!id && id > 0,
-    queryFn: () => api<Race>(`/api/rounds/${id}/race`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    queryFn: () =>
+      api<Race>(`/api/rounds/${id}/race`).catch((e) =>
+        e instanceof ApiError && e.status === 404 ? null : Promise.reject(e),
+      ),
     queryKey: ['race', id],
     refetchInterval: 5 * 60_000,
     staleTime: 60_000,
@@ -61,7 +67,9 @@ export function useLeague(code: string | undefined) {
 export function useAsset(round: number, key: string) {
   return useQuery({
     queryFn: () =>
-      api<AssetDetail>(`/api/assets?round=${round}&key=${encodeURIComponent(key)}`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+      api<AssetDetail>(`/api/assets?round=${round}&key=${encodeURIComponent(key)}`).catch((e) =>
+        e instanceof ApiError && e.status === 404 ? null : Promise.reject(e),
+      ),
     queryKey: ['asset', round, key],
     staleTime: 60_000,
   })

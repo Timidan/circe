@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { ComponentRef, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Icon, IconName } from '@/components/icons'
+import { Pop, Press, Rise } from '@/components/motion'
 import { Screen } from '@/components/shell'
 import { Button, Coin, Countdown, Disclaimer, MovePill, Spark } from '@/components/ui'
 import { onSolana, SLOT_SHORT } from '@/features/lists/week-lists'
@@ -92,7 +93,13 @@ function Roles({
               paddingVertical: 10,
             }}
           >
-            <Coin src={a?.image} name={a?.name ?? l.slot} size={44} ring={on ? tone : undefined} />
+            {on ? (
+              <Pop key={tone}>
+                <Coin src={a?.image} name={a?.name ?? l.slot} size={44} ring={tone} />
+              </Pop>
+            ) : (
+              <Coin src={a?.image} name={a?.name ?? l.slot} size={44} />
+            )}
             <Text numberOfLines={1} style={type.mono(12, '500', on ? color.chalk : color.soft)}>
               ${a?.symbol}
             </Text>
@@ -238,7 +245,10 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   }}
                 >
                   {a ? (
-                    <Coin src={a.image} name={a.name} size={26} ring={role} />
+                    // Keyed by the pick, so a place pops each time it is filled or changed.
+                    <Pop key={a.key}>
+                      <Coin src={a.image} name={a.name} size={26} ring={role} />
+                    </Pop>
                   ) : (
                     <View
                       style={{
@@ -291,7 +301,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
       </View>
 
       {list && range ? (
-        <View style={{ marginTop: 12 }}>
+        <Rise key={list.slot} style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>{list.title}</Text>
           {/* What a pick is a call on, before the charts of the week just gone can suggest otherwise. */}
           <Text style={[type.sans(17, '500'), { marginTop: 6 }]}>Which will rise most next week?</Text>
@@ -375,11 +385,11 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
               {week.lists.length - inPlay.length === 1 ? 'is' : 'are'} out this week. Everyone picks {inPlay.length}.
             </Text>
           ) : null}
-        </View>
+        </Rise>
       ) : null}
 
       {step === ROLES ? (
-        <View style={{ marginTop: 12 }}>
+        <Rise style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>Captain</Text>
           <Text style={[type.sans(15, '400', color.soft), { marginTop: 6 }]}>
             {chip === 'triple' ? 'Your captain scores ×3 this week.' : 'Your captain scores double.'}
@@ -410,11 +420,11 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
               />
             </>
           ) : null}
-        </View>
+        </Rise>
       ) : null}
 
       {step === FINISH ? (
-        <View style={{ marginTop: 12 }}>
+        <Rise style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>Review</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 }}>
             {inPlay.map((l) => {
@@ -580,7 +590,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
               </View>
             ) : null}
           </View>
-        </View>
+        </Rise>
       ) : null}
     </Screen>
   )
