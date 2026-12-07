@@ -6,7 +6,9 @@ import { Flash } from "@/components/flash";
 import { ProofCheck, ShareButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
-import { Result, SealChip, WeekState } from "@/components/result";
+import { Race } from "@/components/race";
+import { Result, WeekState } from "@/components/result";
+import { Timeline } from "@/components/timeline";
 import { Disclaimer, Change, Coin, Panel, Section, Spark, WalletMark, button } from "@/components/ui";
 import { now } from "@/lib/db";
 import { benchmark, getRound, openRoundId, pricePaths, roundAssets, squadOf, table, tieBreakActual, type RoundAsset } from "@/lib/rounds";
@@ -17,6 +19,7 @@ import { heldCoins } from "@/lib/wallet";
 import { Tabs } from "@/components/tabs";
 import { SLOT_SHORT } from "@/components/week-lists";
 import { ordinal, percent, usd } from "@/lib/time";
+import { raceOf } from "@/lib/views";
 
 // A row of one list in "Every pick": place, asset, its price at the deadline and now (widest), the week's chart, move, points.
 const PICK_ROW =
@@ -248,35 +251,26 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
     />
   );
 
-  // Capped so each seal's name and its status stay close on a wide screen.
+  // The week step by step with its two transactions, the fingerprints they carry, and the check of your own squad.
   const sealed = round.seal_root && (
     <div className="max-w-xl">
-      <p className="text-[15px] text-soft">
-        {round.seal_count ?? list.length} squads fixed at the deadline{round.results_root ? ", results at the end" : ""}.
-      </p>
-      <div className="mt-3">
-        <SealChip round={round} />
-      </div>
-      <p className="mono mt-1 truncate text-[12px] text-soft" title={round.seal_root}>
+      <Timeline round={round} squads={list.length} />
+      <p className="mono mt-5 truncate text-[12px] text-soft" title={round.seal_root}>
         Entries root {round.seal_root}
       </p>
       {round.results_root && (
-        <>
-          <div className="mt-2">
-            <SealChip round={round} kind="results" />
-          </div>
-          <p className="mono mt-1 truncate text-[12px] text-soft" title={round.results_root}>
-            Results root {round.results_root}
-          </p>
-        </>
+        <p className="mono mt-1 truncate text-[12px] text-soft" title={round.results_root}>
+          Results root {round.results_root}
+        </p>
       )}
       {mine && (
-        <div className="mt-3">
+        <div className="mt-4">
           <ProofCheck squadId={mine.id} explorer={round.seal_tx ? explorerUrl(round.seal_tx) : null} />
         </div>
       )}
     </div>
   );
+  const field = points && list.length ? raceOf(round, list, mine?.id) : null;
 
   const open = getRound(openRoundId());
   const inOpen = player && open ? squadOf(open.id, player.id) : undefined;
@@ -321,13 +315,14 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
           </h1>
           {/* Your own week carries this line; without one it sits under the name. */}
           {!(mine && points) && <WeekState round={round} named={false} />}
+          {field && <Race round={round} x={field.x} runners={field.runners} className="mt-5" />}
           <Tabs
             label="Week sections"
             className="mt-3 lg:mt-5"
             tabs={[
               { id: "standings", label: "Standings", panel: standings },
               { id: "picks", label: "Every pick", panel: picks },
-              ...(sealed ? [{ id: "sealed", label: "Sealed", panel: sealed }] : []),
+              ...(sealed ? [{ id: "sealed", label: "On Solana", panel: sealed }] : []),
             ]}
           />
         </Section>

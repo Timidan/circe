@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { FIRST_DEADLINE, LOCK_PRICE_MAX_AGE, ROUND_SECONDS, firstRoundOf, seasonOf, seasonWeeks } from "./config.ts";
 import { UserError, db, now, tx } from "./db.ts";
 import { merkleRoot } from "./merkle.ts";
-import { CHIPS, SLOTS, change, isSlot, slotPoints, squadScore, type Chip, type Entry, type Slot } from "./scoring.ts";
+import { CHIPS, SLOTS, change, isSlot, slotPoints, squadScore, type Chip, type Entry, type Rules, type Slot } from "./scoring.ts";
 import type { Asset } from "./slots.ts";
 
 // Rounds, their lists and prices, and the squads entered in them. Nothing here talks to the network:
@@ -132,6 +132,32 @@ export function weekMoves(round: Pick<Round, "id" | "starts_at" | "ends_at">, lo
     if (moves.length * 2 < keys.length) return [];
     return [{ x: Math.min(1, Math.max(0, (t - round.starts_at) / span)), y: moves.reduce((s, m) => s + m, 0) / moves.length }];
   });
+}
+
+/**
+ * Every squad's points through a round, as the table stood at each step: the race. `x` runs from the deadline (0) to
+ * the end of the round (1); `lines` holds one row of totals per squad id, in step with `x`. Everyone starts level,
+ * because at the deadline nothing has moved. An asset with no price at a step keeps its last one, so a gap in the
+ * data never shows as a jump.
+ * ponytail: worked out from the stored prices on each request, about 40,000 rows for a full week. Cache per round and
+ * minute if a page ever feels slow.
+ */
+export function race(round: Round, list: Entry[], ids: string[], rules?: Rules, steps = 84): { x: number[]; lines: Map<string, number[]> } {
+  const assets = roundAssets(round.id);
+  const series = priceSeries(round.id, round.starts_at, assets.map((a) => a.key));
+  const stride = Math.max(1, Math.ceil(series.length / steps));
+  const span = round.ends_at - round.starts_at;
+  const last: Record<string, number | null> = Object.fromEntries(assets.map((a) => [a.key, a.price_lock]));
+  const x: number[] = [];
+  const lines = new Map(ids.map((id) => [id, [] as number[]]));
+  series.forEach(({ t, price }, i) => {
+    Object.assign(last, price);
+    if (i % stride && i !== series.length - 1) return;
+    const { points } = pointsFrom(assets, (a) => last[a.key]);
+    x.push(Math.min(1, Math.max(0, (t - round.starts_at) / span)));
+    list.forEach((s, at) => lines.get(ids[at])!.push(squadScore(s, points, rules).total));
+  });
+  return { x, lines };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

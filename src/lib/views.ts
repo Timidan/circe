@@ -2,8 +2,8 @@ import { ROUNDS_PER_SEASON, firstRoundOf, seasonOf } from "./config.ts";
 import { leagueFixtures, leagueTable, leaguesOf, members, type League } from "./leagues.ts";
 import { ordinal } from "./time.ts";
 import { db } from "./db.ts";
-import { benchmark, getRound, roundAssets, squadById, standing, table, tieBreakActual, type Round, type Squad } from "./rounds.ts";
-import { SLOTS, change, slotPoints, squadScore } from "./scoring.ts";
+import { benchmark, getRound, race, roundAssets, squadById, standing, table, tieBreakActual, type Round, type Squad } from "./rounds.ts";
+import { SLOTS, change, slotPoints, squadScore, type Rules } from "./scoring.ts";
 import { SLOT_INFO } from "./slots.ts";
 import { rpcUrl } from "./seal.ts";
 
@@ -22,7 +22,16 @@ export async function squadResult(squadId: string) {
   const { list, points } = await table(round);
   const at = list.findIndex((s) => s.id === squad.id);
   if (at < 0 || !points) return null;
-  return { round, squad: list[at], points, assets: roundAssets(round.id), place: at + 1, of: list.length };
+  return { round, squad: list[at], points, assets: roundAssets(round.id), place: at + 1, of: list.length, race: raceOf(round, list, squad.id, squad.nickname) };
+}
+
+/**
+ * A table as a race: every squad's points through the week, each line ending on the score in the table. `mine` is the
+ * squad drawn in the viewer's colour, named "You" unless the page is about someone else.
+ */
+export function raceOf(round: Round, list: (Squad & { total: number | null })[], mine?: string, mineName = "You", rules?: Rules) {
+  const { x, lines } = race(round, list, list.map((s) => s.id), rules);
+  return { x, runners: list.map((s) => ({ id: s.id, name: s.id === mine ? mineName : s.nickname, values: lines.get(s.id) ?? [], total: s.total, me: s.id === mine })) };
 }
 
 /** A player's own squad, as they entered it. */

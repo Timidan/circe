@@ -88,7 +88,8 @@ export function SolanaMark({ size = 14, className = "" }: { size?: number; class
 
 /** A coin, stock or fund logo from Coingecko, or its initials. Tokens that live on Solana carry Solana's mark. */
 export function Coin({ src, name, size = 32, ring, solana }: { src?: string | null; name: string; size?: number; ring?: "captain" | "vice"; solana?: boolean }) {
-  const border = ring === "captain" ? "ring-2 ring-volt" : ring === "vice" ? "ring-2 ring-chalk/70" : "ring-1 ring-white/10";
+  // The captain's ring is drawn in Solana's own gradient (see `.captain-ring`), the backup's in white.
+  const border = ring === "captain" ? "captain-ring" : ring === "vice" ? "ring-2 ring-chalk/70" : "ring-1 ring-white/10";
   const style = { width: size, height: size } as CSSProperties;
   const face = src ? (
     src.startsWith(GECKO) ? (
@@ -182,10 +183,10 @@ export function Change({ value, className = "" }: { value: number | null | undef
 }
 
 /** A small price chart. Green if it ended higher than it started, red if lower. It draws itself once, left to right. */
-export function Spark({ values, width = 64, height = 24, className = "" }: { values: number[] | null | undefined; width?: number; height?: number; className?: string }) {
+export function Spark({ values, width = 64, height = 24, className = "", stretch }: { values: number[] | null | undefined; width?: number; height?: number; className?: string; /** Fill the width of its box, at this height. */ stretch?: boolean }) {
   // Each chart needs its own gradient id: the same asset can be drawn twice on a page, once inside a hidden tab.
   const id = useId();
-  if (!values || values.length < 2) return <span style={{ width, height }} className={`inline-block ${className}`} />;
+  if (!values || values.length < 2) return <span style={{ width: stretch ? "100%" : width, height }} className={`inline-block ${className}`} />;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   const span = hi - lo || 1;
@@ -194,7 +195,7 @@ export function Spark({ values, width = 64, height = 24, className = "" }: { val
   const up = values.at(-1)! >= values[0];
   const color = up ? "var(--color-up)" : "var(--color-down)";
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={`shrink-0 overflow-visible ${className}`}>
+    <svg width={stretch ? "100%" : width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={stretch ? "none" : undefined} aria-hidden="true" className={`shrink-0 overflow-visible ${className}`}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={color} stopOpacity="0.28" />
@@ -202,7 +203,7 @@ export function Spark({ values, width = 64, height = 24, className = "" }: { val
         </linearGradient>
       </defs>
       <path d={`${line}L${width} ${height}L0 ${height}Z`} fill={`url(#${id})`} />
-      <path d={line} pathLength={1} className="arc-draw" style={{ "--t": "0.9s", "--d": "0.2s" } as CSSProperties} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} pathLength={1} className="arc-draw" style={{ "--t": "0.9s", "--d": "0.2s" } as CSSProperties} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

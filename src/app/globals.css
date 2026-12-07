@@ -97,6 +97,18 @@ body {
   border-radius: 18px;
   background: var(--color-pitch);
 }
+/* A box inside a box is one step lighter again, so a card in a panel still reads as a card. */
+.card .card {
+  background: var(--color-raised);
+}
+
+/* The captain's ring: Solana's own gradient, drawn as a line round the logo, never as a glow or on type. */
+.captain-ring {
+  border: 2px solid transparent;
+  background-image: linear-gradient(var(--color-raised), var(--color-raised)), linear-gradient(135deg, var(--color-sol-a), var(--color-sol-b));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
 
 /* ---------------------------------------------------------------------------------------------------------------
    Motion. Every piece explains or confirms something, and every element's resting state is its final state:

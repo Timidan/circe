@@ -17,7 +17,7 @@ import { ensureRound, getRound, openRoundId, roundAssets, squadOf, squads, table
 import { CHIP_NAME, SLOTS } from "@/lib/scoring";
 import { currentPlayer, type Player } from "@/lib/session";
 import { ordinal } from "@/lib/time";
-import { latestRound, leagueStanding, rivals, sampleFive } from "@/lib/views";
+import { latestRound, leagueStanding, raceOf, rivals, sampleFive } from "@/lib/views";
 import { heldCoins } from "@/lib/wallet";
 
 const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" } as const;
@@ -108,8 +108,8 @@ async function YourWeek({ round, player }: { round: Round; player: Player }) {
   if (i < 0 || !points) return <Leader round={round} />;
   // Share and the full table sit right under the points they act on, before the chart and the five.
   const actions = (
-    <div className="mt-5 grid grid-cols-2 gap-3 lg:flex">
-      <div className="lg:w-60">
+    <div className="mt-5 grid max-w-md grid-cols-2 gap-3">
+      <div>
         <ShareButton
           wide
           url={`/s/${list[i].id}`}
@@ -118,7 +118,7 @@ async function YourWeek({ round, player }: { round: Round; player: Player }) {
           label="Share"
         />
       </div>
-      <Link href={`/week/${round.id}#standings`} className={`w-full lg:w-60 ${button.secondary}`}>
+      <Link href={`/week/${round.id}#standings`} className={`w-full ${button.secondary}`}>
         Full table
       </Link>
     </div>
@@ -133,6 +133,7 @@ async function YourWeek({ round, player }: { round: Round; player: Player }) {
         place={i + 1}
         of={list.length}
         held={player.wallet ? await heldCoins(player.wallet) : null}
+        race={raceOf(round, list, list[i].id)}
         under={
           <>
             <Rivals round={round} player={player} />
@@ -173,7 +174,7 @@ async function Leader({ round }: { round: Round }) {
   if (!list.length || !points) return null;
   return (
     <Section delay={0.05} className="lg:mt-0">
-      <Result round={round} squad={list[0]} points={points} assets={roundAssets(round.id)} place={1} of={list.length} who={list[0].nickname} />
+      <Result round={round} squad={list[0]} points={points} assets={roundAssets(round.id)} place={1} of={list.length} who={list[0].nickname} race={raceOf(round, list, list[0].id, list[0].nickname)} />
     </Section>
   );
 }

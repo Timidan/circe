@@ -7,6 +7,12 @@ import { fingerprint, getRound, sealedText, squadById, squads, type Round } from
 const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 export const rpcUrl = () => process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 
+/** The Solana network the seals are written to, as a word for the header and the timeline. Mainnet needs no word. */
+export const networkName = () => {
+  const rpc = rpcUrl();
+  return /devnet/.test(rpc) ? "Devnet" : /testnet/.test(rpc) ? "Testnet" : /mainnet/.test(rpc) ? null : "Local chain";
+};
+
 /** A link to a transaction on Solana Explorer, on the cluster the seal was sent to. */
 export function explorerUrl(signature: string, kind: "tx" | "address" = "tx"): string {
   const rpc = rpcUrl();
