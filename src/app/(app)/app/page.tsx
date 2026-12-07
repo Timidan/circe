@@ -3,13 +3,14 @@ import { connection } from "next/server";
 import { Countdown } from "@/components/countdown";
 import { Icon } from "@/components/icons";
 import { ShareButton } from "@/components/forms";
+import { Hand, type Card } from "@/components/hand";
 import { LiveRefresh } from "@/components/live";
 import { LocalTime } from "@/components/local-time";
 import { Reminders } from "@/components/reminders";
 import { Result, WeekState } from "@/components/result";
 import { Disclaimer, Coin, Count, MovePill, Panel, Section, button } from "@/components/ui";
 import { Tabs, type Tab } from "@/components/tabs";
-import { WeekLists } from "@/components/week-lists";
+import { SLOT_SHORT, WeekLists } from "@/components/week-lists";
 import { now } from "@/lib/db";
 import { leaguesOf } from "@/lib/leagues";
 import { pushKey } from "@/lib/push";
@@ -194,7 +195,24 @@ function OpenWeek({ round, player, hero, delay }: { round: Round; player: Player
   // five, sized to its words. In a panel it fills the width.
   const place = !hero ? "mt-4 w-full" : mine ? "mt-5 w-full lg:w-auto lg:min-w-60 lg:self-start" : "mt-6 lg:mt-0 lg:w-auto lg:min-w-60";
 
-  const five = mine && (
+  // At the top of the page the five are cards, with each pick's last 7 days: the week has not started scoring.
+  const cards: Card[] = !mine || !hero ? [] : SLOTS.filter((slot) => mine.picks[slot]).flatMap((slot) => {
+    const a = assets.find((x) => x.slot === slot && x.key === mine.picks[slot]);
+    return a ? [{
+      round: round.id, slot, assetKey: a.key, name: a.name, symbol: a.symbol, image: a.image,
+      role: mine.captain === slot ? ("captain" as const) : mine.vice === slot ? ("vice" as const) : undefined, times: mine.chip === "triple" ? 3 : 2,
+      list: SLOT_SHORT[slot], price: a.price_now ?? a.price_listed, change7d: a.change_7d, spark: a.spark ? (JSON.parse(a.spark) as number[]) : null,
+    }] : [];
+  });
+  const five = mine && hero ? (
+    <div className="mt-5">
+      <Hand cards={cards} />
+      <p className="mt-3 text-[14px] text-soft">
+        {mine.carried ? "Kept from last week. " : ""}Hidden until the deadline.
+        {mine.chip ? ` Boost: ${CHIP_NAME[mine.chip]}.` : ""}
+      </p>
+    </div>
+  ) : mine && (
     <div className={hero ? "mt-5" : ""}>
       <ul className={`flex justify-between ${hero ? "lg:max-w-lg" : ""}`}>
         {SLOTS.filter((slot) => mine.picks[slot]).map((slot) => {

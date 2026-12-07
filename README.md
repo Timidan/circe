@@ -65,12 +65,13 @@ Data is credited wherever it is shown, as "Powered by Coingecko API", linked to 
 2. **Wallet sign-in.** A player can link a Solana wallet by signing a message (Wallet Standard on desktop, Mobile
    Wallet Adapter on Android, signing in on one trip to the wallet app, and Phantom's deeplinks from any phone
    browser, iPhone included). Signing is free and sends no transaction. The wallet then signs the player in on any
-   device. Other players never see the address. While picking, the coins the wallet already holds on Solana are
+   device, and a newcomer can connect one first and pick after. Other players never see the address. While picking, the coins the wallet already holds on Solana are
    marked "In your wallet", and the player's result says how many of their five it holds.
 3. **Each week is sealed on Solana.** At the deadline the server writes the Merkle root of every entry to Solana as
    a memo transaction, so no squad can be changed or added afterwards. When the week ends it writes a second memo
    with the root of the final standings. Every player can check their own squad against the published root on the
-   week page ("Check my squad"), in the browser or by hand, and both transactions link to Solana Explorer.
+   week page ("Check my squad"), in the browser or by hand, and both transactions link to Solana Explorer. Every
+   week shows its steps as a timeline with those two transactions, and the header names the network.
 
 Seals currently go to devnet. The server's seal path was checked there on 3 December 2026 with a memo that marks
 itself as a test:
