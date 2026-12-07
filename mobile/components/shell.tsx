@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { ReactNode } from 'react'
+import { ComponentRef, ReactNode, RefObject } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -90,10 +90,13 @@ export function Screen({
   refreshing,
   onRefresh,
   foot,
+  scrollRef,
 }: {
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
+  /** For a screen that changes step in place and must return to its top. */
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>
   /** Pinned above the tab bar: the one next step, always in reach. */
   foot?: ReactNode
 }) {
@@ -101,6 +104,8 @@ export function Screen({
   return (
     <View style={{ backgroundColor: color.night, flex: 1, paddingTop: insets.top }}>
       <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: gutter }}
         refreshControl={
           onRefresh ? (
@@ -116,7 +121,11 @@ export function Screen({
         <TopBar />
         {children}
       </ScrollView>
-      {foot ? <View style={{ paddingBottom: 12, paddingHorizontal: gutter, paddingTop: 8 }}>{foot}</View> : null}
+      {foot ? (
+        <View style={{ borderTopColor: color.line, borderTopWidth: 1, paddingBottom: 8, paddingHorizontal: gutter, paddingTop: 8 }}>
+          {foot}
+        </View>
+      ) : null}
     </View>
   )
 }

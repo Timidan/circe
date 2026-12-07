@@ -9,6 +9,7 @@ export default function TabsLayout() {
       tabBar={(props) => <TabBar {...props} />}
     >
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="pick" />
       <Tabs.Screen name="me" />
     </Tabs>
   )

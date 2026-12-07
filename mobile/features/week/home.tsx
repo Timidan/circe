@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { Text, View } from 'react-native'
 import { Screen } from '@/components/shell'
 import { Button, Countdown, Disclaimer } from '@/components/ui'
@@ -10,7 +11,15 @@ export function HomeScreen() {
   const round = useOpenRound()
   const week = round.data
   return (
-    <Screen refreshing={round.isRefetching} onRefresh={() => void round.refetch()}>
+    <Screen
+      refreshing={round.isRefetching}
+      onRefresh={() => void round.refetch()}
+      foot={
+        week ? (
+          <Button title={week.me?.squad ? 'Change your five' : 'Pick your five'} onPress={() => router.navigate('/pick')} />
+        ) : undefined
+      }
+    >
       {week ? (
         <>
           <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
