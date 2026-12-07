@@ -1,6 +1,6 @@
 # circe for Android: status
 
-Last updated 7 Dec 2026, about 20:40 Lagos time.
+Last updated 7 Dec 2026, about 21:10 Lagos time.
 
 ## In one line
 
@@ -41,10 +41,42 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 | A new player is still signed in after the app is killed 1.5 s after saving | Development build, local server |
 | Reminders are scheduled a day and two hours before the next deadline | Android's alarm list on the virtual device |
 
+## Motion
+
+Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
+
+| What moves | Why |
+|---|---|
+| Chart lines draw once, left to right; the tint and the race's names follow | A line arrives the way its prices did |
+| The week's total and each card's points count up | A score is something reached |
+| Cards and each pick step rise in, a beat apart | The screen reads top to bottom |
+| A pick pops into its place in the dock; a chosen captain pops | The choice landed |
+| The tab track's chosen block slides; tab bar icons fill in | You moved, the control followed |
+| Buttons shrink under the finger and spring back | The tap was felt before the screen answers |
+| circe's mark: the ball flies the arc once per launch and lands with a squash | The brand's own shape, played once |
+| An asset opens as a native sheet over the dimmed page | It belongs to the screen under it |
+
+Against Lasseter's principles, as the owner's rule asks:
+
+- **Timing:** press 90 ms in, a spring out; entrances 380 ms, 70 ms apart; counts and line draws about 900 ms.
+- **Slow in and slow out:** one curve for entrances and draws (quick away, slow to rest); counts ease out.
+- **Anticipation:** the press shrink comes before the action.
+- **Follow-through and overlapping action:** springs overshoot and settle; the tint and labels trail the line; card points finish after the total.
+- **Staging:** one region moves at a time: total, then cards, then the race.
+- **Squash and stretch:** only the mark's ball, on landing.
+- **Arcs:** the ball follows the mark's own curve, and the drawn line is tied to it by the arc's true length.
+- **Secondary action:** a haptic tick with each pick.
+- **Exaggeration:** small on purpose: 4% press, a slight pop.
+- **Straight ahead or pose to pose:** pose to pose; every animation is defined by its end state.
+- **Appeal:** the mark's flight is the one signature move.
+- **Not used:** nothing loops, nothing glows, and no content waits on an animation to exist.
+
+**Sleek (the design tool the owner asked for) was not used.** It needs the owner to approve a sign-in link; the link was shown and expired after 15 minutes. A free account covers about one design run; more needs its Pro plan ($49 a month, or $30 a month billed yearly). Say the word and a fresh link is one command away.
+
 ## Not verified
 
 - **A real phone and a real wallet.** Nothing has run on hardware, on a Seeker, or against Phantom, Solflare or the Seed Vault wallet. The native "Sign in with Seeker" button (shown only when Seeker's own wallet is present) has never been drawn.
-- **The race chart has never been drawn.** The server has no route for it yet, so the code is written to the shape in `SERVER-NEEDS.md` and is unseen.
+- **The race chart with real data.** The server has no route for it yet. It was drawn once with sample lines in a development build and looked right; it has never been fed the server's own.
 - **Linking a wallet to a player.** The server has no sign-in route yet, so the app checks the signature on the phone and says "Signature checked on this phone". It links nothing until the lead adds the routes; then the fallback in `lib/wallet.ts` goes.
 - **Saving a squad from the app on production.** Only done against the local server, to keep test players out of production.
 - **A reminder actually ringing.** Only its scheduling was checked. Android may deliver it up to an hour late (no exact-alarm permission).

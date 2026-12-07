@@ -29,7 +29,7 @@ export function HomeScreen() {
       refreshing={open.isRefetching || playing.isRefetching}
       onRefresh={refetch}
       foot={
-        week && !squad && week.round.lists_ready ? (
+        week && settled && !squad && week.round.lists_ready ? (
           <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
         ) : undefined
       }
