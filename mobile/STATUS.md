@@ -20,8 +20,13 @@ Last updated 7 Dec 2026, about 18:15 Lagos time. The session stopped here becaus
 
 - **No APK exists yet.** The first `assembleRelease` was still compiling when the session stopped (log: `~/Android/dl/gradle-release-1.log`). It builds the template's demo screen, not circe's screens.
 - **Connect and sign are not proven.** Nothing has run on an emulator or phone.
-- **The emulator image was still downloading** (`system-images/android-36/google_apis/x86_64`, log `~/Android/dl/sdk-install.log`). No virtual device has been created.
+- The emulator image is installed (`system-images/android-36/google_apis/x86_64`, finished 18:16), but no virtual device has been created.
 - The lists screen has not been seen running. Pick, Your week, Leagues, the rest of Profile, the reminder, the share sheet and the widget are not started.
+
+## From the lead, 7 Dec (after the brief)
+
+- Do not run `scripts/seed-dev.ts` or a dev server in `/home/timidan/Desktop/longball`: its `data/dev.db` is the lead's test database. For a local server that accepts writes, work inside this worktree: `pnpm install`, copy `/home/timidan/Desktop/longball/.env.local` here without printing it, then `node --env-file=.env.local scripts/seed-dev.ts` and `DATABASE_FILE=data/dev.db LONGBALL_FIRST_DEADLINE=$(cat data/dev-first-deadline.txt) pnpm dev --port 3220`. Not done yet.
+- `GET /api/assets` and trophies are not on production until the owner approves the next deploy. Read them from that local server until then.
 
 ## Next, in order
 
