@@ -152,7 +152,7 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
         {list && (
           <section key={list.slot} className="rise mt-5 lg:mt-0">
             <h2 className={title}>{list.title}</h2>
-            {/* What a pick is a bet on, before the charts of the week just gone can suggest otherwise. */}
+            {/* What a pick is a call on, before the charts of the week just gone can suggest otherwise. */}
             <p className="mt-1 text-[17px] font-semibold">Which will rise most next week?</p>
             <p className="text-[15px] text-soft">
               <span className="text-chalk">

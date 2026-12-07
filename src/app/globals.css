@@ -97,9 +97,12 @@ body {
   border-radius: 18px;
   background: var(--color-pitch);
 }
-/* The dashboard has a third column on a very wide screen, so there the app's column (and its header) run wider. */
+/* The dashboard has a third column on a very wide screen, so there its column runs wider. The header takes that
+   width on every tab, so the mark and the account never move as you go from one tab to the next. */
 @media (min-width: 100rem) {
-  :root:has(main[data-wide]) .working {
+  .working:has(main[data-wide]),
+  header.working,
+  header .working {
     max-width: calc(95rem + 2 * var(--gutter));
   }
 }
@@ -230,7 +233,8 @@ html.on:not(.seen) .hand > li {
   animation: deal 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 70ms + 0.1s) backwards;
 }
 html.on:not(.seen) .hand[data-final] > li {
-  animation: turn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 240ms + 0.2s) backwards;
+  /* Done by 1.3s: entrances are switched off 1.5s into a visit (`html.seen`), and a card must not be cut mid-turn. */
+  animation: turn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 150ms + 0.2s) backwards;
 }
 @keyframes deal {
   from {

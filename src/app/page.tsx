@@ -3,14 +3,12 @@ import { connection } from "next/server";
 import type { CSSProperties } from "react";
 import { Countdown } from "@/components/countdown";
 import { Explainer } from "@/components/explainer";
-import { Flash } from "@/components/flash";
 import { FlipClock } from "@/components/flip-clock";
 import { Flow } from "@/components/flow";
 import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
+import { LiveWeek } from "@/components/live-week";
 import { Logo } from "@/components/logo";
-import { Race } from "@/components/race";
-import { WeekState } from "@/components/result";
 import { RollingPick } from "@/components/rolling-pick";
 import { Ticker } from "@/components/ticker";
 import { Tabs } from "@/components/tabs";
@@ -19,10 +17,10 @@ import { TokenLink, TokenPanel } from "@/components/token-panel";
 import { Attribution, button, Change, Coin, Disclaimer, logo, Network, Spark } from "@/components/ui";
 import { SLOT_SHORT } from "@/components/week-lists";
 import { now } from "@/lib/db";
-import { ensureRound, openRoundId, roundAssets, squads, table, type Round, type RoundAsset } from "@/lib/rounds";
+import { ensureRound, openRoundId, roundAssets, squads, type Round, type RoundAsset } from "@/lib/rounds";
 import { MIN_LIST, SLOTS } from "@/lib/scoring";
 import { networkName } from "@/lib/seal";
-import { latestRound, raceOf } from "@/lib/views";
+import { latestRound } from "@/lib/views";
 
 // The front door: what the game is, the week as it stands, and the way in. Picking happens in the app.
 
@@ -93,7 +91,7 @@ export default async function Landing() {
             <div className="relative isolate overflow-hidden rounded-[28px] bg-pitch lg:col-span-2 lg:col-start-1 lg:row-start-1">
               <Flow />
               {/* The foot of the box is left empty: that is where the current runs. */}
-              <div className="@container px-6 pt-8 pb-32 sm:px-10 sm:pt-11 sm:pb-44 lg:w-[calc(100%-var(--card))] lg:pr-6 lg:pl-11">
+              <div className="@container px-6 pt-8 pb-44 sm:px-10 sm:pt-11 lg:w-[calc(100%-var(--card))] lg:pr-6 lg:pl-11">
                 {/* The type is sized from the column it sits in: the widest line, "coins, stocks, gold.", is 7.8 times
                     the type size, so one 8.3th of the column always leaves it room, on any screen. */}
                 <h1 className="rise display text-[length:clamp(28px,calc(100cqi/8.3),112px)]" style={rise(0)}>
@@ -122,7 +120,7 @@ export default async function Landing() {
             </div>
             {/* The first screen shows the game being played: the week in play when there is one, else the week taking picks. */}
             {live ? (
-              <LiveWeek round={live} className={HERO_CARD} />
+              <LiveWeek round={live} className={`max-w-[440px] ${HERO_CARD}`} />
             ) : (
               <ThisWeek round={open} lists={lists} players={entered.length} className={`max-w-[440px] ${HERO_CARD}`} />
             )}
@@ -224,48 +222,6 @@ function ThisWeek({ round, lists, players, className = "" }: { round: Round; lis
         <p className="mt-5 border-t border-line pt-3 text-[15px] text-soft">Lists being prepared</p>
       )}
       {/* The credit sits under the prices it covers, as Coingecko's attribution guide asks. */}
-      <p className="mt-3 text-[13px] text-soft">
-        <Attribution />
-      </p>
-    </section>
-  );
-}
-
-/** The week in play on the first screen: the race so far, the top of the table with each squad's five, and the way to the rest. */
-async function LiveWeek({ round, className = "" }: { round: Round; className?: string }) {
-  const { list, points } = await table(round);
-  if (!list.length || !points) return null;
-  const assets = roundAssets(round.id);
-  const field = raceOf(round, list);
-  return (
-    <section aria-labelledby="live-week" className={`rise card w-full max-w-[440px] p-5 ${className}`} style={rise(0.24)}>
-      <h2 id="live-week" className="sr-only">
-        Week {round.id}, being played now
-      </h2>
-      <WeekState round={round} />
-      <Race round={round} x={field.x} runners={field.runners} className="mt-4" />
-      <ol className="mt-3">
-        {list.slice(0, 3).map((s, i) => (
-          <li key={s.id}>
-            {/* Their whole week, pick by pick. */}
-            <Link href={`/s/${s.id}`} className="lift -mx-5 grid min-h-14 grid-cols-[1.25rem_minmax(0,1fr)_auto_3.25rem] items-center gap-3 border-t border-line px-5">
-              <span className="num text-[14px] text-soft">{i + 1}</span>
-              <span className="truncate text-[16px] font-semibold">{s.nickname}</span>
-              <span className="flex -space-x-1.5" aria-hidden="true">
-                {SLOTS.filter((slot) => s.picks[slot]).map((slot) => {
-                  const a = assets.find((x) => x.slot === slot && x.key === s.picks[slot]);
-                  return <Coin key={slot} src={a?.image} name={a?.name ?? slot} size={24} ring={s.captain === slot ? "captain" : undefined} />;
-                })}
-              </span>
-              <span className="num text-right text-[17px] font-semibold">{s.total != null && <Flash value={s.total}>{s.total.toFixed(1)}</Flash>}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      {/* The card is the colour of a secondary button on a wide screen, so this one is drawn a step lighter than its card. */}
-      <Link href={`/week/${round.id}`} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-chalk/10 px-5 text-[16px] font-semibold transition-[scale,background-color] hover:bg-chalk/15 active:scale-[0.96]">
-        Week {round.id} standings
-      </Link>
       <p className="mt-3 text-[13px] text-soft">
         <Attribution />
       </p>

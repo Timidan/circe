@@ -12,7 +12,7 @@ const { db, setClock } = await import("./db.ts");
 const { tick } = await import("./engine.ts");
 const { createLeague, getLeague, joinLeague, leagueFixtures, leagueTable } = await import("./leagues.ts");
 const { merkleRoot, verifyProof } = await import("./merkle.ts");
-const { chipsLeft, getRound, roundAssets, saveSquad, squadOf, streak, table } = await import("./rounds.ts");
+const { chipsLeft, getRound, race, roundAssets, saveSquad, squadOf, streak, table } = await import("./rounds.ts");
 const { roundDetail } = await import("./views.ts");
 const { proofFor } = await import("./seal.ts");
 const { trophiesOf } = await import("./trophies.ts");
@@ -96,6 +96,9 @@ test("a round from lists to result", async () => {
   await tick({ source });
   const live = await table(getRound(1)!);
   assert.deepEqual(live.list.map((s) => [s.player_id, s.total]), [["ada", 39], ["bisi", 33]]);
+  // The race starts at the deadline with nothing moved: 5.5 a pick, so 33, or 38.5 with ada's Captain ×3.
+  const run = race(getRound(1)!, live.list, live.list.map((s) => s.player_id));
+  assert.deepEqual([run.x[0], run.lines.get("ada")![0], run.lines.get("bisi")![0]], [0, 38.5, 33]);
 
   // The end of the week.
   clock = DEADLINE + WEEK + 5;

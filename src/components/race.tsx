@@ -40,7 +40,7 @@ export function Race({ round, x, runners, className = "" }: { round: Round; x: n
   const tone = (l: (typeof lines)[number], i: number) => (l.me ? "var(--color-volt)" : i === 0 ? "var(--color-chalk)" : "var(--color-edge)");
 
   return (
-    <figure className={className}>
+    <figure className={`@container ${className}`}>
       {/* The drawing stops short of the right edge, so a name written at the end of a line always has room. */}
       <div className="relative pr-[6.5rem]">
         <svg
@@ -87,7 +87,8 @@ export function Race({ round, x, runners, className = "" }: { round: Round; x: n
       </div>
       <figcaption className="grid grid-cols-7 pt-2 pr-[6.5rem]">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className={`mx-auto rounded-[8px] px-2 py-1 text-[13px] ${i === today ? "bg-raised font-semibold text-chalk" : "text-soft"}`}>
+          // In a narrow column (a phone card) seven day names share about 200px, so they are set a size down and close.
+          <span key={i} className={`mx-auto rounded-[8px] px-0.5 py-1 text-[12px] @lg:px-2 @lg:text-[13px] ${i === today ? "bg-raised font-semibold text-chalk" : "text-soft"}`}>
             {day(i)}
           </span>
         ))}

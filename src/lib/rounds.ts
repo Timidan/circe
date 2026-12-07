@@ -136,26 +136,31 @@ export function weekMoves(round: Pick<Round, "id" | "starts_at" | "ends_at">, lo
 
 /**
  * Every squad's points through a round, as the table stood at each step: the race. `x` runs from the deadline (0) to
- * the end of the round (1); `lines` holds one row of totals per squad id, in step with `x`. Everyone starts level,
- * because at the deadline nothing has moved. An asset with no price at a step keeps its last one, so a gap in the
- * data never shows as a jump.
+ * the end of the round (1); `lines` holds one row of totals per squad id, in step with `x`. The first step is the
+ * deadline itself, where nothing has moved: every pick sits on the halfway mark, so squads start level but for what
+ * their captain multiplies. An asset with no price at a step keeps its last one, so a gap in the data never shows as
+ * a jump.
  * ponytail: worked out from the stored prices on each request, about 40,000 rows for a full week. Cache per round and
  * minute if a page ever feels slow.
  */
 export function race(round: Round, list: Entry[], ids: string[], rules?: Rules, steps = 84): { x: number[]; lines: Map<string, number[]> } {
   const assets = roundAssets(round.id);
-  const series = priceSeries(round.id, round.starts_at, assets.map((a) => a.key));
+  // Prices from the deadline on: the step stored just before it belongs to the week before the lock.
+  const series = priceSeries(round.id, round.starts_at, assets.map((a) => a.key)).filter((p) => p.t >= round.starts_at);
   const stride = Math.max(1, Math.ceil(series.length / steps));
   const span = round.ends_at - round.starts_at;
   const last: Record<string, number | null> = Object.fromEntries(assets.map((a) => [a.key, a.price_lock]));
   const x: number[] = [];
   const lines = new Map(ids.map((id) => [id, [] as number[]]));
+  const mark = (at: number) => {
+    const { points } = pointsFrom(assets, (a) => last[a.key]);
+    x.push(at);
+    list.forEach((s, i) => lines.get(ids[i])!.push(squadScore(s, points, rules).total));
+  };
+  mark(0);
   series.forEach(({ t, price }, i) => {
     Object.assign(last, price);
-    if (i % stride && i !== series.length - 1) return;
-    const { points } = pointsFrom(assets, (a) => last[a.key]);
-    x.push(Math.min(1, Math.max(0, (t - round.starts_at) / span)));
-    list.forEach((s, at) => lines.get(ids[at])!.push(squadScore(s, points, rules).total));
+    if (i % stride === 0 || i === series.length - 1) mark(Math.min(1, Math.max(0, (t - round.starts_at) / span)));
   });
   return { x, lines };
 }

@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { ShareButton } from "@/components/forms";
 import { Hand, type Card } from "@/components/hand";
 import { LiveRefresh } from "@/components/live";
+import { LiveWeek } from "@/components/live-week";
 import { LocalTime } from "@/components/local-time";
 import { Reminders } from "@/components/reminders";
 import { Result, WeekState } from "@/components/result";
@@ -40,8 +41,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const playing = player && played && squadOf(played.id, player.id) ? played : undefined;
   // The rail is one block of tabs: the week in play's top five, the best five of the last 7 days, your leagues.
   const sample = entered ? null : sampleFive(open);
+  // Someone not in the week in play sees it whole under the clock (the race, the top three), so the rail leaves its top five out.
+  const watching = !playing && played?.status === "live" ? played : undefined;
   const railTabs: Tab[] = [
-    ...(played ? [{ id: "top", label: "Top five", panel: <TopFive round={played} /> }] : []),
+    ...(played && !watching ? [{ id: "top", label: "Top five", panel: <TopFive round={played} /> }] : []),
     ...(sample ? [{ id: "best", label: "Best five", panel: <BestFive sample={sample} /> }] : []),
     ...(player ? [{ id: "leagues", label: "Leagues", panel: <YourLeagues player={player} round={played ?? open} /> }] : []),
   ];
@@ -77,6 +80,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               How it works
             </Link>
           )}
+          {watching && <LiveWeek round={watching} className="mt-8 max-w-2xl" delay={0.12} />}
         </div>
 
         <div className="mt-12 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 min-[100rem]:col-start-3">
