@@ -84,3 +84,56 @@ export type LeagueRef = { code: string; name: string; rules: Record<string, unkn
 
 /** `GET /api/me`: who this phone is. Only `player` is sent for a visitor, as null. */
 export type Me = { player: Player | null; streak?: number; chips?: Record<Chip, number>; leagues?: LeagueRef[] }
+
+/** One row of a week's table. Picks and the rest appear once the deadline has passed. */
+export type TableRow = {
+  place: number | null
+  nickname: string
+  total: number | null
+  carried: boolean
+  squad_id?: string
+  picks?: Partial<Record<Slot, string>>
+  captain?: Slot
+  vice?: Slot | null
+  chip?: Chip | null
+  /** The cookie's own player, once the server marks the row (SERVER-NEEDS.md, 2). Until then rows match by nickname. */
+  you?: boolean
+}
+
+/** One asset's week: where it started, where it is, its move as a fraction, and what its place in its list pays. */
+export type WeekAsset = {
+  slot: Slot
+  key: string
+  name: string
+  symbol: string
+  image: string | null
+  price_start: number | null
+  price: number | null
+  change: number | null
+  points: number | null
+  share: number
+}
+
+/** A week's fingerprint on Solana: the root, how many squads it covers, and the transaction that carries it. */
+export type Seal = { root: string | null; squads: number | null; transaction: string | null; rpc: string }
+
+/** `GET /api/rounds/{id}`: one week as everyone may see it. */
+export type RoundDetail = {
+  round: RoundView
+  table: TableRow[]
+  assets: WeekAsset[]
+  seal: Seal | null
+  results_seal: Seal | null
+}
+
+/** `GET /api/rounds/{id}/race`: every squad's points through the week, `x` running 0 to 1. */
+export type Race = { x: number[]; runners: { id: string; name: string; values: number[]; total: number | null; me?: boolean }[] }
+
+/** A transaction on Solana Explorer, on the cluster the seal was sent to. */
+export function explorerUrl(signature: string, rpc: string): string {
+  const cluster = /devnet/.test(rpc) ? '?cluster=devnet' : /testnet/.test(rpc) ? '?cluster=testnet' : /mainnet/.test(rpc) ? '' : `?cluster=custom&customUrl=${encodeURIComponent(rpc)}`
+  return `https://explorer.solana.com/tx/${signature}${cluster}`
+}
+
+/** "devnet", "testnet" or "" for mainnet: which Solana network a seal was written to. */
+export const networkOf = (rpc: string) => (/devnet/.test(rpc) ? 'devnet' : /testnet/.test(rpc) ? 'testnet' : /mainnet/.test(rpc) ? '' : 'local chain')

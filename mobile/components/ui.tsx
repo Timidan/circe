@@ -26,27 +26,27 @@ export function Coin({
   const badge = Math.max(12, Math.round(size * 0.42))
   return (
     <View style={{ height: size, width: size }}>
+      {/* The initials sit under the logo, so a logo that is slow or missing never leaves an empty disc. */}
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: color.raised,
+          borderRadius: size / 2,
+          height: size,
+          justifyContent: 'center',
+          width: size,
+        }}
+      >
+        <Text style={type.sans(Math.max(10, Math.round(size * 0.34)), '600', color.soft)}>{name.slice(0, 2)}</Text>
+      </View>
       {src ? (
         <Image
           source={src}
           recyclingKey={src}
           contentFit="cover"
-          style={{ backgroundColor: color.raised, borderRadius: size / 2, height: size, width: size }}
+          style={{ borderRadius: size / 2, height: size, position: 'absolute', width: size }}
         />
-      ) : (
-        <View
-          style={{
-            alignItems: 'center',
-            backgroundColor: color.raised,
-            borderRadius: size / 2,
-            height: size,
-            justifyContent: 'center',
-            width: size,
-          }}
-        >
-          <Text style={type.sans(12, '600')}>{name.slice(0, 2)}</Text>
-        </View>
-      )}
+      ) : null}
       {/* The captain's ring is drawn in Solana's own gradient, the backup's in white: a line round the logo, never a glow. */}
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs>

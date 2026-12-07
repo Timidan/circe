@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { syncClock } from '@/components/ui'
-import { api, Me, OpenRound } from '@/lib/api'
+import { api, ApiError, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
 
 /** The week open for picks: its deadline, its five lists and, for a signed-in player, their squad. */
 export function useOpenRound() {
@@ -20,4 +20,26 @@ export function useOpenRound() {
 /** Who this phone is signed in as, with their streak, boosts and leagues. `player` is null for a visitor. */
 export function useMe() {
   return useQuery({ queryFn: () => api<Me>('/api/me'), queryKey: ['me'], staleTime: 60_000 })
+}
+
+/** One week's table, assets and seals. Null when there is no such week yet (before the first deadline). */
+export function useRound(id: number | undefined) {
+  return useQuery({
+    enabled: !!id && id > 0,
+    queryFn: () => api<RoundDetail>(`/api/rounds/${id}`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    queryKey: ['rounds', id],
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+  })
+}
+
+/** The week as a race. Null while the server has no such route, or before the deadline. */
+export function useRace(id: number | undefined) {
+  return useQuery({
+    enabled: !!id && id > 0,
+    queryFn: () => api<Race>(`/api/rounds/${id}/race`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    queryKey: ['race', id],
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+  })
 }

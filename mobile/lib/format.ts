@@ -44,3 +44,15 @@ export function pointsRange(size: number): { first: number; last: number } {
   const half = Math.max(0, size - 1) / 2
   return { first: 5.5 + half, last: 5.5 - half }
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** A moment in the phone's own time: "13 Dec · 18:00". */
+export function when(seconds: number): string {
+  const d = new Date(seconds * 1000)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} · ${two(d.getHours())}:${two(d.getMinutes())}`
+}
+
+/** The day of the week a moment falls on, in the phone's own time: "Sun". */
+export const weekday = (seconds: number) => DAYS[new Date(seconds * 1000).getDay()]
