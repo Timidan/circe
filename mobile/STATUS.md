@@ -1,6 +1,6 @@
 # circe for Android: status
 
-Last updated 7 Dec 2026, about 21:10 Lagos time.
+Last updated 7 Dec 2026, about 21:35 Lagos time.
 
 ## In one line
 
@@ -40,6 +40,8 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 | Pick, save, the entered five, Your week, standings, leagues, league table and matches, profile, move to another phone | Development build against a **local** server with seeded weeks (`evidence/your-week.png`) |
 | A new player is still signed in after the app is killed 1.5 s after saving | Development build, local server |
 | Reminders are scheduled a day and two hours before the next deadline | Android's alarm list on the virtual device |
+| The wallet card reads the Seeker Genesis Token and the `.skr` name from mainnet | "Not held" and no name for the fake wallet, on the release build; the same two reads from Node |
+| The APK asks only for internet, network state, vibration, notifications, boot (to keep reminders) and wake lock | `aapt2 dump badging` on the phone APK |
 
 ## Motion
 
@@ -75,6 +77,7 @@ Against Lasseter's principles, as the owner's rule asks:
 
 ## Not verified
 
+- **A wallet that does hold a Seeker Genesis Token or a `.skr` name.** Only the "not held" answer has been seen; I know no holder's address to test the other.
 - **A real phone and a real wallet.** Nothing has run on hardware, on a Seeker, or against Phantom, Solflare or the Seed Vault wallet. The native "Sign in with Seeker" button (shown only when Seeker's own wallet is present) has never been drawn.
 - **The race chart with real data.** The server has no route for it yet. It was drawn once with sample lines in a development build and looked right; it has never been fed the server's own.
 - **Linking a wallet to a player.** The server has no sign-in route yet, so the app checks the signature on the phone and says "Signature checked on this phone". It links nothing until the lead adds the routes; then the fallback in `lib/wallet.ts` goes.
@@ -85,7 +88,7 @@ Against Lasseter's principles, as the owner's rule asks:
 ## Not started
 
 - Home-screen widget with the week's points.
-- Seeker extras that earn bonus points: Seeker Genesis Token check, `.skr` name, SKR.
+- SKR (the token). The Genesis Token check and the `.skr` name are in; nothing uses SKR itself yet.
 - A release signing key, the GitHub release, the demo video, screenshots in the root README.
 
 ## Decisions for the owner
@@ -118,6 +121,6 @@ cd ~/Desktop/longball-seeker/mobile/android && ./gradlew assembleRelease -Preact
 
 1. Owner installs the phone APK and tries Connect wallet with Phantom on devnet.
 2. Lead adds the routes in `SERVER-NEEDS.md` (1 and 2 first); then remove the phone-only fallback, draw the race, and re-run `npm run e2e`.
-3. Trim Android permissions the app does not use (storage, cloud messaging) through `blockedPermissions`.
-4. Seeker extras, then the widget if time allows.
+3. A design pass in Sleek, if the owner approves its sign-in.
+4. The widget if time allows.
 5. Release key, GitHub release, video, README screenshots.

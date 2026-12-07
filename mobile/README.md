@@ -24,6 +24,7 @@ Every price, list, chart and market fact in the app is Coingecko's. The five lis
 
 - **Seeker Connect / Mobile Wallet Adapter.** "Connect wallet" on the You screen connects and signs in with one approval in the wallet app (Sign In With Solana). The app checks the answer itself (the message names circe, the address and the request's nonce, and the ed25519 signature is the address's own) before sending it to the server, which links the wallet to the player. A wallet without one-step sign-in falls back to connect and sign message. No transaction is sent and nothing is paid.
 - **Seeker's own wallet** gets Solana Mobile's native "Sign in with Seeker" button; any other wallet app gets circe's own button.
+- **Seeker Genesis Token and `.skr` names.** With a wallet connected, the You screen says whether it holds a Seeker Genesis Token and shows its primary `.skr` name in place of the address, read from mainnet with Solana Mobile's own packages. Nothing is signed for either.
 - **Devnet.** Each week's entries and results are sealed on Solana devnet by the server; the app shows both transactions and opens them in Solana Explorer.
 
 ## Build it

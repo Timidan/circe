@@ -9,6 +9,7 @@ import { Icon, IconName, Mark, SolanaMark } from '@/components/icons'
 import { ease, Press } from '@/components/motion'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { useMe } from '@/lib/queries'
+import { useSkrName } from '@/lib/seeker'
 import { color, gutter, type } from '@/lib/theme'
 
 // What every screen shares: the top bar, the page column and the tab bar. The web app's phone layout, as native views.
@@ -52,7 +53,8 @@ export function TopBar() {
   const { account, chain } = useSeekerWallet()
   const me = useMe().data?.player
   const address = me?.wallet ?? account?.address
-  const name = me?.nickname ?? (address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null)
+  const skr = useSkrName(address ?? undefined)
+  const name = me?.nickname ?? skr ?? (address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null)
   return (
     <View style={{ alignItems: 'center', flexDirection: 'row', height: 64, justifyContent: 'space-between' }}>
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>

@@ -11,6 +11,7 @@ import { api, Chip, Trophy } from '@/lib/api'
 import { short } from '@/lib/format'
 import { useMe, useOpenRound } from '@/lib/queries'
 import { useReminders } from '@/lib/reminders'
+import { useGenesisToken, useSkrName } from '@/lib/seeker'
 import { color, type } from '@/lib/theme'
 import { walletSignIn, WalletStep } from '@/lib/wallet'
 
@@ -26,6 +27,8 @@ const DONE: Record<WalletStep['done'], (nickname: string) => string> = {
 function Wallet() {
   const { account, disconnect, signIn } = useSeekerWallet()
   const player = useMe().data?.player
+  const skr = useSkrName(account?.address)
+  const genesis = useGenesisToken(account?.address)
   const queryClient = useQueryClient()
   // Which wallet a connection would reach on this phone: Seeker's own, another wallet app, or none.
   const reach = useQuery({ queryFn: () => SeekerConnect.walletAvailability(), queryKey: ['wallet-reach'] }).data
@@ -64,7 +67,8 @@ function Wallet() {
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
             <WalletAvatar address={account.address} size={44} />
             <View style={{ flex: 1 }}>
-              <Text style={type.mono(16, '500')}>{short(account.address, 6, 6)}</Text>
+              {/* A Seeker's own name reads better than an address; the address stays as the fallback. */}
+              <Text style={type.mono(16, '500')}>{skr ?? short(account.address, 6, 6)}</Text>
               <Text style={[type.small, step || player?.wallet === account.address ? { color: color.up } : null]}>
                 {step
                   ? DONE[step.done](step.nickname)
@@ -74,6 +78,21 @@ function Wallet() {
               </Text>
             </View>
           </View>
+          {genesis != null ? (
+            <View
+              style={{
+                alignItems: 'center',
+                borderTopColor: color.line,
+                borderTopWidth: 1,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                minHeight: 48,
+              }}
+            >
+              <Text style={type.sans(15, '400', color.soft)}>Seeker Genesis Token</Text>
+              <Text style={type.sans(15, '500', genesis ? color.up : color.soft)}>{genesis ? 'Held' : 'Not held'}</Text>
+            </View>
+          ) : null}
           {/* Connected earlier but not signed in on this server: one approval links it, with no need to disconnect first. */}
           {!step && player?.wallet !== account.address ? (
             <Button
