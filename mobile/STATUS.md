@@ -103,7 +103,12 @@ Against Lasseter's principles, as the owner's rule asks:
 - **Toolchain, user level, no sudo:** JDK 17 at `~/.jdks/temurin-17`; Android SDK at `~/Android/Sdk` (platform 37.0, build-tools 37.0.0, NDK 27.1.12297006, CMake, emulator, Android 36 image). Installing it accepted Google's Android SDK licence.
 - **Virtual device:** `circe` (Pixel 7, Android 16), with the fake wallet installed.
 - **Template:** `expo-kit-minimal` from `npx solana-mobile@latest create`; commit `cf38abc` is the untouched scaffold.
-- **Left running by the session:** the virtual device, Metro on port 8081, and a circe dev server on port 3220 from this worktree with its own database (`data/dev.db`, seeded). Stop them with `adb emu kill` and by ending the two `node` processes; nothing depends on them.
+- **Stopped at the end of the session:** the virtual device, Metro and the local circe server. To bring them back: `~/Android/Sdk/emulator/emulator -avd circe -no-window -no-audio &`, then `npm run dev` in `mobile/`, and for a local server the two commands under "From the lead" below, run from this worktree (its `data/dev.db` is seeded: week 1 final, week 2 live, week 3 open).
+
+## From the lead
+
+- Never run `scripts/seed-dev.ts` or a dev server in `/home/timidan/Desktop/longball`: its `data/dev.db` is the lead's. A local server for writes runs from this worktree: `node --env-file=.env.local scripts/seed-dev.ts`, then `DATABASE_FILE=data/dev.db LONGBALL_FIRST_DEADLINE=$(cat data/dev-first-deadline.txt) pnpm dev --port 3220`. This worktree already has its own `.env.local` (copied, not in git) and `node_modules`.
+- `GET /api/assets` and trophies are not on production until the owner approves the next deploy. The app falls back to the week's own figures for an asset until then.
 
 ## Rebuild
 
