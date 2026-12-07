@@ -92,37 +92,27 @@ export function enteredCards(lists: List[], squad: OwnSquad): Card[] {
   })
 }
 
-/** The week's top five and the way to the full table, for someone with no squad in it. */
-function TopFive({ week }: { week: RoundDetail }) {
-  return (
-    <View>
-      <WeekState round={week.round} />
-      <View style={{ marginTop: 8 }}>
-        {week.table.slice(0, 5).map((s, i) => (
-          <View
-            key={s.squad_id ?? s.nickname}
-            style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: i ? 1 : 0, flexDirection: 'row', gap: 8, minHeight: 56 }}
-          >
-            <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'], width: 28 }]}>{i + 1}</Text>
-            <Text numberOfLines={1} style={[type.sans(16, '500'), { flex: 1 }]}>
-              {s.nickname}
-            </Text>
-            <Text style={[type.sans(17, '500'), { fontVariant: ['tabular-nums'] }]}>{s.total?.toFixed(1)}</Text>
-          </View>
-        ))}
-      </View>
-      <Button kind="secondary" title={`Week ${week.round.id} standings`} onPress={() => router.navigate(`/week/${week.round.id}`)} style={{ marginTop: 16 }} />
-    </View>
-  )
-}
-
-/** The week in play, or just finished: your points and place, your five as cards, the week as a race, and its steps on Solana. */
-export function YourWeek({ week, race, nickname }: { week: RoundDetail; race: RaceData | null | undefined; nickname: string | undefined }) {
+/**
+ * The week in play, or just finished: points and place, the five as cards, the week as a race, and its steps on
+ * Solana. It is your own week when you have a squad in it; otherwise the leader's, under their name, so a visitor's
+ * first screen is a whole week being played and not an empty one.
+ */
+export function YourWeek({
+  week,
+  race,
+  nickname,
+}: {
+  week: RoundDetail
+  race: RaceData | null | undefined
+  nickname: string | undefined
+}) {
   const { round, table, seal } = week
-  if (!table.length) return null
-  const i = mine(table, nickname)
+  const own = mine(table, nickname)
+  const i = own >= 0 ? own : 0
   const row = table[i]
-  if (!row || row.total == null || !row.picks) return <TopFive week={week} />
+  // Picks and points leave the server only after the deadline.
+  if (!row || row.total == null || !row.picks) return null
+  const yours = own >= 0
 
   const cards = scoringCards(week, row)
   const moves = cards.flatMap((c) => (c.scoring?.moved == null ? [] : [c.scoring.moved]))
@@ -130,34 +120,53 @@ export function YourWeek({ week, race, nickname }: { week: RoundDetail; race: Ra
   // Who you are chasing: the squad above, or the one below when you lead.
   const other = i > 0 ? table[i - 1] : table[1]
   const gap = other?.total == null ? null : Math.abs(other.total - row.total).toFixed(1)
-  const chase = !other || gap == null ? null : gap === '0.0' ? `Level with ${other.nickname}` : i > 0 ? `${gap} points behind ${other.nickname}` : `${gap} points ahead of ${other.nickname}`
+  const chase =
+    !other || gap == null
+      ? null
+      : gap === '0.0'
+        ? `Level with ${other.nickname}`
+        : i > 0
+          ? `${gap} points behind ${other.nickname}`
+          : `${gap} points ahead of ${other.nickname}`
 
   return (
     <View>
       <WeekState round={round} />
       <Text style={[type.sans(15, '400', color.soft), { marginTop: 12 }]}>
-        You · {ordinal(i + 1)} of {table.length}
+        {yours ? 'You' : row.nickname} · {ordinal(i + 1)} of {table.length}
       </Text>
-      <Text style={[type.display(46), { fontVariant: ['tabular-nums'], marginTop: 2 }]}>{row.total.toFixed(1)} points</Text>
+      <Text style={[type.display(46), { fontVariant: ['tabular-nums'], marginTop: 2 }]}>
+        {row.total.toFixed(1)} points
+      </Text>
       {average != null ? (
         <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>
-          <Text style={type.mono(15, '500', average > 0.005 ? color.up : average < -0.005 ? color.down : color.soft)}>{move(average)}</Text> average move
+          <Text style={type.mono(15, '500', average > 0.005 ? color.up : average < -0.005 ? color.down : color.soft)}>
+            {move(average)}
+          </Text>{' '}
+          average move
         </Text>
       ) : null}
-      {chase ? <Text style={[type.sans(15, '500'), { marginTop: 12 }]}>{chase}</Text> : null}
+      {yours && chase ? <Text style={[type.sans(15, '500'), { marginTop: 12 }]}>{chase}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
+        {yours ? (
+          <Button
+            kind="secondary"
+            icon={<Icon name="share" size={20} />}
+            title="Share"
+            style={{ flex: 1 }}
+            onPress={() =>
+              void Share.share({
+                message: `I'm ${ordinal(i + 1)} of ${table.length} in week ${round.id} on circe. Think you can call the week better? ${API}/s/${row.squad_id}`,
+              })
+            }
+          />
+        ) : null}
         <Button
           kind="secondary"
-          icon={<Icon name="share" size={20} />}
-          title="Share"
+          title="Full table"
           style={{ flex: 1 }}
-          onPress={() =>
-            void Share.share({
-              message: `I'm ${ordinal(i + 1)} of ${table.length} in week ${round.id} on circe. Think you can call the week better? ${API}/s/${row.squad_id}`,
-            })
-          }
+          onPress={() => router.navigate(`/week/${round.id}`)}
         />
-        <Button kind="secondary" title="Full table" style={{ flex: 1 }} onPress={() => router.navigate(`/week/${round.id}`)} />
       </View>
 
       <View style={{ marginTop: 24 }}>

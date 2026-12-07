@@ -5,7 +5,7 @@ import { ComponentRef, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Icon, IconName } from '@/components/icons'
 import { Screen } from '@/components/shell'
-import { Button, Coin, Countdown, MovePill, Spark } from '@/components/ui'
+import { Button, Coin, Countdown, Disclaimer, MovePill, Spark } from '@/components/ui'
 import { onSolana, SLOT_SHORT } from '@/features/lists/week-lists'
 import { api, Chip, List, OpenRound, OwnSquad, Player, Slot } from '@/lib/api'
 import { pointsRange } from '@/lib/format'
@@ -62,7 +62,11 @@ function Roles({
   label: string
 }) {
   return (
-    <View accessibilityLabel={label} accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, marginTop: 16 }}>
+    <View
+      accessibilityLabel={label}
+      accessibilityRole="radiogroup"
+      style={{ flexDirection: 'row', gap: 4, marginTop: 16 }}
+    >
       {all.map((l) => {
         const a = l.assets.find((x) => x.key === picks[l.slot])
         const on = selected === l.slot
@@ -77,7 +81,11 @@ function Roles({
             onPress={() => onPick(l.slot)}
             style={{
               alignItems: 'center',
-              backgroundColor: on ? (tone === 'captain' ? 'rgba(169,123,255,0.15)' : 'rgba(255,255,255,0.1)') : 'transparent',
+              backgroundColor: on
+                ? tone === 'captain'
+                  ? 'rgba(169,123,255,0.15)'
+                  : 'rgba(255,255,255,0.1)'
+                : 'transparent',
               borderRadius: 14,
               flex: 1,
               gap: 6,
@@ -199,7 +207,10 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
       foot={
         <View>
           {problem ? (
-            <Text accessibilityRole="alert" style={[type.sans(15, '500', color.down), { marginBottom: 8, textAlign: 'center' }]}>
+            <Text
+              accessibilityRole="alert"
+              style={[type.sans(15, '500', color.down), { marginBottom: 8, textAlign: 'center' }]}
+            >
               {problem}
             </Text>
           ) : null}
@@ -211,7 +222,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
               return (
                 <Pressable
                   key={l.slot}
-                  accessibilityLabel={a ? `${l.title}: ${a.name}${role === 'captain' ? ', captain' : ''}` : `${l.title}: not picked`}
+                  accessibilityLabel={
+                    a ? `${l.title}: ${a.name}${role === 'captain' ? ', captain' : ''}` : `${l.title}: not picked`
+                  }
                   accessibilityState={{ selected: step === i }}
                   onPress={() => go(i)}
                   style={{
@@ -227,7 +240,16 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   {a ? (
                     <Coin src={a.image} name={a.name} size={26} ring={role} />
                   ) : (
-                    <View style={{ borderColor: color.edge, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, height: 26, width: 26 }} />
+                    <View
+                      style={{
+                        borderColor: color.edge,
+                        borderRadius: 13,
+                        borderStyle: 'dashed',
+                        borderWidth: 1,
+                        height: 26,
+                        width: 26,
+                      }}
+                    />
                   )}
                   <Text
                     numberOfLines={1}
@@ -287,7 +309,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
           >
             <Text style={type.sans(14, '500', color.volt)}>How this list is made</Text>
           </Pressable>
-          {rule ? <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, paddingBottom: 8 }]}>{list.rule}</Text> : null}
+          {rule ? (
+            <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, paddingBottom: 8 }]}>{list.rule}</Text>
+          ) : null}
           <Text style={[type.small, { paddingBottom: 8, textAlign: 'right' }]}>Last 7 days</Text>
           <View accessibilityLabel={list.title} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }}>
             {list.assets.map((a) => {
@@ -323,14 +347,31 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                     <MovePill value={a.change_7d} />
                   </View>
                   {/* Its own line under the row, lined up with the symbol. */}
-                  {a.note ? <Text style={[type.small, { lineHeight: 18, marginTop: 4, paddingLeft: 84 }]}>{a.note}</Text> : null}
+                  {a.note ? (
+                    <Text style={[type.small, { lineHeight: 18, marginTop: 4, paddingLeft: 84 }]}>{a.note}</Text>
+                  ) : null}
                 </Pressable>
               )
             })}
           </View>
+          {/* Prices, moves and notes on this list are Coingecko's: credited here, where they are shown. */}
+          <View
+            style={{
+              borderTopColor: color.line,
+              borderTopWidth: 1,
+              marginHorizontal: -16,
+              paddingHorizontal: 16,
+              paddingTop: 16,
+            }}
+          >
+            <Disclaimer />
+          </View>
           {inPlay.length < week.lists.length && step === 0 ? (
             <Text style={[type.small, { marginTop: 12 }]}>
-              {week.lists.filter((l) => !l.assets.length).map((l) => l.title).join(' and ')}{' '}
+              {week.lists
+                .filter((l) => !l.assets.length)
+                .map((l) => l.title)
+                .join(' and ')}{' '}
               {week.lists.length - inPlay.length === 1 ? 'is' : 'are'} out this week. Everyone picks {inPlay.length}.
             </Text>
           ) : null}
@@ -343,7 +384,15 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
           <Text style={[type.sans(15, '400', color.soft), { marginTop: 6 }]}>
             {chip === 'triple' ? 'Your captain scores ×3 this week.' : 'Your captain scores double.'}
           </Text>
-          <Roles label="Captain" lists={inPlay} all={inPlay} picks={picks} selected={captain} onPick={makeCaptain} tone="captain" />
+          <Roles
+            label="Captain"
+            lists={inPlay}
+            all={inPlay}
+            picks={picks}
+            selected={captain}
+            onPick={makeCaptain}
+            tone="captain"
+          />
           {captain ? (
             <>
               <Text style={[type.sans(22, '500'), { marginTop: 32 }]}>Backup captain</Text>
@@ -376,7 +425,16 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   <View>
                     <Coin src={a?.image} name={a?.name ?? l.slot} size={48} ring={role} solana={onSolana(l.slot)} />
                     {role === 'captain' ? (
-                      <View style={{ backgroundColor: color.volt, borderRadius: 6, paddingHorizontal: 4, position: 'absolute', right: -6, top: -4 }}>
+                      <View
+                        style={{
+                          backgroundColor: color.volt,
+                          borderRadius: 6,
+                          paddingHorizontal: 4,
+                          position: 'absolute',
+                          right: -6,
+                          top: -4,
+                        }}
+                      >
                         <Text style={type.sans(12, '600', color.ink)}>{chip === 'triple' ? '×3' : '×2'}</Text>
                       </View>
                     ) : null}
@@ -385,7 +443,13 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                     ${a?.symbol}
                   </Text>
                   {/* The role in words under the coin. */}
-                  <Text style={type.sans(12, role === 'captain' ? '500' : '400', role === 'captain' ? color.volt : color.soft)}>
+                  <Text
+                    style={type.sans(
+                      12,
+                      role === 'captain' ? '500' : '400',
+                      role === 'captain' ? color.volt : color.soft,
+                    )}
+                  >
                     {role === 'captain' ? 'Captain' : role === 'vice' ? 'Backup' : ' '}
                   </Text>
                 </View>
@@ -397,14 +461,26 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
           {!player ? (
             <View style={{ marginTop: 28 }}>
               <Text style={type.sans(22, '500')}>Your nickname</Text>
-              <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>Shown in tables. No account needed.</Text>
+              <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>
+                Shown in tables. No account needed.
+              </Text>
               <TextInput
                 accessibilityLabel="Your nickname"
                 autoCapitalize="words"
                 autoCorrect={false}
                 maxLength={20}
                 onChangeText={setNickname}
-                style={[type.body, { borderColor: color.edge, borderRadius: 12, borderWidth: 1, height: 48, marginTop: 12, paddingHorizontal: 12 }]}
+                style={[
+                  type.body,
+                  {
+                    borderColor: color.edge,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    height: 48,
+                    marginTop: 12,
+                    paddingHorizontal: 12,
+                  },
+                ]}
                 value={nickname}
               />
             </View>
@@ -427,9 +503,14 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
             {extras ? (
               <View style={{ paddingBottom: 16 }}>
                 <Text style={[type.sans(15, '400', color.soft), { lineHeight: 21 }]}>
-                  Optional. Each boost once a season. The top score in one of your leagues in a week wins Captain ×3 back.
+                  Optional. Each boost once a season. The top score in one of your leagues in a week wins Captain ×3
+                  back.
                 </Text>
-                <View accessibilityLabel="Boost" accessibilityRole="radiogroup" style={{ marginHorizontal: -16, marginTop: 8 }}>
+                <View
+                  accessibilityLabel="Boost"
+                  accessibilityRole="radiogroup"
+                  style={{ marginHorizontal: -16, marginTop: 8 }}
+                >
                   {BOOSTS.map((b) => {
                     const out = b.id !== '' && chipsLeft[b.id] < 1 && squad?.chip !== b.id
                     const on = chip === b.id
@@ -452,7 +533,11 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                           paddingHorizontal: 16,
                         }}
                       >
-                        {b.icon ? <Icon name={b.icon} size={24} tone={on ? color.volt : color.soft} /> : <View style={{ width: 24 }} />}
+                        {b.icon ? (
+                          <Icon name={b.icon} size={24} tone={on ? color.volt : color.soft} />
+                        ) : (
+                          <View style={{ width: 24 }} />
+                        )}
                         <View style={{ flex: 1 }}>
                           <Text style={type.sans(16, '500')}>{b.name}</Text>
                           <Text style={type.small}>{out ? 'Used this season' : b.does}</Text>
@@ -465,7 +550,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                 {tieBreak ? (
                   <View style={{ marginTop: 20 }}>
                     <Text style={type.sans(16, '500')}>Guess {tieBreak}&apos;s weekly move</Text>
-                    <Text style={[type.sans(14, '400', color.soft), { marginTop: 4 }]}>The closest guess wins a tie.</Text>
+                    <Text style={[type.sans(14, '400', color.soft), { marginTop: 4 }]}>
+                      The closest guess wins a tie.
+                    </Text>
                     <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 12 }}>
                       <TextInput
                         accessibilityLabel={`Guess ${tieBreak}'s weekly move, in percent`}
@@ -473,7 +560,17 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                         onChangeText={setGuess}
                         placeholder="2.5"
                         placeholderTextColor="rgba(155,155,155,0.6)"
-                        style={[type.mono(16), { borderColor: color.edge, borderRadius: 12, borderWidth: 1, height: 48, paddingHorizontal: 12, width: 120 }]}
+                        style={[
+                          type.mono(16),
+                          {
+                            borderColor: color.edge,
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            height: 48,
+                            paddingHorizontal: 12,
+                            width: 120,
+                          },
+                        ]}
                         value={guess}
                       />
                       <Text style={type.sans(18, '500')}>%</Text>

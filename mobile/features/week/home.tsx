@@ -32,7 +32,7 @@ export function HomeScreen() {
     >
       {week ? (
         <>
-          {playing.data?.table.length ? (
+          {playing.data?.table[0]?.picks ? (
             <View style={{ marginBottom: 40, marginTop: 12 }}>
               <YourWeek week={playing.data} race={race.data} nickname={week.me?.player.nickname} />
             </View>

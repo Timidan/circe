@@ -24,6 +24,7 @@ const DONE: Record<WalletStep['done'], (nickname: string) => string> = {
 /** The wallet: connect and sign in with one approval in the wallet app, or see which wallet this phone holds. */
 function Wallet() {
   const { account, disconnect, signIn } = useSeekerWallet()
+  const player = useMe().data?.player
   const queryClient = useQueryClient()
   // Which wallet a connection would reach on this phone: Seeker's own, another wallet app, or none.
   const reach = useQuery({ queryFn: () => SeekerConnect.walletAvailability(), queryKey: ['wallet-reach'] }).data
@@ -54,11 +55,23 @@ function Wallet() {
             <WalletAvatar address={account.address} size={44} />
             <View style={{ flex: 1 }}>
               <Text style={type.mono(16, '500')}>{short(account.address, 6, 6)}</Text>
-              <Text style={[type.small, step ? { color: color.up } : null]}>
-                {step ? DONE[step.done](step.nickname) : 'Connected'}
+              <Text style={[type.small, step || player?.wallet === account.address ? { color: color.up } : null]}>
+                {step
+                  ? DONE[step.done](step.nickname)
+                  : player?.wallet === account.address
+                    ? `Linked to ${player.nickname}`
+                    : 'Connected, not signed in'}
               </Text>
             </View>
           </View>
+          {/* Connected earlier but not signed in on this server: one approval links it, with no need to disconnect first. */}
+          {!step && player?.wallet !== account.address ? (
+            <Button
+              disabled={busy}
+              title={busy ? 'Waiting for the wallet' : 'Sign in with this wallet'}
+              onPress={() => void connect()}
+            />
+          ) : null}
           <Button
             kind="secondary"
             title="Disconnect"
@@ -85,7 +98,11 @@ function Wallet() {
               variant="sign-in"
             />
           ) : (
-            <Button disabled={busy || reach === 'none'} title={busy ? 'Waiting for the wallet' : 'Connect wallet'} onPress={() => void connect()} />
+            <Button
+              disabled={busy || reach === 'none'}
+              title={busy ? 'Waiting for the wallet' : 'Connect wallet'}
+              onPress={() => void connect()}
+            />
           )}
         </>
       )}
@@ -106,7 +123,14 @@ function Season({ streak, chips }: { streak: number; chips: Record<Chip, number>
       {rows.map(([name, value], i) => (
         <View
           key={name}
-          style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: i ? 1 : 0, flexDirection: 'row', justifyContent: 'space-between', minHeight: 52 }}
+          style={{
+            alignItems: 'center',
+            borderTopColor: color.line,
+            borderTopWidth: i ? 1 : 0,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            minHeight: 52,
+          }}
         >
           <Text style={type.sans(16, '400')}>{name}</Text>
           <Text style={[type.sans(16, '500'), { fontVariant: ['tabular-nums'] }]}>{value}</Text>
@@ -137,7 +161,11 @@ function Reminders() {
         This phone rings a day before picks close and again two hours before, unless your five are already in.
       </Text>
       <Button kind="secondary" title={on ? 'Turn off' : 'Turn on'} onPress={() => void toggle()} />
-      {refused ? <Text style={type.sans(15, '500', color.down)}>Android is blocking notifications for circe. Allow them in Settings, then try again.</Text> : null}
+      {refused ? (
+        <Text style={type.sans(15, '500', color.down)}>
+          Android is blocking notifications for circe. Allow them in Settings, then try again.
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -148,7 +176,17 @@ function Trophies({ trophies }: { trophies: Trophy[] }) {
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 16 }}>
       <Text style={type.sans(18, '500')}>Trophies</Text>
       {trophies.map((t, i) => (
-        <View key={i} style={{ alignItems: 'center', borderTopColor: color.line, borderTopWidth: i ? 1 : 0, flexDirection: 'row', gap: 12, minHeight: 56 }}>
+        <View
+          key={i}
+          style={{
+            alignItems: 'center',
+            borderTopColor: color.line,
+            borderTopWidth: i ? 1 : 0,
+            flexDirection: 'row',
+            gap: 12,
+            minHeight: 56,
+          }}
+        >
           <Icon name="leagues" size={22} tone={color.volt} filled />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={type.sans(16, '500')}>
@@ -190,7 +228,8 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
               {make.data.code}
             </Text>
             <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
-              Type this code on the other phone within 15 minutes. It works once, and signs this phone out when it is used.
+              Type this code on the other phone within 15 minutes. It works once, and signs this phone out when it is
+              used.
             </Text>
           </>
         ) : (
@@ -198,13 +237,20 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
             <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
               Get a one-use code here, then type it in circe on the other phone.
             </Text>
-            <Button kind="secondary" disabled={make.isPending} title={make.isPending ? 'Making a code' : 'Get a code'} onPress={() => make.mutate()} />
+            <Button
+              kind="secondary"
+              disabled={make.isPending}
+              title={make.isPending ? 'Making a code' : 'Get a code'}
+              onPress={() => make.mutate()}
+            />
           </>
         )
       ) : null}
       {make.isError ? <Text style={type.sans(15, '500', color.down)}>{make.error.message}</Text> : null}
       <Text style={[type.sans(15, '400', color.soft), { marginTop: signedIn ? 8 : 0 }]}>
-        {signedIn ? 'Or bring a player here with a code from another phone.' : 'Already play on another phone? Type its code here.'}
+        {signedIn
+          ? 'Or bring a player here with a code from another phone.'
+          : 'Already play on another phone? Type its code here.'}
       </Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TextInput
@@ -213,10 +259,18 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
           autoCorrect={false}
           maxLength={16}
           onChangeText={setTyped}
-          style={[type.mono(16), { borderColor: color.edge, borderRadius: 12, borderWidth: 1, flex: 1, height: 48, paddingHorizontal: 12 }]}
+          style={[
+            type.mono(16),
+            { borderColor: color.edge, borderRadius: 12, borderWidth: 1, flex: 1, height: 48, paddingHorizontal: 12 },
+          ]}
           value={typed}
         />
-        <Button kind="secondary" disabled={claim.isPending || typed.trim().length < 4} title={claim.isPending ? 'Checking' : 'Use code'} onPress={() => claim.mutate()} />
+        <Button
+          kind="secondary"
+          disabled={claim.isPending || typed.trim().length < 4}
+          title={claim.isPending ? 'Checking' : 'Use code'}
+          onPress={() => claim.mutate()}
+        />
       </View>
       {claim.isError ? <Text style={type.sans(15, '500', color.down)}>{claim.error.message}</Text> : null}
     </View>
