@@ -1,106 +1,61 @@
-# Example Expo app with Seeker Connect
+# circe for Android
 
-This is an example of how to use [`@solana-mobile/seeker-connect-react-native`](https://www.npmjs.com/package/@solana-mobile/seeker-connect-react-native) with Expo. `components/seeker-wallet-provider.tsx` wraps it in a React provider and builds transactions with [`@solana/kit`](https://www.npmjs.com/package/@solana/kit); the RPC client and the cluster definitions come from [`@wallet-ui/react-native-kit`](https://www.npmjs.com/package/@wallet-ui/react-native-kit).
+The native Android app for [circe](https://circe.timidan.xyz), a free weekly pick-five market game: pick one asset from each of five lists, name a captain, and score by where each pick finishes in its list over seven days. Built for the Seeker Mobile Apps track of Long Tail (Coingecko API x Superteam).
 
-## Reset the project
+It started from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`, commit `cf38abc` is the untouched scaffold): Expo SDK 58, React Native 0.88, Seeker Connect over Mobile Wallet Adapter.
 
-The account and network screens are here to demonstrate the SDK, not to be built on. When you are ready to start your own app, strip them out:
+## What is in it
 
-```bash
-npm run reset-project
-pnpm run reset-project
-bun run reset-project
-yarn reset-project
-```
+| Screen | What it does |
+|---|---|
+| This week | The week in play (your place and points, your five as cards, the race, the two Solana seals as a timeline), the week taking picks, and its five lists with live prices |
+| Pick | One list at a time, the five in a dock, captain and backup, boost, save |
+| Leagues | Your leagues, start one (classic, head to head, survivor), join by code, a league's table and matches |
+| You | Wallet sign-in, weeks in a row, boosts, trophies, deadline reminders, move to another phone |
+| Asset | Any asset's price, last 7 days, its week in its list, and its Coingecko page |
 
-Run it with the package manager you created the app with. The script writes the instructions it leaves behind for whichever one invoked it, so reaching for `npm` here in a pnpm app leaves you with a README telling you to run `npm`.
+Phone-only: a local reminder before the deadline (no push service), the share sheet for a week and for a league invite, a short haptic tick on a pick.
 
-It lists what it is about to delete and asks before touching anything. What it keeps is the wiring — the crypto polyfill, the providers and the app config. What it deletes is everything built on top: the account screens, the network switcher and its read queries, the formatting helpers and the tests covering them.
+## How Coingecko API is used
 
-The switcher goes because `SeekerWalletProvider` takes a single cluster, so a blank app has no use for a list to pick from. `constants/app-config.ts` is rewritten to hold one cluster — carried over from whichever network was configured first, so a project already pointed at mainnet stays there — and `components/app-providers.tsx` passes it straight to the provider.
+Every price, list, chart and market fact in the app is Coingecko's. The five lists are built by fixed rules from Coingecko's market data and, for the two Solana lists, its onchain pool and token data; scores come from each asset's Coingecko price at the deadline and through the week. The app holds no API key: it reads circe's own server, which is the only thing that talks to Coingecko. "Powered by Coingecko API" is shown, linked, under every screen that shows this data and in each asset's panel.
 
-`app/index.tsx` becomes an empty screen, `components/app-providers.test.tsx` is left behind so the suite still covers the wiring, the demo-only dependency is dropped from `package.json`, and the README is replaced with one describing what is left.
+## How Solana Mobile is used
 
-Pass `--yes` to skip the prompt. npm needs a `--` separator to forward the flag; the others do not:
+- **Seeker Connect / Mobile Wallet Adapter.** "Connect wallet" on the You screen connects and signs in with one approval in the wallet app (Sign In With Solana). The app checks the answer itself (the message names circe, the address and the request's nonce, and the ed25519 signature is the address's own) before sending it to the server, which links the wallet to the player. A wallet without one-step sign-in falls back to connect and sign message. No transaction is sent and nothing is paid.
+- **Seeker's own wallet** gets Solana Mobile's native "Sign in with Seeker" button; any other wallet app gets circe's own button.
+- **Devnet.** Each week's entries and results are sealed on Solana devnet by the server; the app shows both transactions and opens them in Solana Explorer.
 
-```bash
-npm run reset-project -- --yes
-pnpm run reset-project --yes
-```
+## Build it
 
-If you already know you want a blank app, pass `--reset-project` when you create the project and the reset runs for you,
-before dependencies are installed so the demo-only dependency never gets installed at all:
-
-```bash
-npx create-solana-dapp@latest my-app --template expo-kit-minimal --reset-project
-```
-
-## Testing
-
-Tests run on [Vitest](https://vitest.dev) with [React Native Testing Library](https://callstack.github.io/react-native-testing-library/). No emulator, device or wallet app is needed, so the whole suite runs in a couple of seconds and works in CI.
+Needs JDK 17 and the Android SDK (platform 37, build-tools 37.0.0, NDK 27.1.12297006).
 
 ```bash
-npm run test           # run once
-npm run test:watch     # re-run on change
-npm run test:coverage  # run once with a coverage report
+npm install
 ```
 
-`npm run ci` runs the suite alongside the type check, linter and formatter.
+```bash
+npx expo prebuild -p android
+```
 
-### Three layers of tests
+```bash
+cd android && ./gradlew assembleRelease
+```
 
-L1 and L2 both run on every commit and need nothing but Node. L3 drives the built app on an emulator against a real wallet app, so it runs when you ask for it.
+The APK is `android/app/build/outputs/apk/release/app-release.apk`.
 
-| Layer  | Scope                                         | Example                                                                             |
-| ------ | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **L1** | Pure functions, no React                      | [`ellipsify.test.ts`](utils/ellipsify.test.ts)                                      |
-| **L2** | Components and hooks, wallet transport mocked | [`account-feature-index.test.tsx`](features/account/account-feature-index.test.tsx) |
-| **L3** | The built app, a real emulator, a real wallet | [`e2e/fakewallet.sh`](e2e/fakewallet.sh)                                            |
+For development: `./gradlew assembleDebug`, install it, then `npm run dev`. `EXPO_PUBLIC_API_URL=http://localhost:3220` points a development build at a local circe server through `adb reverse tcp:3220 tcp:3220`.
 
-**L1** tests import a function and assert on its output — the formatting helpers in [`utils/`](utils) are the whole of it, because that is the whole of this template's logic that does not need React.
+## Checks
 
-Transaction building is deliberately _not_ tested at L1. Building the memo instruction is a single call into [`@solana-program/memo`](https://www.npmjs.com/package/@solana-program/memo); wrapping it in a function just to unit test it would only assert that a dependency and a template string work. What is worth pinning is that pressing the button hands the wallet the right instruction, and that is an L2 assertion. Extract a helper when a transaction grows logic of its own — branching, several instructions, computed amounts — and test it at L1 then.
-
-**L3** tests are the only ones that prove the app can actually talk to a wallet, because they are the only ones that do not mock the transport. They drive the emulator through `adb`, hand off to [fakewallet](https://github.com/solana-mobile/mobile-wallet-adapter), and come back — including the paths where the wallet declines or fails, which is where unhandled rejections hide. They need an emulator and a wallet APK, so they sit outside `npm run ci`; see [`e2e/README.md`](e2e/README.md).
+```bash
+npm test
+```
 
 ```bash
 npm run e2e
 ```
 
-**L2** tests render real components and press real buttons. The only thing replaced is the Seeker Connect transport — `useSeekerWallet()` is mocked so that no wallet app is launched and no RPC request leaves the process:
+`npm run e2e` drives the installed app against Solana Mobile's fakewallet: one approval must end in a verified sign-in, and a decline must leave the app disconnected. See `e2e/wallet.sh`.
 
-```tsx
-vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/seeker-wallet-provider')>()),
-  useSeekerWallet: () => wallet.current,
-}))
-```
-
-Everything else — `View`, `Text`, `Button`, React Query, the network provider — is the real implementation. Shared helpers live in [`test/test-utils.tsx`](test/test-utils.tsx): `renderWithProviders` wraps a tree in a fresh React Query client, and `createSeekerWalletMock` builds the stand-in wallet.
-
-### Writing tests
-
-A few conventions worth knowing before you add to the suite.
-
-**`render` is async.** React Native Testing Library v14 returns a promise from `render`, `fireEvent` and `rerender`. Await them, and query through the awaited result rather than the `screen` global:
-
-```tsx
-const screen = await renderWithProviders(<AccountFeatureIndex />)
-await fireEvent.press(screen.getByRole('button', { name: /sign transaction/i }))
-```
-
-The `screen` export is reassigned internally by `render`, which a static ESM import will not observe — so it stays stuck on the "render has not been called" stub. The awaited render result carries the same queries and always works.
-
-**Match button labels case-insensitively.** Android's `Button` uppercases its title, so the rendered text is `SIGN TRANSACTION`. A `/sign transaction/i` regex keeps tests readable and platform-independent. Anchor it (`/^connect$/i`) when one label is a substring of another.
-
-**Prefer roles over text.** `getByRole('button', { name: ... })` asserts the element is actually reachable by assistive technology, which `getByText` does not.
-
-### How it works
-
-[`vitest-native`](https://github.com/danfry1/vitest-native) makes React Native loadable under Vitest: it applies the Babel transform React Native's Flow-typed source needs and mocks the native module boundary. Configuration lives in [`vitest.config.mts`](vitest.config.mts).
-
-Tests execute the real `react-native` package rather than a reimplementation, so the rendered tree contains genuine host components (`RCTView`, `RCTText`) with real accessibility props. The platform is pinned to `android`, matching Mobile Wallet Adapter, and presets supply native mocks for Reanimated, Gesture Handler, Safe Area Context and Async Storage.
-
-The config file uses the `.mts` extension because this package is CommonJS; a plain `vitest.config.ts` would be loaded as CJS and fail.
-
-> React Native Testing Library v14 requires Node 22.13 or newer.
+Where the work stands: `STATUS.md`. What the app still needs from the server: `SERVER-NEEDS.md`.

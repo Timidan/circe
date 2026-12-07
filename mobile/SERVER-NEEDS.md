@@ -52,9 +52,17 @@ The form action `save` links `heldWallet()` to a player it creates and then call
 
 Add `path: number[] | null` to the `week` object: the asset's prices through that week (`pricePaths(round.id, round.starts_at).get(key)`), thinned to 60 points at most. The token card draws it once the week is scoring, the way `Card.scoring.path` does on the web. Five calls per screen, one per pick.
 
-### `you` on `GET /api/rounds/{id}`
+### `you` and `parts` on `GET /api/rounds/{id}`
 
-Add `you: true` to the table row of the cookie's player (after the deadline). Today the app would have to match rows by nickname.
+Add `you: true` to the table row of the cookie's player (after the deadline). Today the app matches rows by nickname.
+
+Add `parts` to each table row after the deadline: what each pick scored under circe's own rules, from `squadScore(s, points).parts`.
+
+```json
+{ "parts": { "blue": { "points": 7.4, "times": 2, "bonus": 0, "void": false } }, "armband": "blue" }
+```
+
+`armband` is the slot that actually wore it (`squadScore(...).captain`), which is the backup when the captain had no price. Without this a token card shows its list points times ×2 or ×3 and cannot show the safety net or a backup taking over; the total above the cards is already the server's.
 
 ## 3. Sparklines in the lists (the lists and pick screens are plainer without it)
 
@@ -83,7 +91,7 @@ The cookie is HTTP-only, so the app cannot drop it itself. A route that clears `
 
 ## 5. Later, not blocking
 
-- **App links.** For `https://circe.timidan.xyz/l/{code}` and `/s/{id}` to open in the app, the server must serve `/.well-known/assetlinks.json` naming package `xyz.timidan.circe` and the SHA-256 of the release signing certificate. I will send the fingerprint once the release key exists. Until then the app opens `circe://l/{code}`.
+- **`/.well-known/assetlinks.json` (wanted before submission).** Wallets check that the app asking to connect really belongs to the site it names. Solana Mobile's fake wallet shows "Status: Verification failed" for circe today, and a real wallet may show a warning in the same place. The file must name package `xyz.timidan.circe` and the SHA-256 of the release signing certificate, with relation `delegate_permission/common.handle_all_urls`. The same file lets `https://circe.timidan.xyz/l/{code}` and `/s/{id}` open in the app. I will write the fingerprint here once the release key exists (it does not yet: builds so far are signed with Android's debug key).
 - **Root config before `seeker-app` is merged** (this session may not edit root config): add `"mobile/**"` to `globalIgnores` in `eslint.config.mjs`, `"mobile"` to `exclude` in `tsconfig.json`, and `mobile` to `.dockerignore`.
 
 ## What already works, for reference
