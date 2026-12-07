@@ -46,7 +46,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ];
 
   return (
-    <main>
+    // `data-wide`: on a very wide screen this page's column grows to hold a third column (globals.css).
+    <main data-wide>
       <LiveRefresh seconds={60} />
       <h1 className="sr-only">{player ? "Your week on circe" : "This week on circe"}</h1>
       {saved && player && (
@@ -67,8 +68,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         Three blocks, in the order you act on a phone: your week, the rail (next week, standings, last result), the
         long lists. On a wide screen the rail sits beside the other two and scrolls with the page.
       */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-x-10">
-        <div className="lg:col-start-1">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-x-10 min-[100rem]:grid-cols-[22rem_minmax(0,1fr)_var(--rail)]">
+        <div className="lg:col-start-1 min-[100rem]:col-start-2">
           {playing && player ? <YourWeek round={playing} player={player} /> : <OpenWeek round={open} player={player} hero delay={0.05} />}
           {!player && (
             <Link href="/#how" className={`mt-1 ${button.link}`}>
@@ -77,7 +78,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </div>
 
-        <div className="mt-12 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <div className="mt-12 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 min-[100rem]:col-start-3">
           {playing && <OpenWeek round={open} player={player} delay={0.1} />}
           {railTabs.length === 1 ? (
             <Panel title={railTabs[0].label} delay={0.15}>
@@ -91,7 +92,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {player && before && <LastResult round={before} player={player} />}
         </div>
 
-        <div className="lg:col-start-1">
+        {/* The markets: under your week, or a column of their own down the left of a very wide screen. */}
+        <div className="lg:col-start-1 min-[100rem]:row-span-2 min-[100rem]:row-start-1 min-[100rem]:[&>section]:mt-0">
           <WeekLists round={open} />
         </div>
       </div>

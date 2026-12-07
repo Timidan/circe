@@ -8,14 +8,15 @@ import { Countdown } from "@/components/countdown";
 import { InviteLink, JoinButton, ShareButton } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live";
+import { Race } from "@/components/race";
 import { Tabs } from "@/components/tabs";
 import { Panel, Section, WalletMark, button, title } from "@/components/ui";
 import { now } from "@/lib/db";
 import { getLeague, leagueFixtures, leagueTable, members, type Row } from "@/lib/leagues";
-import { ensureRound, getRound, openRoundId } from "@/lib/rounds";
+import { ensureRound, getRound, openRoundId, squads } from "@/lib/rounds";
 import type { Rules } from "@/lib/scoring";
 import { currentPlayer } from "@/lib/session";
-import { latestRound } from "@/lib/views";
+import { latestRound, raceOf } from "@/lib/views";
 
 const FORMAT = { classic: "Classic", h2h: "Head to head", survivor: "Survivor" } as const;
 
@@ -55,6 +56,14 @@ export default async function LeaguePage({ params, searchParams }: { params: Pro
   const started = round.status !== "open" && round.id >= league.start_round;
   const rows = started ? leagueTable(league, round) : [];
   const games = started ? leagueFixtures(league, round) : [];
+  // The league's own race: its members' squads, scored by its rules, each line ending on the week's score in the table.
+  const entered = started
+    ? squads(round.id).flatMap((s) => {
+        const row = rows.find((r) => r.player_id === s.player_id);
+        return row ? [{ ...s, total: row.round }] : [];
+      })
+    : [];
+  const field = entered.length > 1 ? raceOf(round, entered, entered.find((s) => s.player_id === player?.id)?.id, "You", league.rules) : null;
   const h = await headers();
   const url = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}/l/${league.code}`;
   const closedSurvivor = league.rules.format === "survivor" && (getRound(league.start_round)?.status ?? "open") !== "open";
@@ -151,6 +160,7 @@ export default async function LeaguePage({ params, searchParams }: { params: Pro
               </nav>
             )}
           </div>
+          {field && <Race round={round} x={field.x} runners={field.runners} className="@container mt-5" />}
           <Tabs
             // A new set of tabs starts on the first one, so a tab that went away never leaves an empty panel.
             key={games.length ? "matches" : "no-matches"}

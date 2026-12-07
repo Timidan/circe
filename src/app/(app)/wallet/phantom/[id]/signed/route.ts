@@ -25,8 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       if (!taken) to = page("ok=elsewhere");
       else {
         jar.delete(PHANTOM_COOKIE);
-        await settleWallet(taken.address);
-        to = taken.back;
+        // A wallet no player owns yet is held for the squad this browser is about to save.
+        to = (await settleWallet(taken.address)).done === "ready" ? "/pick" : taken.back;
       }
     } catch (e) {
       to = page(`fail=${failOf(e)}`);

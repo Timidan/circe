@@ -27,6 +27,8 @@ type Props = {
   /** The coin whose weekly change settles level scores. */
   tieBreak: string | null;
   needsNickname: boolean;
+  /** A wallet this newcomer connected before picking, shortened: it is linked when the squad is saved. */
+  wallet: string | null;
   join: string | null;
   /** The deadline, and the server's time when the page was made, both in unix seconds. */
   until: number;
@@ -59,7 +61,7 @@ const onWide = (change: () => void) => {
  * at the bottom is always the next step; on a wide screen a rail beside the step holds your five, the clock and the
  * button.
  */
-export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak, needsNickname, join, until, from }: Props) {
+export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak, needsNickname, wallet, join, until, from }: Props) {
   const inPlay = lists.filter((l) => l.assets.length);
   const ROLES = inPlay.length;
   const FINISH = inPlay.length + 1;
@@ -271,7 +273,15 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
             {needsNickname && (
               <label className="mt-8 block lg:mt-6 lg:max-w-xl">
                 <span className="block text-[22px] font-semibold">Your nickname</span>
-                <span className="mt-1 block text-[15px] text-soft">Shown in tables. No account needed.</span>
+                <span className="mt-1 block text-[15px] text-soft">
+                  {wallet ? (
+                    <>
+                      Shown in tables. Your wallet <span className="mono text-chalk">{wallet}</span> becomes your login.
+                    </>
+                  ) : (
+                    "Shown in tables. No account needed."
+                  )}
+                </span>
                 <input name="nickname" required minLength={2} maxLength={20} autoComplete="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} className={`mt-3 ${field}`} />
               </label>
             )}

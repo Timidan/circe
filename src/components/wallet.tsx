@@ -61,7 +61,7 @@ function useWallets() {
   return wallets;
 }
 
-type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string } | { kind: "error"; text: string; detail?: string; newcomer?: boolean };
+type Step = { kind: "choose" } | { kind: "connect" | "sign" | "check"; wallet: string } | { kind: "done"; text: string; pick?: boolean } | { kind: "error"; text: string; detail?: string; newcomer?: boolean };
 
 const rejected = (e: unknown) => /reject|denied|cancel|closed|declin/i.test(e instanceof Error ? e.message : String(e));
 // The phone wallet's error when no app on the phone answers: "Found no installed wallet that supports the mobile wallet protocol."
@@ -69,9 +69,11 @@ const noWalletApp = (e: unknown) =>
   (e as { code?: string } | null)?.code === "ERROR_WALLET_NOT_FOUND" || /no installed wallet/i.test(e instanceof Error ? e.message : "");
 const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const outcome = (result: WalletStep): Step =>
-  result.done
-    ? { kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` }
-    : { kind: "error", text: result.error, newcomer: result.newcomer };
+  result.done === "ready"
+    ? { kind: "done", text: "Wallet connected. Pick your five and it becomes your login.", pick: true }
+    : result.done
+      ? { kind: "done", text: result.done === "linked" ? `Wallet linked to ${result.nickname}.` : `Signed in as ${result.nickname}.` }
+      : { kind: "error", text: result.error, newcomer: result.newcomer };
 
 /**
  * Call circe once the page is back in front. The phone wallet can hand its answer back while the browser is still
@@ -322,9 +324,15 @@ export function WalletConnect({ label = "Connect wallet", compact }: { label?: s
             {step.kind === "done" && (
               <>
                 <p className="mt-2 text-[16px]">{step.text}</p>
-                <button type="button" onClick={() => setStep(null)} className={`mt-4 ${button.primary}`}>
-                  Done
-                </button>
+                {step.pick ? (
+                  <Link href="/pick" onClick={close} className={`mt-4 ${button.primary}`}>
+                    Pick your five
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => setStep(null)} className={`mt-4 ${button.primary}`}>
+                    Done
+                  </button>
+                )}
               </>
             )}
             {step.kind === "error" && (

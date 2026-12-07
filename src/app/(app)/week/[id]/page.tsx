@@ -9,6 +9,7 @@ import { LiveRefresh } from "@/components/live";
 import { Race } from "@/components/race";
 import { Result, WeekState } from "@/components/result";
 import { Timeline } from "@/components/timeline";
+import { TokenLink } from "@/components/token-panel";
 import { Disclaimer, Change, Coin, Panel, Section, Spark, WalletMark, button } from "@/components/ui";
 import { now } from "@/lib/db";
 import { benchmark, getRound, openRoundId, pricePaths, roundAssets, squadOf, table, tieBreakActual, type RoundAsset } from "@/lib/rounds";
@@ -221,7 +222,8 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
           panel: (
             <ol>
               {list.map((a, i) => (
-                <li key={a.key} className={`${PICK_ROW} min-h-14 border-t border-line py-2`}>
+                <li key={a.key} className="border-t border-line">
+                  <TokenLink round={round.id} assetKey={a.key} className={`${PICK_ROW} lift -mx-4 min-h-14 w-[calc(100%+2rem)] px-4 py-2 text-left`}>
                   <span className="num text-[13px] text-soft">{i + 1}</span>
                   <span className="flex min-w-0 items-center gap-3">
                     <Coin src={a.image} name={a.name} size={28} solana={slot === "sol" || slot === "new"} />
@@ -243,6 +245,7 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
                   </span>
                   <Change value={a.moved == null ? null : a.moved * 100} className="text-right text-[13px]" />
                   <span className="num text-right text-[16px] font-semibold">{a.pts ?? ""}</span>
+                  </TokenLink>
                 </li>
               ))}
             </ol>

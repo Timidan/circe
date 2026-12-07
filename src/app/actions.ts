@@ -8,7 +8,7 @@ import { SLOTS } from "@/lib/scoring";
 import { cookies, headers } from "next/headers";
 import { SIGNUPS_PER_HOUR, clientOf, limit } from "@/lib/http";
 import { subscribe, unsubscribe } from "@/lib/push";
-import { claimTransfer, cleanNickname, currentPlayer, insertPlayer, requirePlayer, settleWallet, signIn, transferCode } from "@/lib/session";
+import { claimTransfer, cleanNickname, currentPlayer, dropHeldWallet, heldWallet, insertPlayer, linkWallet, requirePlayer, settleWallet, signIn, transferCode } from "@/lib/session";
 import { challenge, prove, proveSignIn, signInInput } from "@/lib/wallet";
 import { PHANTOM_COOKIE, originOf, phantomTake, startPhantom } from "@/lib/phantom";
 
@@ -29,6 +29,8 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
   try {
     const player = await currentPlayer();
     const client = clientOf(await headers());
+    // A newcomer who connected a wallet before picking: it becomes the new player's wallet.
+    const wallet = player ? null : await heldWallet();
     tx(() => {
       let id = player?.id;
       if (!id) {
@@ -37,6 +39,11 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
         const created = insertPlayer(text(form, "nickname"));
         id = created.player.id;
         token = created.token;
+        try {
+          if (wallet) linkWallet(id, wallet);
+        } catch {
+          // Linked to someone else in the meantime: the squad still saves, and the wallet can be linked from the profile.
+        }
       }
       saveSquad(id, picks, text(form, "captain"), extras);
       if (join) joinLeague(join, id);
@@ -44,7 +51,10 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
   } catch (e) {
     return { error: message(e) };
   }
-  if (token) await signIn(token);
+  if (token) {
+    await signIn(token);
+    await dropHeldWallet();
+  }
   // Back to where the result of the save shows: the league just joined, or the dashboard with the saved five.
   // ("/" is the landing page.) The flag makes that page say so once.
   redirect(join ? `/l/${join.toUpperCase()}?joined=1` : "/app?saved=1");
@@ -100,7 +110,7 @@ export async function useCode(_prev: FormState, form: FormData): Promise<FormSta
   redirect("/app");
 }
 
-export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in"; nickname?: string; newcomer?: boolean };
+export type WalletStep = { error: string; message?: string; done?: "linked" | "signed-in" | "ready"; nickname?: string; newcomer?: boolean };
 // A proven wallet that no player has yet (404): the sheet sends them to pick their five instead of trying again.
 const walletFailed = (e: unknown): WalletStep => ({ error: message(e), newcomer: e instanceof UserError && e.status === 404 });
 

@@ -7,7 +7,8 @@ import { now } from "@/lib/db";
 import { getLeague } from "@/lib/leagues";
 import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf } from "@/lib/rounds";
 import { CHIPS, SLOTS } from "@/lib/scoring";
-import { currentPlayer } from "@/lib/session";
+import { currentPlayer, heldWallet } from "@/lib/session";
+import { short } from "@/lib/time";
 import { SLOT_INFO, ruleOf } from "@/lib/slots";
 import { heldCoins } from "@/lib/wallet";
 
@@ -17,6 +18,8 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
   const round = ensureRound(openRoundId());
   const assets = roundAssets(round.id);
   const mine = player ? squadOf(round.id, player.id) : undefined;
+  // A wallet a newcomer connected before picking: saving the squad links it.
+  const held = player ? null : await heldWallet();
   // A linked wallet's own holdings, so the picker can say which of these the player already owns. Never stored.
   const owned = player?.wallet ? await heldCoins(player.wallet) : null;
   const joining = (await searchParams).join;
@@ -55,6 +58,7 @@ export default async function PickPage({ searchParams }: { searchParams: Promise
           chipsLeft={player ? chipsLeft(player.id, round.id) : (Object.fromEntries(CHIPS.map((c) => [c, 1])) as Record<(typeof CHIPS)[number], number>)}
           tieBreak={assets.find((a) => a.slot === "blue")?.name ?? null}
           needsNickname={!player}
+          wallet={held ? short(held, 4, 4) : null}
           join={league?.code ?? null}
           until={round.starts_at}
           from={now()}

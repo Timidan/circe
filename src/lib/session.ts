@@ -34,12 +34,50 @@ export async function signInWithWallet(address: string): Promise<Player> {
   return player;
 }
 
-/** A proven wallet: linked to the player signed in here, or this browser signed in as the player who owns it. */
-export async function settleWallet(address: string): Promise<{ done: "linked" | "signed-in"; nickname: string }> {
+// A wallet that proved itself before its player exists: a newcomer who connects first and picks after. It is held for
+// an hour against a cookie on their browser and linked when their first squad creates the player.
+const HELD = "lb_wallet";
+const HELD_SECONDS = 3600;
+type Held = { address: string; expires: number };
+// ponytail: in memory, on `globalThis` because Next loads this module more than once; a restart means connecting again.
+const held: Map<string, Held> = ((globalThis as { heldWallets?: Map<string, Held> }).heldWallets ??= new Map());
+
+async function holdWallet(address: string) {
+  const t = now();
+  for (const [k, v] of held) if (v.expires < t) held.delete(k);
+  const token = randomBytes(18).toString("base64url");
+  held.set(token, { address, expires: t + HELD_SECONDS });
+  (await cookies()).set(HELD, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: HELD_SECONDS, path: "/" });
+}
+
+/** The wallet this browser connected before it had a player, if it is still held. */
+export async function heldWallet(): Promise<string | null> {
+  const token = (await cookies()).get(HELD)?.value;
+  const hit = token ? held.get(token) : undefined;
+  return hit && hit.expires >= now() ? hit.address : null;
+}
+
+/** Forget the held wallet once it has been linked. Only callable from a server action or route handler. */
+export async function dropHeldWallet() {
+  const jar = await cookies();
+  const token = jar.get(HELD)?.value;
+  if (token) held.delete(token);
+  jar.delete(HELD);
+}
+
+/**
+ * A proven wallet: linked to the player signed in here; or this browser signed in as the player who owns it; or, when
+ * nobody owns it yet, held for the player this browser is about to create ("ready").
+ */
+export async function settleWallet(address: string): Promise<{ done: "linked" | "signed-in" | "ready"; nickname: string }> {
   const player = await currentPlayer();
   if (player) {
     linkWallet(player.id, address);
     return { done: "linked", nickname: player.nickname };
+  }
+  if (!db().prepare("SELECT 1 FROM players WHERE wallet = ?").get(address)) {
+    await holdWallet(address);
+    return { done: "ready", nickname: "" };
   }
   return { done: "signed-in", nickname: (await signInWithWallet(address)).nickname };
 }

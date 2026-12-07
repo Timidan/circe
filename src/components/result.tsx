@@ -2,14 +2,16 @@ import type { ReactNode } from "react";
 import { Countdown } from "@/components/countdown";
 import { Flash } from "@/components/flash";
 import { Hand, type Card } from "@/components/hand";
+import { Icon } from "@/components/icons";
 import { Race, type Runner } from "@/components/race";
 import { Timeline } from "@/components/timeline";
 import { TokenLink } from "@/components/token-panel";
-import { Change, Coin, Count } from "@/components/ui";
+import { Change, Coin, Count, SolanaMark } from "@/components/ui";
 import { now } from "@/lib/db";
 import { pricePaths, type Points, type Round, type RoundAsset, type Squad } from "@/lib/rounds";
 import { SLOTS, change, squadScore, type Rules } from "@/lib/scoring";
-import { ordinal, percent, timeLeft, usd } from "@/lib/time";
+import { explorerUrl } from "@/lib/seal";
+import { ordinal, percent, short, timeLeft, usd } from "@/lib/time";
 
 /** "Week 2, live, 3 days left" or "Week 1, final". */
 export const weekLine = (r: Round) =>
@@ -90,7 +92,7 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
     // Sized by its column, not the screen: the same week reads as a phone card in a side column and spreads out in a wide one.
     <div className="@container">
       {/* A phone reads down: the score, the five, the race. A wide column sets the race beside the score and the five under both. */}
-      <div className="@3xl:grid @3xl:grid-cols-[17rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-x-10">
+      <div className="@2xl:grid @2xl:grid-cols-[17rem_minmax(0,1fr)] @2xl:items-start @2xl:gap-x-10">
         <div>
           <WeekState round={round} />
           <p className="mt-3 text-[15px] text-soft">
@@ -112,11 +114,20 @@ export function Result({ round, squad, points, assets, place, of, rules, who, un
           {under}
         </div>
 
-        <section aria-label={who ? `${who}'s five` : "Your five"} className="mt-6 @3xl:col-span-2 @3xl:row-start-2">
-          <Hand cards={cards} />
+        <section aria-label={who ? `${who}'s five` : "Your five"} className="mt-6 @2xl:col-span-2 @2xl:row-start-2">
+          <Hand cards={cards} final={final} />
+          {/* The five were fixed at the deadline: the transaction that fixed them, one tap away. */}
+          {round.seal_tx && (
+            <a href={explorerUrl(round.seal_tx)} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-2 text-[13px] text-soft transition-colors hover:text-chalk">
+              <SolanaMark size={14} />
+              Sealed at the deadline
+              <span className="mono">{short(round.seal_tx, 6, 4)}</span>
+              <Icon name="external" size={15} />
+            </a>
+          )}
         </section>
 
-        {race && <Race round={round} x={race.x} runners={race.runners} className="mt-7 @3xl:col-start-2 @3xl:row-start-1 @3xl:mt-1" />}
+        {race && <Race round={round} x={race.x} runners={race.runners} className="mt-7 @2xl:col-start-2 @2xl:row-start-1 @2xl:mt-1" />}
       </div>
 
       {/* Each pick against its own list: the place is what scores, so the best and the middle of the list sit beside it. */}

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { TopNav } from "@/components/nav";
-import { WalletAvatar } from "@/components/ui";
+import { Network, WalletAvatar } from "@/components/ui";
+import { networkName } from "@/lib/seal";
 import { currentPlayer } from "@/lib/session";
 
 /**
@@ -23,10 +24,14 @@ export async function TopBar() {
       Sign in
     </Link>
   );
+  // The mark, and beside it the Solana network each week is sealed on, when that is not mainnet.
   const home = (
-    <Link href="/app" aria-label="circe, this week" className="flex min-h-11 items-center">
-      <Logo />
-    </Link>
+    <div className="flex items-center gap-4">
+      <Link href="/app" aria-label="circe, this week" className="flex min-h-11 items-center">
+        <Logo />
+      </Link>
+      <Network name={networkName()} />
+    </div>
   );
   return (
     <>

@@ -97,6 +97,13 @@ body {
   border-radius: 18px;
   background: var(--color-pitch);
 }
+/* The dashboard has a third column on a very wide screen, so there the app's column (and its header) run wider. */
+@media (min-width: 100rem) {
+  :root:has(main[data-wide]) .working {
+    max-width: calc(95rem + 2 * var(--gutter));
+  }
+}
+
 /* A box inside a box is one step lighter again, so a card in a panel still reads as a card. */
 .card .card {
   background: var(--color-raised);
@@ -152,6 +159,10 @@ body {
 /* A line that draws itself once, left to right, the way the week happened: the week chart and the small charts. */
 .arc-draw {
   stroke-dasharray: 1 1;
+}
+/* `html.on` is set before the first paint, and only when the page is in front (layout.tsx). A page opened in the
+   background, or one whose script never ran, shows every line and number at its final state instead of its first frame. */
+html.on .arc-draw {
   animation: arc-draw var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) backwards;
 }
 @keyframes arc-draw {
@@ -168,6 +179,8 @@ body {
 }
 .count {
   counter-reset: whole var(--whole);
+}
+html.on .count {
   animation: count var(--t, 1.4s) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
 }
 .count::before {
@@ -200,7 +213,7 @@ body {
 }
 
 /* Sections arrive in order, a beat apart. */
-.rise {
+html.on .rise {
   animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
 }
 html.seen .rise {
@@ -212,6 +225,26 @@ html.seen .rise {
     transform: translateY(14px);
   }
 }
+/* The five arrive like a hand being dealt, once a visit. A finished week turns its cards over one at a time: the result. */
+html.on:not(.seen) .hand > li {
+  animation: deal 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 70ms + 0.1s) backwards;
+}
+html.on:not(.seen) .hand[data-final] > li {
+  animation: turn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 240ms + 0.2s) backwards;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(80deg);
+  }
+}
+
 /* A chosen pick: the tick draws itself into the circle, quick and once. */
 .tick path {
   stroke-dasharray: 1 1;

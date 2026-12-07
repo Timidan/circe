@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Flash } from "@/components/flash";
 import { TokenLink } from "@/components/token-panel";
 import { Coin, MovePill, Spark } from "@/components/ui";
@@ -20,11 +21,11 @@ export type Card = {
   scoring?: { at: number | null; size: number; points: number; moved: number | null; path: number[] | null };
 };
 
-function PickCard({ c }: { c: Card }) {
+function PickCard({ c, i }: { c: Card; i: number }) {
   const s = c.scoring;
   return (
     // As wide as a little under half a phone, so the next card always shows at the edge and says there is more.
-    <li className="w-[9.75rem] shrink-0 snap-start @2xl:w-auto">
+    <li className="w-[9.75rem] shrink-0 snap-start @2xl:w-auto" style={{ "--i": i } as CSSProperties}>
       <TokenLink round={c.round} assetKey={c.assetKey} className="card lift flex h-full w-full flex-col p-3.5 text-left">
         <span className="flex items-start justify-between gap-2">
           <span className="relative flex">
@@ -59,12 +60,12 @@ function PickCard({ c }: { c: Card }) {
 }
 
 /** The five, side by side: a row to swipe on a phone, five across when the column has the room. */
-export function Hand({ cards, className = "" }: { cards: Card[]; className?: string }) {
+export function Hand({ cards, final, className = "" }: { cards: Card[]; /** A finished week: its cards turn over one at a time, once a visit. */ final?: boolean; className?: string }) {
   return (
     <div className={`@container ${className}`}>
-      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] in-[.card]:-mx-5 in-[.card]:scroll-px-5 in-[.card]:px-5 @2xl:mx-0 @2xl:grid @2xl:grid-cols-5 @2xl:overflow-visible @2xl:px-0 in-[.card]:@2xl:mx-0 in-[.card]:@2xl:px-0">
-        {cards.map((c) => (
-          <PickCard key={c.slot} c={c} />
+      <ul data-final={final || undefined} className="hand -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] in-[.card]:-mx-5 in-[.card]:scroll-px-5 in-[.card]:px-5 @2xl:mx-0 @2xl:grid @2xl:grid-cols-5 @2xl:overflow-visible @2xl:px-0 in-[.card]:@2xl:mx-0 in-[.card]:@2xl:px-0">
+        {cards.map((c, i) => (
+          <PickCard key={c.slot} c={c} i={i} />
         ))}
       </ul>
     </div>

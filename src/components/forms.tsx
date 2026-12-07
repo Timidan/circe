@@ -227,7 +227,7 @@ const bytes = (h: string) => Uint8Array.from(h.match(/../g)!.map((x) => parseInt
 
 /** Re-does the seal arithmetic in this browser: the squad hashes to its fingerprint, and the fingerprint leads to the root. */
 export function ProofCheck({ squadId, explorer }: { squadId: string; explorer: string | null }) {
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string; leaf?: string; root?: string; steps?: number } | null>(null);
   async function check() {
     try {
       const p = (await fetch(`/api/squads/${squadId}/proof`).then((r) => r.json())) as Proof;
@@ -239,11 +239,17 @@ export function ProofCheck({ squadId, explorer }: { squadId: string; explorer: s
         node = new Uint8Array(await sha(new Uint8Array(step.left ? [...other, ...node] : [...node, ...other])));
       }
       const ok = leaf === p.leaf && hex(node.buffer) === p.root;
-      setResult({ ok, text: ok ? `Your squad is in the sealed set. Root ${p.root!.slice(0, 12)}…` : "This squad does not match the sealed set." });
+      setResult(ok ? { ok, text: "Your squad is in the sealed set.", leaf, root: p.root!, steps: p.path.length } : { ok, text: "This squad does not match the sealed set." });
     } catch {
       setResult({ ok: false, text: "Could not check here. Check the proof below by hand." });
     }
   }
+  const mark = (
+    <span aria-hidden="true" className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full bg-up text-ink">
+      <Icon name="check" size={14} />
+    </span>
+  );
+  const line = <span aria-hidden="true" className="absolute top-6 bottom-0 left-[11px] w-0.5 bg-line" />;
   return (
     <div>
       <button type="button" onClick={check} className={`${secondary} gap-2`}>
@@ -251,16 +257,53 @@ export function ProofCheck({ squadId, explorer }: { squadId: string; explorer: s
         Check my squad
       </button>
       {result && (
-        <p aria-live="polite" className="mt-2 text-[15px] font-semibold">
+        <p aria-live="polite" className="mt-3 text-[15px] font-semibold">
           {result.ok ? "Matches. " : "Does not match. "}
           <span className="font-normal">{result.text}</span>
         </p>
+      )}
+      {/* The check, drawn as the path it took: your squad, up the tree to the week's root, and the root on Solana. */}
+      {result?.ok && result.leaf && result.root && (
+        <ol className="mt-3">
+          <li className="relative flex gap-3 pb-4">
+            {line}
+            {mark}
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">Your squad</span>
+              <span className="mono block truncate text-[13px] text-soft">fingerprint {result.leaf.slice(0, 10)}…{result.leaf.slice(-6)}</span>
+            </span>
+          </li>
+          <li className="relative flex gap-3 pb-4">
+            {line}
+            {mark}
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">The week&apos;s root</span>
+              <span className="mono block truncate text-[13px] text-soft">
+                {result.steps === 0 ? "the only squad" : `${result.steps} ${result.steps === 1 ? "step" : "steps"} up the tree`} · {result.root.slice(0, 10)}…{result.root.slice(-6)}
+              </span>
+            </span>
+          </li>
+          <li className="relative flex gap-3">
+            {mark}
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">On Solana</span>
+              {explorer ? (
+                <a className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-soft underline underline-offset-4 hover:text-chalk" href={explorer} rel="noreferrer" target="_blank">
+                  The transaction that carries this root
+                  <Icon name="external" size={15} />
+                </a>
+              ) : (
+                <span className="block text-[13px] text-soft">Being sent</span>
+              )}
+            </span>
+          </li>
+        </ol>
       )}
       <p className="mt-2 text-[14px]">
         <a className="underline underline-offset-4" href={`/api/squads/${squadId}/proof`}>
           The proof
         </a>
-        {explorer && (
+        {explorer && !result?.ok && (
           <>
             {" · "}
             <a className="underline underline-offset-4" href={explorer} rel="noreferrer" target="_blank">

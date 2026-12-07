@@ -11,7 +11,7 @@ import { chipsLeft, ensureRound, getRound, openRoundId, squadOf, streak, table }
 import { pushKey } from "@/lib/push";
 import { CHIP_NAME } from "@/lib/scoring";
 import { explorerUrl } from "@/lib/seal";
-import { currentPlayer } from "@/lib/session";
+import { currentPlayer, heldWallet } from "@/lib/session";
 import { ordinal, short } from "@/lib/time";
 import { trophiesOf } from "@/lib/trophies";
 import { latestRound, seasonSoFar } from "@/lib/views";
@@ -41,6 +41,8 @@ export default async function Me() {
   const season = player ? await seasonSoFar(player.id) : null;
   const weeks = player ? await weeksOf(player.id, latest.id) : [];
   const trophies = player ? trophiesOf(player.id) : [];
+  // A wallet connected before any squad: shown as connected, with the next step.
+  const held = player ? null : await heldWallet();
   const row = "flex min-h-14 items-center justify-between gap-3 border-t border-line";
   return (
     <main>
@@ -149,13 +151,19 @@ export default async function Me() {
             {trophies.length > 0 && (
               <Section delay={0.13} className="mt-12">
                 <h2 className="text-[22px] font-semibold">Trophies</h2>
-                <ul className="mt-3 lg:max-w-[27.5rem]">
+                {/* A shelf: one cup per win, in a row to swipe on a phone. The cup is drawn in Solana's gradient. */}
+                <ul className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
                   {trophies.map((t) => (
-                    <li key={`${t.kind}-${t.round_id}-${t.league_id}`} className={row}>
-                      <span className="min-w-0 truncate text-[16px]">
-                        {t.kind === "season" ? `Season ${seasonOf(t.round_id)}` : `Week ${t.round_id}`}, {t.league ?? "all of circe"}
+                    <li key={`${t.kind}-${t.round_id}-${t.league_id}`} className="card flex w-[9.75rem] shrink-0 snap-start flex-col p-3.5">
+                      <Icon name="leagues" size={32} className="[&_*]:stroke-[url(#sol-g)]" />
+                      <span className="mt-3 text-[16px] font-semibold">{t.kind === "season" ? `Season ${seasonOf(t.round_id)}` : `Week ${t.round_id}`}</span>
+                      <span className="truncate text-[13px] text-soft" title={t.league ?? undefined}>
+                        {t.league ?? "All of circe"}
                       </span>
-                      <span className="num shrink-0 text-[15px] font-semibold">{t.points.toFixed(1)}</span>
+                      <span className="mt-3">
+                        <span className="display num text-[26px]">{t.points.toFixed(1)}</span>
+                        <span className="ml-1 text-[13px] text-soft">points</span>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -211,23 +219,44 @@ export default async function Me() {
           </div>
         </div>
       ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-10">
+        <>
           <Section className="mt-0 lg:mt-0">
-            <h1 className={title}>Already playing?</h1>
-            <p className="mt-1 text-[15px] text-soft">Sign in with your wallet or a code.</p>
+            <h1 className={title}>Sign in</h1>
+            <p className="mt-1 text-[15px] text-soft">With a wallet or with a nickname. Both are free.</p>
           </Section>
-          <div className="mt-6 lg:mt-0">
-            <Panel delay={0.1}>
-              <WalletConnect label="Sign in with your wallet" />
-              <div className="-mx-5 mt-5 border-t border-line px-5 pt-4">
-                <CodeForm />
-              </div>
+          {/* Two ways in, drawn with the same weight: neither is the lesser one. */}
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <Panel title="With a wallet" delay={0.1}>
+              {held ? (
+                <>
+                  <p className="text-[15px]">
+                    Connected: <span className="mono font-semibold">{short(held, 6, 6)}</span>
+                  </p>
+                  <p className="mt-1 mb-4 text-[14px] text-soft">Pick your five and it becomes your login.</p>
+                  <Link href="/pick" className={`w-full ${button.secondary}`}>
+                    Pick your five
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p className="mb-4 text-[14px] text-soft">Phantom, Solflare or any Solana wallet. One free signature, no transaction.</p>
+                  <WalletConnect label="Continue with a wallet" />
+                </>
+              )}
             </Panel>
-            <Link href="/pick" className={`mt-4 ${button.link}`}>
-              New here? Pick your five
-            </Link>
+            <Panel title="With a nickname" delay={0.14}>
+              <p className="mb-4 text-[14px] text-soft">No wallet needed. You choose the nickname when you save your five.</p>
+              <Link href="/pick" className={`w-full ${button.secondary}`}>
+                Pick your five
+              </Link>
+            </Panel>
           </div>
-        </div>
+          <div className="mt-4 lg:max-w-[calc(50%-0.5rem)]">
+            <Panel title="Playing on another phone?" delay={0.18}>
+              <CodeForm />
+            </Panel>
+          </div>
+        </>
       )}
     </main>
   );

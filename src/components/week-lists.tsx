@@ -1,5 +1,6 @@
 import { Flash } from "@/components/flash";
 import { Tabs } from "@/components/tabs";
+import { TokenLink } from "@/components/token-panel";
 import { Coin, MovePill, Spark } from "@/components/ui";
 import { roundAssets, type Round } from "@/lib/rounds";
 import { SLOTS, type Slot } from "@/lib/scoring";
@@ -62,7 +63,9 @@ export function WeekLists({ round }: { round: Round }) {
                 {list.map((a) => {
                   const price = a.price_now ?? a.price_listed;
                   return (
-                    <li key={a.key} className={`${ROW} min-h-16 border-t border-line py-2`}>
+                    <li key={a.key} className="border-t border-line">
+                      {/* The whole row opens the asset's panel. */}
+                      <TokenLink round={round.id} assetKey={a.key} className={`${ROW} lift -mx-4 min-h-16 w-[calc(100%+2rem)] px-4 py-2 text-left`}>
                       <span className="flex min-w-0 items-center gap-3">
                         <Coin src={a.image} name={a.name} size={32} solana={slot === "sol" || slot === "new"} />
                         <span className="min-w-0">
@@ -84,6 +87,7 @@ export function WeekLists({ round }: { round: Round }) {
                       <span className="flex justify-end">
                         <MovePill value={a.change_7d} />
                       </span>
+                      </TokenLink>
                     </li>
                   );
                 })}
