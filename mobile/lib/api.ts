@@ -1,0 +1,81 @@
+// circe's own server is the app's only source of data. The Coingecko key lives there, never in the APK.
+// EXPO_PUBLIC_API_URL points a development build at a local server (http://localhost:3220 through `adb reverse`).
+export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'https://circe.timidan.xyz').replace(/\/+$/, '')
+
+/** Coingecko's credit, in the wording and with the link its attribution guide asks for. Shown wherever its data is. */
+export const ATTRIBUTION = 'Powered by Coingecko API'
+export const ATTRIBUTION_URL = 'https://www.coingecko.com/en/api?utm_source=circe&utm_medium=referral'
+
+/** A refusal from the server, in words the player can read (the server writes them). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+/**
+ * One JSON call. The player is a cookie (`lb_player`) that Android's cookie store keeps between launches. The server
+ * refuses a state-changing request whose Origin is another site, so every request names the server's own origin.
+ */
+export async function api<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(API + path, {
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'include',
+      headers: { Accept: 'application/json', Origin: API, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      method: body === undefined ? 'GET' : 'POST',
+    })
+  } catch {
+    throw new ApiError('No connection. Check the network and try again.', 0)
+  }
+  const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null
+  if (!res.ok || !data) throw new ApiError(data?.error ?? 'Something went wrong on our side. Try again.', res.status)
+  return data
+}
+
+export type Slot = 'blue' | 'sol' | 'new' | 'stock' | 'gold'
+export type Chip = 'triple' | 'shield'
+
+export type Asset = {
+  key: string
+  name: string
+  symbol: string
+  image: string | null
+  note: string | null
+  price: number | null
+  change_7d: number | null
+  /** Coingecko's last 7 days, once the server sends it (SERVER-NEEDS.md, 3). */
+  spark?: number[] | null
+}
+
+export type List = { slot: Slot; title: string; rule: string; assets: Asset[] }
+
+export type RoundView = { id: number; season: number; deadline: number; ends_at: number; status: 'open' | 'live' | 'final' }
+
+export type Player = { id: string; nickname: string; wallet?: string | null }
+
+export type OwnSquad = {
+  id: string
+  round: number
+  picks: Partial<Record<Slot, string>>
+  captain: Slot
+  vice: Slot | null
+  chip: Chip | null
+  guess: number | null
+  carried: boolean
+  updated_at: number
+}
+
+/** `GET /api/round`: the week open for picks. */
+export type OpenRound = {
+  /** The server's clock, in seconds. Countdowns run from it, not from the phone's clock. */
+  now: number
+  round: RoundView & { lists_ready: boolean }
+  lists: List[]
+  me: { player: Player; squad: OwnSquad | null; chips: Record<Chip, number>; streak: number } | null
+  attribution: string
+}
