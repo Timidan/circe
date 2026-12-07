@@ -83,7 +83,10 @@ export type OpenRound = {
 export type LeagueRef = { code: string; name: string; rules: Record<string, unknown> }
 
 /** `GET /api/me`: who this phone is. Only `player` is sent for a visitor, as null. */
-export type Me = { player: Player | null; streak?: number; chips?: Record<Chip, number>; leagues?: LeagueRef[] }
+export type Me = { player: Player | null; streak?: number; chips?: Record<Chip, number>; leagues?: LeagueRef[]; trophies?: Trophy[] }
+
+/** A trophy, once the server sends them (SERVER-NEEDS.md, 4). `league` is null for the circe-wide one. */
+export type Trophy = { round: number; league: string | null; kind: 'week' | 'season'; points: number }
 
 /** One row of a week's table. Picks and the rest appear once the deadline has passed. */
 export type TableRow = {
@@ -137,3 +140,28 @@ export function explorerUrl(signature: string, rpc: string): string {
 
 /** "devnet", "testnet" or "" for mainnet: which Solana network a seal was written to. */
 export const networkOf = (rpc: string) => (/devnet/.test(rpc) ? 'devnet' : /testnet/.test(rpc) ? 'testnet' : /mainnet/.test(rpc) ? '' : 'local chain')
+
+export type LeagueRules = { format: 'classic' | 'h2h' | 'survivor'; captain: string; vice: string; chips: boolean; differential: boolean; median: boolean; lives: number }
+
+/** One row of a league's table. Head to head adds the match record; survivor adds lives. */
+export type LeagueRow = {
+  place: number
+  you: boolean
+  nickname: string
+  /** This week's points under the league's rules, once the player has a squad in it. */
+  round: number | null
+  season: number
+  match_points?: number
+  lives_left?: number
+  alive?: boolean
+}
+
+/** `GET /api/leagues/{code}`: a league's table and this week's matches. */
+export type LeagueDetail = {
+  league: { code: string; name: string; rules: LeagueRules; start_round: number; owner: string | null }
+  round: RoundView
+  members: number
+  joined: boolean
+  table: LeagueRow[]
+  fixtures: { home: string; home_points: number | null; away: string | null; away_points: number | null }[]
+}

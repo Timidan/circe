@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { syncClock } from '@/components/ui'
-import { api, ApiError, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
+import { api, ApiError, LeagueDetail, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
 
 /** The week open for picks: its deadline, its five lists and, for a signed-in player, their squad. */
 export function useOpenRound() {
@@ -40,6 +40,16 @@ export function useRace(id: number | undefined) {
     queryFn: () => api<Race>(`/api/rounds/${id}/race`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
     queryKey: ['race', id],
     refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+  })
+}
+
+/** A league's table and this week's matches, as the cookie's player sees it. */
+export function useLeague(code: string | undefined) {
+  return useQuery({
+    enabled: !!code,
+    queryFn: () => api<LeagueDetail>(`/api/leagues/${code}`),
+    queryKey: ['league', code],
     staleTime: 60_000,
   })
 }

@@ -10,6 +10,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="pick" />
+      <Tabs.Screen name="leagues" />
       <Tabs.Screen name="me" />
     </Tabs>
   )
