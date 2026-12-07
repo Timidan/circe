@@ -39,10 +39,10 @@ npx expo prebuild -p android
 ```
 
 ```bash
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true
 ```
 
-The APK is `android/app/build/outputs/apk/release/app-release.apk`.
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. The two flags build for phones only and compress the native libraries, which halves the download; add `x86_64` to the first to run it on an emulator.
 
 For development: `./gradlew assembleDebug`, install it, then `npm run dev`. `EXPO_PUBLIC_API_URL=http://localhost:3220` points a development build at a local circe server through `adb reverse tcp:3220 tcp:3220`.
 
