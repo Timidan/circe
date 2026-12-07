@@ -108,7 +108,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#a97bff"
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "reactCompiler": true,

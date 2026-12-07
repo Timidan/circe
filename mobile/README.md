@@ -45,6 +45,31 @@ cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -Pe
 
 The APK is `android/app/build/outputs/apk/release/app-release.apk`. The two flags build for phones only and compress the native libraries, which halves the download; add `x86_64` to the first to run it on an emulator.
 
+## Sign a release
+
+Without a key of its own, a release build is signed with Android's shared debug key: fine for testing, refused by the Solana dApp Store. The key never goes in the repo. Make one once, and keep it and its passwords somewhere safe; losing it means no update can ever replace the installed app.
+
+```bash
+keytool -genkey -v -keystore ~/circe-release.keystore -alias circe -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then tell Gradle where it is, in `~/.gradle/gradle.properties` on the machine that builds releases (not in this repo):
+
+```
+CIRCE_STORE_FILE=/home/you/circe-release.keystore
+CIRCE_STORE_PASSWORD=...
+CIRCE_KEY_ALIAS=circe
+CIRCE_KEY_PASSWORD=...
+```
+
+`plugins/with-release-signing.js` writes the signing into the generated Android project, so run `npx expo prebuild -p android` after changing `app.json`. Check which key signed an APK, and read the fingerprint the site's asset-links file needs:
+
+```bash
+~/Android/Sdk/build-tools/37.0.0/apksigner verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+```
+
+`npx solana-mobile@latest release check .` runs Solana Mobile's own readiness check for the dApp Store.
+
 For development: `./gradlew assembleDebug`, install it, then `npm run dev`. `EXPO_PUBLIC_API_URL=http://localhost:3220` points a development build at a local circe server through `adb reverse tcp:3220 tcp:3220`.
 
 ## Checks

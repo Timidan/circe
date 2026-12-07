@@ -41,6 +41,7 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 | A new player is still signed in after the app is killed 1.5 s after saving | Development build, local server |
 | Reminders are scheduled a day and two hours before the next deadline | Android's alarm list on the virtual device |
 | The wallet card reads the Seeker Genesis Token and the `.skr` name from mainnet | "Not held" and no name for the fake wallet, on the release build; the same two reads from Node |
+| Solana Mobile's own checks | `npx solana-mobile doctor`: ready. `release check`: every item passes except signing, which it cannot read until a real key is set |
 | The APK asks only for internet, network state, vibration, notifications, boot (to keep reminders) and wake lock | `aapt2 dump badging` on the phone APK |
 
 ## Motion
@@ -73,7 +74,7 @@ Against Lasseter's principles, as the owner's rule asks:
 - **Appeal:** the mark's flight is the one signature move.
 - **Not used:** nothing loops, nothing glows, and no content waits on an animation to exist.
 
-**Sleek (the design tool the owner asked for) was not used.** It needs the owner to approve a sign-in link; the link was shown and expired after 15 minutes. A free account covers about one design run; more needs its Pro plan ($49 a month, or $30 a month billed yearly). Say the word and a fresh link is one command away.
+**Sleek (a design tool) was not used.** The owner asked for it, its sign-in link expired unapproved, and on 7 Dec the owner chose to skip it once the motion was in.
 
 ## Not verified
 
@@ -93,13 +94,14 @@ Against Lasseter's principles, as the owner's rule asks:
 
 ## Decisions for the owner
 
-1. **Release key.** Who makes and holds the keystore? It must exist before the first GitHub release: the asset-links fingerprint and the dApp Store both depend on it, and changing it later forces every tester to reinstall. It stays out of git.
+1. **Release key.** Only you can make and hold it. The build is ready for it: `plugins/with-release-signing.js` signs a release with your key when four Gradle properties are set (README, "Sign a release"), proven with a throwaway test key that was then deleted. Without them the build uses Android's debug key, as now. The key must exist before the first GitHub release: the asset-links fingerprint and the dApp Store both depend on it, and changing it later forces every tester to reinstall.
 2. **Track.** Seeker or Consumer is decided at submission. As of now the APK is a real native app with the wallet flow working on an emulator; the open risk is real hardware.
 3. **Try it on your phone with Phantom.** That is the single most useful check left, and only you can do it.
 
 ## Where things are
 
 - **Code:** `/home/timidan/Desktop/longball-seeker`, branch `seeker-app`, a git worktree of circe cut from `redesign`. Only `mobile/` is touched. (The worktree the app first gave the session belongs to the `~/.config` dotfiles repo; nothing was committed there.)
+- **Disk:** the machine is at 96% (31 GB free). This work holds about 23 GB: `~/.gradle` 7 GB, `~/Android` 8 GB, `~/.android` 2.4 GB, `mobile/node_modules` with its native build folders 5.3 GB.
 - **Toolchain, user level, no sudo:** JDK 17 at `~/.jdks/temurin-17`; Android SDK at `~/Android/Sdk` (platform 37.0, build-tools 37.0.0, NDK 27.1.12297006, CMake, emulator, Android 36 image). Installing it accepted Google's Android SDK licence.
 - **Virtual device:** `circe` (Pixel 7, Android 16), with the fake wallet installed.
 - **Template:** `expo-kit-minimal` from `npx solana-mobile@latest create`; commit `cf38abc` is the untouched scaffold.
@@ -126,6 +128,5 @@ cd ~/Desktop/longball-seeker/mobile/android && ./gradlew assembleRelease -Preact
 
 1. Owner installs the phone APK and tries Connect wallet with Phantom on devnet.
 2. Lead adds the routes in `SERVER-NEEDS.md` (1 and 2 first); then remove the phone-only fallback, draw the race, and re-run `npm run e2e`.
-3. A design pass in Sleek, if the owner approves its sign-in.
-4. The widget if time allows.
+3. The widget if time allows.
 5. Release key, GitHub release, video, README screenshots.
