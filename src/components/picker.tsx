@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { save } from "@/app/actions";
 import { Countdown } from "@/components/countdown";
 import { Coin, MovePill, Panel, Spark, button, title } from "@/components/ui";
@@ -42,10 +42,9 @@ const field = "h-12 w-full rounded-[12px] border border-edge bg-night px-3 text-
 // The list's columns on a wide screen: choice, asset, price, 7-day chart, move. Header and rows share them; one
 // heading covers the chart and the move, both the last 7 days.
 const COLS = "lg:grid lg:grid-cols-[24px_minmax(0,2fr)_minmax(92px,1fr)_minmax(120px,1fr)_80px] lg:gap-3 xl:gap-6";
-// A step in the track along the top of a phone, drawn like a tab: a lighter block where you are, white once it holds
-// a pick, grey while it is empty. The unseen area makes each one 44px tall for a finger.
-const stepChip = (on: boolean, done = false) =>
-  `relative flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] px-3 text-[14px] font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1 ${on ? "bg-chalk/16 text-chalk" : done ? "text-chalk" : "text-soft"}`;
+// The five on a phone: one grey track above the tab bar with a place for each list, and a lighter block on the list you
+// are choosing from. A place shows its pick's logo once it has one, so the squad fills in as you go.
+const DOCK: Record<Slot, string> = { blue: "Blue chip", sol: "Solana", new: "New", stock: "Stock", gold: "Gold" };
 // Tailwind's lg. The wide chart is drawn by size, not hidden by CSS: a chart's fill breaks inside a hidden copy.
 const WIDE = "(min-width: 64rem)";
 const onWide = (change: () => void) => {
@@ -85,14 +84,6 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
   const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false);
   const captainPick = inPlay.find((l) => l.slot === captain);
   const captainCoin = captainPick && pick(captainPick);
-
-  // On a phone the steps scroll sideways: keep the current one in view, also when the page opens on a later step.
-  const steps = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = steps.current;
-    const on = row?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
-  }, [step]);
 
   // All five picked and a captain named: only the review is left.
   const complete = firstGap(picks) < 0 && !!captain;
@@ -156,38 +147,6 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
           </p>
         </div>
 
-        {/* Where you are and what you have picked, on a phone. Each chip jumps to its step. A wide screen has the rail for this. */}
-        <div ref={steps} className="relative -mx-4 mt-2 flex overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
-          <div className="flex shrink-0 gap-0.5 rounded-[12px] bg-chalk/8 p-1">
-            {inPlay.map((l, i) => {
-              const a = pick(l);
-              return (
-                <button key={l.slot} type="button" onClick={() => go(i)} aria-current={step === i ? "step" : undefined} className={stepChip(step === i, !!a)}>
-                  {a && <Coin src={a.image} name={a.name} size={20} />}
-                  {a ? <span className="mono">${a.symbol}</span> : SHORT[l.slot]}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : go(ROLES))}
-              aria-current={step === ROLES ? "step" : undefined}
-              className={stepChip(step === ROLES, !!captainCoin)}
-            >
-              {captainCoin && <Coin src={captainCoin.image} name={captainCoin.name} size={20} />}
-              Captain
-            </button>
-            <button
-              type="button"
-              onClick={() => (firstGap(picks) >= 0 ? setHint("Pick all five first.") : !captain ? setHint("Choose a captain first.") : go(FINISH))}
-              aria-current={step === FINISH ? "step" : undefined}
-              className={stepChip(step === FINISH)}
-            >
-              Review
-            </button>
-          </div>
-        </div>
-
         {list && (
           <section key={list.slot} className="rise mt-5 lg:mt-0">
             <h2 className={title}>{list.title}</h2>
@@ -232,7 +191,15 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     <span className="flex min-w-0 flex-1 items-center gap-3">
                       <Coin src={a.image} name={a.name} size={36} solana={list.slot === "sol" || list.slot === "new"} />
                       <span className="min-w-0 flex-1">
-                        <span className="mono block truncate text-[16px] font-semibold">${a.symbol}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="mono truncate text-[16px] font-semibold">${a.symbol}</span>
+                          {a.held && (
+                            <span title="In your wallet" className="flex shrink-0 text-volt">
+                              <Icon name="wallet" size={16} />
+                              <span className="sr-only">, in your wallet</span>
+                            </span>
+                          )}
+                        </span>
                         <span className="block truncate text-[13px] text-soft">{a.name}</span>
                       </span>
                     </span>
@@ -240,11 +207,8 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
                     <Spark values={a.spark} width={wide ? 120 : 52} height={wide ? 32 : 24} className="max-[359px]:hidden" />
                     <MovePill value={a.change7d} className="lg:justify-self-end" />
                     {/* Its own line under the row, lined up with the symbol: the name column is too narrow on a phone. */}
-                    {(a.held || a.note) && (
-                      <span className="-mt-2 basis-full pb-3 pl-[84px] text-[13px] leading-snug text-soft lg:col-span-4 lg:col-start-2 lg:mt-[-10px] lg:pl-12">
-                        {a.held && <span className="font-semibold text-volt">In your wallet{a.note ? ". " : ""}</span>}
-                        {a.note}
-                      </span>
+                    {a.note && (
+                      <span className="-mt-2 basis-full pb-3 pl-[84px] text-[13px] leading-snug text-soft lg:col-span-4 lg:col-start-2 lg:mt-[-10px] lg:pl-12">{a.note}</span>
                     )}
                   </button>
                 );
@@ -450,28 +414,57 @@ export function Picker({ round, lists, initial, chipsLeft, seasonWeeks, tieBreak
           The next step: pinned above the tab bar on a phone so it is always under the thumb; at the foot of the rail on
           a wide screen. It is only there when there is a step to take or something to say.
         */}
-        {(step === FINISH || ready || hint || state.error) && (
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-night px-(--gutter) pt-2 pb-3 lg:static lg:bg-transparent lg:p-0 lg:pt-2">
-            <div className="mx-auto max-w-md">
-              {(hint || state.error) && (
-                <p role="alert" className="mb-2 text-center text-[15px] font-semibold text-down">
-                  {hint || state.error}
-                </p>
-              )}
-              {step === FINISH ? (
-                <button type="submit" disabled={pending} className={button.primary}>
-                  {pending ? "Saving" : join ? "Save and join" : "Save your five"}
-                </button>
-              ) : (
-                ready && (
+        {/* On a phone the five are always in reach: they sit in a dock above the tab bar, and the next step joins them when there is one. */}
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-line bg-night px-(--gutter) pt-2 pb-2 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:pt-2">
+          <div className="mx-auto max-w-md">
+            {(hint || state.error) && (
+              <p role="alert" className="mb-2 text-center text-[15px] font-semibold text-down">
+                {hint || state.error}
+              </p>
+            )}
+            <div className="flex gap-0.5 rounded-[14px] bg-chalk/8 p-1 lg:hidden">
+              {inPlay.map((l, i) => {
+                const a = pick(l);
+                const role = roleOf(l.slot);
+                return (
+                  <button
+                    key={l.slot}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-current={step === i ? "step" : undefined}
+                    aria-label={a ? `${l.title}: ${a.name}${role === "captain" ? ", captain" : ""}` : `${l.title}: not picked`}
+                    className={`flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] transition-colors ${step === i ? "bg-chalk/16" : ""}`}
+                  >
+                    {a ? (
+                      // Keyed by the pick, so a place pops each time it is filled or changed.
+                      <span key={a.key} className="pop flex">
+                        <Coin src={a.image} name={a.name} size={26} ring={role} />
+                      </span>
+                    ) : (
+                      <span aria-hidden="true" className="size-[26px] rounded-full border border-dashed border-edge" />
+                    )}
+                    <span className={`w-full truncate px-0.5 text-center text-[12px] leading-4 ${a ? "mono font-semibold text-chalk" : step === i ? "text-chalk" : "text-soft"}`}>
+                      {a ? `$${a.symbol}` : DOCK[l.slot]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {(step === FINISH || ready) && (
+              <div className="mt-2 lg:mt-0">
+                {step === FINISH ? (
+                  <button type="submit" disabled={pending} className={button.primary}>
+                    {pending ? "Saving" : join ? "Save and join" : "Save your five"}
+                  </button>
+                ) : (
                   <button type="button" onClick={next} className={button.primary}>
                     {nextLabel}
                   </button>
-                )
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </Panel>
     </form>
   );
