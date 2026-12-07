@@ -9,45 +9,8 @@
     "react-native",
     "solana-kit"
   ],
-  "create-solana-dapp": {
-    "options": {
-      "keep-example": {
-        "default": true,
-        "description": "Keep the example account and network screens",
-        "group": "example",
-        "instructions": [
-          "Verify your Android development environment:",
-          "+npx -y solana-mobile@latest doctor",
-          "Build the Android app locally:",
-          "+{pm} run android",
-          "Remove the example code and start from a blank app:",
-          "+{pm} run reset-project"
-        ]
-      },
-      "reset-project": {
-        "description": "Start from a blank app instead of the example code",
-        "group": "example",
-        "instructions": [
-          "Verify your Android development environment:",
-          "+npx -y solana-mobile@latest doctor",
-          "Build the Android app locally:",
-          "+{pm} run android",
-          "Edit app/index.tsx to build your first screen.",
-          "Reach for the wallet with useSeekerWallet() from @/components/seeker-wallet-provider."
-        ],
-        "run": "reset-project -- --yes"
-      }
-    },
-    "skills": [
-      "https://github.com/solana-foundation/solana-dev-skill",
-      "https://github.com/solana-mobile/solana-mobile-dev-skill"
-    ],
-    "versions": {
-      "adb": "33.0.0"
-    }
-  },
   "main": "./index.js",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
@@ -55,18 +18,15 @@
     "ci": "tsc --noEmit && npm run lint:check && npm run format:check && npm run test && npm run android:build",
     "dev": "expo start --clear --dev-client --reset-cache",
     "doctor": "npx -y expo-doctor@latest",
-    "e2e": "./e2e/fakewallet.sh",
+    "e2e": "./e2e/wallet.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "ios": "expo run:ios",
     "lint": "expo lint --fix",
     "lint:check": "expo lint",
-    "reset-project": "node ./scripts/reset-project.js",
     "start": "expo start",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest",
-    "web": "expo start --web"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
@@ -76,7 +36,6 @@
     "@react-native-clipboard/clipboard": "^1.16.3",
     "@rn-primitives/dropdown-menu": "^1.2.0",
     "@solana-mobile/seeker-connect-react-native": "^0.2.0",
-    "@solana-program/memo": "^0.15.0",
     "@solana/kit": "^8.4.0",
     "@tanstack/react-query": "^5.90.7",
     "@wallet-ui/react-native-kit": "^4.4.1",
