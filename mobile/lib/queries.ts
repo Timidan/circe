@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { syncClock } from '@/components/ui'
+import { syncReminders } from '@/lib/reminders'
 import { api, ApiError, AssetDetail, LeagueDetail, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
 
 /** The week open for picks: its deadline, its five lists and, for a signed-in player, their squad. */
@@ -8,6 +9,8 @@ export function useOpenRound() {
     queryFn: async () => {
       const round = await api<OpenRound>('/api/round')
       syncClock(round.now)
+      // The phone's own deadline reminders follow what the server just said. A failure here never hides the week.
+      void syncReminders(round).catch(() => {})
       return round
     },
     queryKey: ['round'],

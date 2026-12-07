@@ -8,7 +8,8 @@ import { Screen, WalletAvatar } from '@/components/shell'
 import { Button } from '@/components/ui'
 import { api, Chip, Trophy } from '@/lib/api'
 import { short } from '@/lib/format'
-import { useMe } from '@/lib/queries'
+import { useMe, useOpenRound } from '@/lib/queries'
+import { useReminders } from '@/lib/reminders'
 import { color, type } from '@/lib/theme'
 import { walletSignIn, WalletStep } from '@/lib/wallet'
 
@@ -115,6 +116,32 @@ function Season({ streak, chips }: { streak: number; chips: Record<Chip, number>
   )
 }
 
+/** Deadline reminders for this phone: a word for the state, and the button that changes it. */
+function Reminders() {
+  const { on, set } = useReminders()
+  const round = useOpenRound()
+  const [refused, setRefused] = useState(false)
+  async function toggle() {
+    const ok = await set(!on)
+    setRefused(!ok)
+    // Set (or clear) the phone's reminders now, from the week already on screen.
+    if (ok) void round.refetch()
+  }
+  return (
+    <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 12, padding: 20 }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={type.sans(18, '500')}>Deadline reminders</Text>
+        <Text style={type.sans(15, '500', on ? color.volt : color.soft)}>{on ? 'On' : 'Off'}</Text>
+      </View>
+      <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
+        This phone rings a day before picks close and again two hours before, unless your five are already in.
+      </Text>
+      <Button kind="secondary" title={on ? 'Turn off' : 'Turn on'} onPress={() => void toggle()} />
+      {refused ? <Text style={type.sans(15, '500', color.down)}>Android is blocking notifications for circe. Allow them in Settings, then try again.</Text> : null}
+    </View>
+  )
+}
+
 /** What a player has won: a week's or a season's top score, across circe or in one league. No money, no prize. */
 function Trophies({ trophies }: { trophies: Trophy[] }) {
   return (
@@ -205,6 +232,7 @@ export function MeScreen() {
       <View style={{ gap: 16 }}>
         {player && me.data?.chips ? <Season streak={me.data.streak ?? 0} chips={me.data.chips} /> : null}
         <Wallet />
+        <Reminders />
         {me.data?.trophies?.length ? <Trophies trophies={me.data.trophies} /> : null}
         <Transfer signedIn={!!player} />
       </View>

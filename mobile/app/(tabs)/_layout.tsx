@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router/js-tabs'
 import { TabBar } from '@/components/shell'
+import { useReminderTaps } from '@/lib/reminders'
 import { color } from '@/lib/theme'
 
 export default function TabsLayout() {
+  useReminderTaps()
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.night } }}

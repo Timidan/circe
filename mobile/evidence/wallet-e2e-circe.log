@@ -1,0 +1,8 @@
+=== preflight ===
+  app xyz.timidan.circe, wallet com.solana.mobilewalletadapter.fakewallet, baseline disconnected
+=== connect and sign in ===
+  PASS   one approval connects and signs in, and the signature is verified
+=== decline ===
+  PASS   a decline leaves circe disconnected
+
+=== 2 passed, 0 failed ===

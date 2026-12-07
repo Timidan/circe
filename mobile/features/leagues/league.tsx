@@ -29,7 +29,7 @@ export function LeagueScreen() {
   const games = data?.fixtures.filter((g) => g.away) ?? []
 
   return (
-    <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+    <Screen stack refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
       <Pressable
         accessibilityLabel="Back"
         accessibilityRole="button"

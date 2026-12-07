@@ -15,7 +15,7 @@ export function StandingsScreen() {
   const week = round.data
   const you = week ? mine(week.table, nickname) : -1
   return (
-    <Screen refreshing={round.isRefetching} onRefresh={() => void round.refetch()}>
+    <Screen stack refreshing={round.isRefetching} onRefresh={() => void round.refetch()}>
       <Pressable
         accessibilityLabel="Back"
         accessibilityRole="button"

@@ -91,10 +91,13 @@ export function Screen({
   onRefresh,
   foot,
   scrollRef,
+  stack,
 }: {
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
+  /** A screen pushed over the tabs: with no tab bar under it, it keeps clear of the phone's own gesture bar. */
+  stack?: boolean
   /** For a screen that changes step in place and must return to its top. */
   scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>
   /** Pinned above the tab bar: the one next step, always in reach. */
@@ -102,7 +105,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ backgroundColor: color.night, flex: 1, paddingTop: insets.top }}>
+    <View style={{ backgroundColor: color.night, flex: 1, paddingBottom: stack ? insets.bottom : 0, paddingTop: insets.top }}>
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
