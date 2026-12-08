@@ -163,12 +163,6 @@ export function YourWeek({
             }
           />
         ) : null}
-        <Button
-          kind="secondary"
-          title="Full table"
-          style={{ flex: 1 }}
-          onPress={() => router.navigate(`/week/${round.id}`)}
-        />
       </View>
 
       <View style={{ marginTop: 24 }}>
