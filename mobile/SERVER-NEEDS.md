@@ -6,7 +6,7 @@ Order is the order the app is blocked: 1 and 2 first.
 
 ## 1. Wallet sign-in over JSON (blocks the track's "connect and sign" against the real server)
 
-The app uses Seeker Connect's one-trip sign-in (`SeekerConnect.signIn`, Sign In With Solana over Mobile Wallet Adapter): the wallet connects and signs in one approval. It is the same flow `walletSignIn` and `walletSignedIn` in `src/app/actions.ts` already serve to the phone browser.
+The app signs in on one trip to the wallet over Mobile Wallet Adapter (`authorize` with `sign_in_payload`, Sign In With Solana): the wallet connects and signs in one approval, with the same library and settings as the website on Android. It is the same flow `walletSignIn` and `walletSignedIn` in `src/app/actions.ts` already serve to the phone browser.
 
 ### `POST /api/wallet/sign-in`
 

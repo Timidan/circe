@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Icon, IconName, Mark, SolanaMark } from '@/components/icons'
 import { ease, Press } from '@/components/motion'
-import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { useWallet } from '@/components/wallet-provider'
+import { AppConfig } from '@/constants/app-config'
 import { useMe } from '@/lib/queries'
 import { useSkrName } from '@/lib/seeker'
 import { color, gutter, type } from '@/lib/theme'
@@ -41,18 +42,11 @@ export function WalletAvatar({ address, size = 28 }: { address: string; size?: n
   )
 }
 
-/** Which Solana network a chain id names, said once in the top bar. Nothing here is on mainnet. */
-const NETWORKS: Record<string, string> = {
-  'solana:devnet': 'Devnet',
-  'solana:localnet': 'Local chain',
-  'solana:testnet': 'Testnet',
-}
-
 /** The brand, the network the weeks are sealed on, and who this phone is: a player, a connected wallet, or the way in. */
 export function TopBar() {
-  const { account, chain } = useSeekerWallet()
+  const { address: connected } = useWallet()
   const me = useMe().data?.player
-  const address = me?.wallet ?? account?.address
+  const address = me?.wallet ?? connected
   const skr = useSkrName(address ?? undefined)
   const name = me?.nickname ?? skr ?? (address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null)
   return (
@@ -60,12 +54,10 @@ export function TopBar() {
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
         <Mark size={28} fly />
         <Text style={[type.sans(22, '600'), { letterSpacing: -0.8 }]}>circe</Text>
-        {NETWORKS[chain] ? (
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 8 }}>
-            <SolanaMark size={13} />
-            <Text style={type.small}>{NETWORKS[chain]}</Text>
-          </View>
-        ) : null}
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 8 }}>
+          <SolanaMark size={13} />
+          <Text style={type.small}>{AppConfig.sealNetwork}</Text>
+        </View>
       </View>
       <Press
         accessibilityLabel={name ? `You, ${name}` : 'Connect wallet'}

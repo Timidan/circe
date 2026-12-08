@@ -79,7 +79,7 @@ Against Lasseter's principles, as the owner's rule asks:
 ## Not verified
 
 - **A wallet that does hold a Seeker Genesis Token or a `.skr` name.** Only the "not held" answer has been seen; I know no holder's address to test the other.
-- **A real phone and a real wallet.** Nothing has run on hardware, on a Seeker, or against Phantom, Solflare or the Seed Vault wallet. The native "Sign in with Seeker" button (shown only when Seeker's own wallet is present) has never been drawn.
+- **A real phone and a real wallet.** The owner tried Phantom on their phone on 8 Dec: it opened and never came back. The wallet layer was replaced the same day (README, "Why not Seeker Connect") with the path circe's website uses with Phantom on that phone. The new path passes the fake-wallet test, including a wallet that refuses one-step sign-in. **It has not yet been tried with Phantom.** Nothing has run on a Seeker or against the Seed Vault wallet.
 - **The race chart with real data.** The server has no route for it yet. It was drawn once with sample lines in a development build and looked right; it has never been fed the server's own.
 - **Linking a wallet to a player.** The server has no sign-in route yet, so the app checks the signature on the phone and says "Signature checked on this phone". It links nothing until the lead adds the routes; then the fallback in `lib/wallet.ts` goes.
 - **Saving a squad from the app on production.** Only done against the local server, to keep test players out of production.

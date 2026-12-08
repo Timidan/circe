@@ -2,7 +2,7 @@
 
 The native Android app for [circe](https://circe.timidan.xyz), a free weekly pick-five market game: pick one asset from each of five lists, name a captain, and score by where each pick finishes in its list over seven days. Built for the Seeker Mobile Apps track of Long Tail (Coingecko API x Superteam).
 
-It started from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`, commit `cf38abc` is the untouched scaffold): Expo SDK 58, React Native 0.88, Seeker Connect over Mobile Wallet Adapter.
+It started from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`, commit `cf38abc` is the untouched scaffold): Expo SDK 58, React Native 0.88. The template's wallet layer (Seeker Connect) was replaced on 8 Dec by the plain Mobile Wallet Adapter library that circe's website already uses on Android: Seeker Connect left Phantom stuck on a real phone (see below).
 
 ## What is in it
 
@@ -22,8 +22,8 @@ Every price, list, chart and market fact in the app is Coingecko's. The five lis
 
 ## How Solana Mobile is used
 
-- **Seeker Connect / Mobile Wallet Adapter.** "Connect wallet" on the You screen connects and signs in with one approval in the wallet app (Sign In With Solana). The app checks the answer itself (the message names circe, the address and the request's nonce, and the ed25519 signature is the address's own) before sending it to the server, which links the wallet to the player. A wallet without one-step sign-in falls back to connect and sign message. No transaction is sent and nothing is paid.
-- **Seeker's own wallet** gets Solana Mobile's native "Sign in with Seeker" button; any other wallet app gets circe's own button.
+- **Mobile Wallet Adapter.** "Connect wallet" connects and signs in with one approval in the wallet app (Sign In With Solana), using `@solana-mobile/mobile-wallet-adapter-protocol`, Solana Mobile's own library, with the same settings as circe's website on Android. The app checks the answer itself (the message names circe, the address and the request's nonce, and the ed25519 signature is the address's own) before sending it to the server, which links the wallet to the player. A wallet without one-step sign-in is asked to sign the same message in the same visit. No transaction is sent and nothing is paid, so the wallet is asked for mainnet, which every wallet supports.
+- **Why not Seeker Connect.** The template's Seeker Connect drops the one-step sign-in for wallets on the older protocol, which Phantom uses, and asks for a second request instead. On a real phone Phantom opened and never came back. circe's website had met the same thing and fixed it with the one-step sign-in this app now uses.
 - **Seeker Genesis Token and `.skr` names.** With a wallet connected, the You screen says whether it holds a Seeker Genesis Token and shows its primary `.skr` name in place of the address, read from mainnet with Solana Mobile's own packages. Nothing is signed for either.
 - **Devnet.** Each week's entries and results are sealed on Solana devnet by the server; the app shows both transactions and opens them in Solana Explorer.
 

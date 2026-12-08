@@ -1,10 +1,9 @@
-import { SeekerConnect, SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Icon } from '@/components/icons'
-import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { useWallet } from '@/components/wallet-provider'
 import { Screen, WalletAvatar } from '@/components/shell'
 import { Button } from '@/components/ui'
 import { api, Chip, Trophy } from '@/lib/api'
@@ -23,15 +22,25 @@ const DONE: Record<WalletStep['done'], (nickname: string) => string> = {
   'signed-in': (n) => `Signed in as ${n}`,
 }
 
+/** A wallet adapter failure, in the player's words. The codes are the adapter's own. */
+function failure(e: unknown): string {
+  const code = (e as { code?: string | number } | null)?.code
+  const text = e instanceof Error ? e.message : String(e)
+  if (code === 'ERROR_WALLET_NOT_FOUND') return 'No Solana wallet app on this phone answered. Install Phantom or Solflare, then try again.'
+  if (code === -1 || /declin|reject|cancel|denied/i.test(text)) return 'You closed the request in your wallet. Nothing was signed.'
+  if (code === 'ERROR_SESSION_TIMEOUT' || code === 'ERROR_SESSION_CLOSED' || code === 'ERROR_ASSOCIATION_CANCELLED')
+    return 'The wallet stopped before signing. Open it, unlock it, then try again.'
+  return text || 'The wallet did not answer. Try again.'
+}
+
 /** The wallet: connect and sign in with one approval in the wallet app, or see which wallet this phone holds. */
 function Wallet() {
-  const { account, disconnect, signIn } = useSeekerWallet()
+  const { address, disconnect, signIn } = useWallet()
+  const account = address ? { address } : undefined
   const player = useMe().data?.player
   const skr = useSkrName(account?.address)
   const genesis = useGenesisToken(account?.address)
   const queryClient = useQueryClient()
-  // Which wallet a connection would reach on this phone: Seeker's own, another wallet app, or none.
-  const reach = useQuery({ queryFn: () => SeekerConnect.walletAvailability(), queryKey: ['wallet-reach'] }).data
   const [step, setStep] = useState<WalletStep | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -44,7 +53,7 @@ function Wallet() {
       setStep(await walletSignIn(signIn))
       await queryClient.invalidateQueries()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The wallet did not answer. Try again.')
+      setError(failure(e))
     } finally {
       setBusy(false)
     }
@@ -67,7 +76,7 @@ function Wallet() {
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
             <WalletAvatar address={account.address} size={44} />
             <View style={{ flex: 1 }}>
-              {/* A Seeker's own name reads better than an address; the address stays as the fallback. */}
+              {/* A Seeker's .skr name reads better than an address; the address stays as the fallback. */}
               <Text style={type.mono(16, '500')}>{skr ?? short(account.address, 6, 6)}</Text>
               <Text style={[type.small, step || player?.wallet === account.address ? { color: color.up } : null]}>
                 {step
@@ -113,26 +122,9 @@ function Wallet() {
       ) : (
         <>
           <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
-            {reach === 'none'
-              ? 'No Solana wallet app on this phone. Install one, then come back here.'
-              : 'Sign in with your Solana wallet. Signing is free and sends no transaction.'}
+            Sign in with your Solana wallet. Signing is free and sends no transaction.
           </Text>
-          {reach === 'certified' ? (
-            <SeekerConnectButton
-              enabled={!busy}
-              onPress={() => void connect()}
-              style={{ height: 56 }}
-              testID="sign-in-with-seeker"
-              theme="dark"
-              variant="sign-in"
-            />
-          ) : (
-            <Button
-              disabled={busy || reach === 'none'}
-              title={busy ? 'Waiting for the wallet' : 'Connect wallet'}
-              onPress={() => void connect()}
-            />
-          )}
+          <Button disabled={busy} title={busy ? 'Waiting for the wallet' : 'Connect wallet'} onPress={() => void connect()} />
         </>
       )}
       {error ? <Text style={type.sans(15, '400', color.down)}>{error}</Text> : null}

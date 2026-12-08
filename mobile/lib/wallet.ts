@@ -1,6 +1,7 @@
-import { SeekerSignInPayload, SeekerSignInResult } from '@solana-mobile/seeker-connect-react-native'
+import { SignInPayload } from '@solana-mobile/mobile-wallet-adapter-protocol'
 import { Address, getPublicKeyFromAddress, SignatureBytes, verifySignature } from '@solana/kit'
 import { fromByteArray } from 'react-native-quick-base64'
+import { SignedIn } from '@/components/wallet-provider'
 import { API, api, ApiError } from '@/lib/api'
 
 // Sign in with Solana, in one trip to the wallet: it connects and signs the message in a single approval. No
@@ -17,13 +18,13 @@ export type WalletStep = {
   address: string
 }
 
-type SignIn = (payload: SeekerSignInPayload) => Promise<SeekerSignInResult>
+type SignIn = (payload: SignInPayload) => Promise<SignedIn>
 
 export async function walletSignIn(signIn: SignIn): Promise<WalletStep> {
-  let input: SeekerSignInPayload
+  let input: SignInPayload
   let server = true
   try {
-    input = await api<SeekerSignInPayload>('/api/wallet/sign-in', {})
+    input = await api<SignInPayload>('/api/wallet/sign-in', {})
   } catch (e) {
     if (!(e instanceof ApiError) || e.status !== 404) throw e
     // ponytail: until the server has the routes in SERVER-NEEDS.md (1), the phone writes the request itself and
@@ -42,7 +43,7 @@ export async function walletSignIn(signIn: SignIn): Promise<WalletStep> {
   return { ...step, address: signed.address }
 }
 
-function localInput(): SeekerSignInPayload {
+function localInput(): SignInPayload {
   const host = new URL(API).host
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
   return {
@@ -59,7 +60,7 @@ function localInput(): SeekerSignInPayload {
  * The wallet's answer, checked before it is trusted or sent anywhere: the message names this site, this address and
  * this request's nonce, and the signature over it is the address's own.
  */
-export async function check(input: SeekerSignInPayload, signed: SeekerSignInResult) {
+export async function check(input: SignInPayload, signed: SignedIn) {
   const text = new TextDecoder().decode(signed.signedMessage)
   const [first, second] = text.split('\n')
   const named = first === `${input.domain} wants you to sign in with your Solana account:` && second === signed.address
