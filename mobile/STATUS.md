@@ -1,6 +1,6 @@
 # circe for Android: status
 
-Last updated 7 Dec 2026, about 21:35 Lagos time.
+Last updated 8 Dec 2026, about 01:50 Lagos time.
 
 ## In one line
 
@@ -43,6 +43,12 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 | The wallet card reads the Seeker Genesis Token and the `.skr` name from mainnet | "Not held" and no name for the fake wallet, on the release build; the same two reads from Node |
 | Solana Mobile's own checks | `npx solana-mobile doctor`: ready. `release check`: every item passes except signing, which it cannot read until a real key is set |
 | The APK asks only for internet, network state, vibration, notifications, boot (to keep reminders) and wake lock | `aapt2 dump badging` on the phone APK |
+
+## 8 Dec: Phantom and a leaner home
+
+**Phantom stuck.** The owner tried Connect wallet with Phantom on their phone: Phantom opened and never came back. I had only tested Solana Mobile's test wallet, never Phantom or a Seeker. Seeker Connect, the template's wallet layer, drops the one-step sign-in for wallets on the older adapter protocol, which Phantom uses, and asks for a second request in the same visit; it also asked for devnet and kept the wallet's authorization. circe's website had met a stuck Phantom on the same phone and fixed it with a one-step sign-in on `@solana-mobile/mobile-wallet-adapter-protocol`, mainnet and nothing kept. The app now does exactly that and Seeker Connect is gone. Passes the test wallet, including one that refuses one-step sign-in. **Not yet confirmed with Phantom**: that needs the owner's phone.
+
+**Home.** The owner found it too busy and asked for: what circe is, then the current round, then a peek at the table. A survey of open-source wallet apps' source (Uniswap Wallet, Rainbow, MetaMask Mobile, Backpack; Solana Mobile's own samples) found the same order: status and next action first, a list previewed as 3 to 5 rows with your own rank kept apart, the full list one level down. Home is now one line and one sentence, a round card, and the live week's top three plus your row and a link. The lists moved to Pick, a week's cards, race and seals to its own screen. The You screen opens on the wallet.
 
 ## Motion
 
