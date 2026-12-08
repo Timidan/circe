@@ -26,8 +26,10 @@ const DONE: Record<WalletStep['done'], (nickname: string) => string> = {
 function failure(e: unknown): string {
   const code = (e as { code?: string | number } | null)?.code
   const text = e instanceof Error ? e.message : String(e)
-  if (code === 'ERROR_WALLET_NOT_FOUND') return 'No Solana wallet app on this phone answered. Install Phantom or Solflare, then try again.'
-  if (code === -1 || /declin|reject|cancel|denied/i.test(text)) return 'You closed the request in your wallet. Nothing was signed.'
+  if (code === 'ERROR_WALLET_NOT_FOUND')
+    return 'No Solana wallet app on this phone answered. Install Phantom or Solflare, then try again.'
+  if (code === -1 || /declin|reject|cancel|denied/i.test(text))
+    return 'You closed the request in your wallet. Nothing was signed.'
   if (code === 'ERROR_SESSION_TIMEOUT' || code === 'ERROR_SESSION_CLOSED' || code === 'ERROR_ASSOCIATION_CANCELLED')
     return 'The wallet stopped before signing. Open it, unlock it, then try again.'
   return text || 'The wallet did not answer. Try again.'
@@ -124,7 +126,11 @@ function Wallet() {
           <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
             Sign in with your Solana wallet. Signing is free and sends no transaction.
           </Text>
-          <Button disabled={busy} title={busy ? 'Waiting for the wallet' : 'Connect wallet'} onPress={() => void connect()} />
+          <Button
+            disabled={busy}
+            title={busy ? 'Waiting for the wallet' : 'Connect wallet'}
+            onPress={() => void connect()}
+          />
         </>
       )}
       {error ? <Text style={type.sans(15, '400', color.down)}>{error}</Text> : null}
@@ -305,8 +311,8 @@ export function MeScreen() {
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Text style={[type.display(40), { marginBottom: 20, marginTop: 12 }]}>{player ? player.nickname : 'You'}</Text>
       <View style={{ gap: 16 }}>
-        {player && me.data?.chips ? <Season streak={me.data.streak ?? 0} chips={me.data.chips} /> : null}
         <Wallet />
+        {player && me.data?.chips ? <Season streak={me.data.streak ?? 0} chips={me.data.chips} /> : null}
         <Reminders />
         {me.data?.trophies?.length ? <Trophies trophies={me.data.trophies} /> : null}
         <Transfer signedIn={!!player} />

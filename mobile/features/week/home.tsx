@@ -1,85 +1,175 @@
 import { router } from 'expo-router'
 import { Text, View } from 'react-native'
+import { Icon } from '@/components/icons'
+import { Press, Rise } from '@/components/motion'
 import { Screen } from '@/components/shell'
-import { Button, Countdown, Disclaimer } from '@/components/ui'
-import { WeekLists } from '@/features/lists/week-lists'
-import { Hand } from '@/features/week/hand'
-import { enteredCards, YourWeek } from '@/features/week/your-week'
-import { useOpenRound, useRace, useRound } from '@/lib/queries'
+import { Button, Coin, Countdown, Disclaimer } from '@/components/ui'
+import { onSolana } from '@/features/lists/week-lists'
+import { StandingRow } from '@/features/week/table'
+import { mine } from '@/features/week/your-week'
+import { OpenRound, RoundDetail } from '@/lib/api'
+import { useOpenRound, useRound } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
+// The first screen holds three things, in this order: what circe is, the week you can act on, and a look at the
+// week being played. Everything else is one tap down: the lists in Pick, a week's cards, race and seals on its own
+// screen. The order follows how open-source wallet apps build their home (Uniswap, Rainbow, MetaMask, Backpack):
+// your status and next action first, then a short preview of a list with the whole list one level down.
+
+/** What circe is, in one line a stranger can act on. */
+function WhatItIs() {
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Text style={type.display(34)}>
+        Pick five. <Text style={{ color: color.volt }}>Beat your friends.</Text>
+      </Text>
+      <Text style={[type.sans(16, '400', color.soft), { lineHeight: 23, marginTop: 10 }]}>
+        Each week, pick one from each of five lists of coins, tokens, stocks and gold. The pick that finishes highest in
+        its list over seven days scores most. Free, no wallet needed.
+      </Text>
+    </View>
+  )
+}
+
+/** The week taking picks: its clock, and your five or the way to pick them. */
+function ThisRound({ week }: { week: OpenRound }) {
+  const squad = week.me?.squad
+  const picks = squad
+    ? week.lists.flatMap((l) => {
+        const a = l.assets.find((x) => x.key === squad.picks[l.slot])
+        return a ? [{ a, slot: l.slot }] : []
+      })
+    : []
+  return (
+    <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, marginTop: 28, padding: 20 }}>
+      <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Text style={type.sans(16, '500')}>Week {week.round.id}</Text>
+        <Text style={type.sans(16, '400', color.soft)}>Picks close in</Text>
+        <Countdown until={week.round.deadline} style={type.mono(16)} />
+      </View>
+      {squad ? (
+        <>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {picks.map(({ a, slot }) => {
+              const role = squad.captain === slot ? 'captain' : squad.vice === slot ? 'vice' : undefined
+              return (
+                <View key={slot} style={{ alignItems: 'center', gap: 6, width: '19%' }}>
+                  <View>
+                    <Coin src={a.image} name={a.name} size={44} ring={role} solana={onSolana(slot)} />
+                    {role === 'captain' ? (
+                      <View
+                        style={{
+                          backgroundColor: color.volt,
+                          borderRadius: 6,
+                          paddingHorizontal: 4,
+                          position: 'absolute',
+                          right: -6,
+                          top: -4,
+                        }}
+                      >
+                        <Text style={type.sans(12, '600', color.ink)}>{squad.chip === 'triple' ? '×3' : '×2'}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text numberOfLines={1} style={type.mono(12, '500')}>
+                    ${a.symbol}
+                  </Text>
+                </View>
+              )
+            })}
+          </View>
+          <Text style={type.sans(14, '400', color.soft)}>
+            {squad.carried ? 'Kept from last week. ' : ''}Your five are in. Hidden until the deadline.
+          </Text>
+          <Button kind="secondary" title="Change your five" onPress={() => router.navigate('/pick')} />
+        </>
+      ) : week.round.lists_ready ? (
+        <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
+      ) : (
+        <Text style={type.sans(15, '400', color.soft)}>Lists being prepared. Check back soon.</Text>
+      )}
+    </View>
+  )
+}
+
 /**
- * The first screen, in the order you act: the week in play (your points, your five, the race, its steps on Solana),
- * then the week taking picks (its clock, your five or the way to pick them), then that week's lists with live prices.
+ * The week being played, as a short table: the top three, then your own row if you are further down, and the way to
+ * the whole week. Your row is kept in sight, as wallet apps keep your own rank apart from the list.
  */
+function TablePeek({ week, nickname }: { week: RoundDetail; nickname: string | undefined }) {
+  const { round, table } = week
+  const you = mine(table, nickname)
+  const top = table.slice(0, 3)
+  const open = () => router.navigate(`/week/${round.id}`)
+  return (
+    <View style={{ marginTop: 36 }}>
+      {/* The heading is the link, as in the wallet apps' list previews. */}
+      <Press
+        accessibilityLabel={`Week ${round.id} table`}
+        accessibilityRole="button"
+        depth={0.02}
+        onPress={open}
+        style={{ alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 44 }}
+      >
+        <Text style={type.sans(22, '500')}>Week {round.id}</Text>
+        <Text style={type.sans(16, '500', round.status === 'live' ? color.volt : color.soft)}>
+          {round.status === 'live' ? 'Live' : 'Final'}
+        </Text>
+        {/* No clock here: a live week ends the moment the next week's picks close, which the card above counts down. */}
+        <View style={{ flex: 1 }} />
+        <Icon name="right" size={20} tone={color.soft} />
+      </Press>
+      <View style={{ marginTop: 4 }}>
+        {top.map((row, i) => (
+          <StandingRow key={row.squad_id ?? row.nickname} row={row} you={i === you} first={i === 0} />
+        ))}
+        {you >= 3 ? (
+          <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 8 }}>
+            <StandingRow row={table[you]} you first />
+          </View>
+        ) : null}
+      </View>
+      <Press
+        accessibilityRole="link"
+        depth={0.02}
+        onPress={open}
+        style={{ alignItems: 'center', flexDirection: 'row', gap: 4, minHeight: 44 }}
+      >
+        <Text style={type.sans(15, '500', color.volt)}>
+          See all {table.length} {table.length === 1 ? 'player' : 'players'}
+        </Text>
+        <Icon name="right" size={16} tone={color.volt} />
+      </Press>
+    </View>
+  )
+}
+
 export function HomeScreen() {
   const open = useOpenRound()
   const week = open.data
-  // The week in play is the one before the week taking picks.
+  // The week being played is the one before the week taking picks.
   const playingId = week ? week.round.id - 1 : undefined
   const playing = useRound(playingId)
-  const race = useRace(playing.data ? playingId : undefined)
-  const squad = week?.me?.squad
-  // Both weeks are read before anything is drawn, so the week in play never arrives late and pushes the page down.
+  // Both weeks are read before anything is drawn, so the table never arrives late and pushes the page down.
   const settled = !playingId || playingId < 1 || playing.isFetched
-  const refetch = () => void Promise.all([open.refetch(), playing.refetch(), race.refetch()])
+  const refetch = () => void Promise.all([open.refetch(), playing.refetch()])
 
   return (
-    <Screen
-      refreshing={open.isRefetching || playing.isRefetching}
-      onRefresh={refetch}
-      foot={
-        week && settled && !squad && week.round.lists_ready ? (
-          <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
-        ) : undefined
-      }
-    >
+    <Screen refreshing={open.isRefetching || playing.isRefetching} onRefresh={refetch}>
       {week && settled ? (
         <>
-          {playing.data?.table[0]?.picks ? (
-            <View style={{ marginBottom: 40, marginTop: 12 }}>
-              <YourWeek week={playing.data} race={race.data} nickname={week.me?.player.nickname} />
-            </View>
+          <Rise>
+            <WhatItIs />
+          </Rise>
+          <Rise order={1}>
+            <ThisRound week={week} />
+          </Rise>
+          {playing.data?.table.length ? (
+            <Rise order={2}>
+              <TablePeek week={playing.data} nickname={week.me?.player.nickname} />
+            </Rise>
           ) : null}
-
-          <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-            <Text style={type.sans(16, '500')}>Week {week.round.id}</Text>
-            <Text style={type.sans(16, '400', color.soft)}>Picks close in</Text>
-            <Countdown until={week.round.deadline} style={type.mono(16)} />
-          </View>
-          {squad ? (
-            <View style={{ marginTop: 16 }}>
-              <Hand cards={enteredCards(week.lists, squad)} round={week.round.id} />
-              <Text style={[type.sans(14, '400', color.soft), { marginTop: 12 }]}>
-                {squad.carried ? 'Kept from last week. ' : ''}Hidden until the deadline.
-                {squad.chip ? ` Boost: ${squad.chip === 'triple' ? 'Captain ×3' : 'Safety net'}.` : ''}
-              </Text>
-              <Button
-                kind="secondary"
-                title="Change your five"
-                onPress={() => router.navigate('/pick')}
-                style={{ marginTop: 16 }}
-              />
-            </View>
-          ) : (
-            <>
-              <Text style={[type.display(38), { marginTop: 16 }]}>
-                Pick five from coins, stocks, gold. <Text style={{ color: color.volt }}>Beat your friends.</Text>
-              </Text>
-              <Text style={[type.sans(17, '400', color.soft), { marginTop: 14 }]}>
-                A free weekly game. No wallet needed.
-              </Text>
-            </>
-          )}
-
-          <Text style={[type.sans(22, '500'), { marginBottom: 12, marginTop: 36 }]}>
-            Week {week.round.id} pick lists
-          </Text>
-          <WeekLists
-            lists={week.lists}
-            onOpen={(a) => router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })}
-          />
-          <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 8, paddingTop: 16 }}>
+          <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 28, paddingTop: 16 }}>
             <Disclaimer />
           </View>
         </>
@@ -89,7 +179,7 @@ export function HomeScreen() {
           <Button kind="secondary" title="Try again" onPress={refetch} />
         </View>
       ) : (
-        <Text style={[type.sans(15, '400', color.soft), { marginTop: 32 }]}>Loading this week&apos;s lists</Text>
+        <Text style={[type.sans(15, '400', color.soft), { marginTop: 32 }]}>Loading this week</Text>
       )}
     </Screen>
   )

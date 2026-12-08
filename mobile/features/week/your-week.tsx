@@ -13,11 +13,10 @@ import { color, type } from '@/lib/theme'
 
 const SLOTS: Slot[] = ['blue', 'sol', 'new', 'stock', 'gold']
 
-/** The week's state as a word, in violet while it is being played. */
+/** The week's state as a word, in violet while it is being played. The week's own screen names the week above it. */
 export function WeekState({ round }: { round: RoundView }) {
   return (
     <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <Text style={type.sans(15, '500')}>Week {round.id}</Text>
       {round.status === 'live' ? (
         <>
           <Text style={type.sans(15, '500', color.volt)}>Live</Text>
@@ -65,29 +64,6 @@ function scoringCards(week: RoundDetail, row: TableRow): Card[] {
         slot,
         symbol: a.symbol,
         times,
-      },
-    ]
-  })
-}
-
-/** The five you entered for a week that has not started: each pick's list, price and last 7 days. */
-export function enteredCards(lists: List[], squad: OwnSquad): Card[] {
-  return lists.flatMap((l) => {
-    const a = l.assets.find((x) => x.key === squad.picks[l.slot])
-    if (!a) return []
-    return [
-      {
-        change7d: a.change_7d,
-        image: a.image,
-        key: a.key,
-        list: SLOT_SHORT[l.slot],
-        name: a.name,
-        price: a.price,
-        role: squad.captain === l.slot ? ('captain' as const) : squad.vice === l.slot ? ('vice' as const) : undefined,
-        slot: l.slot,
-        spark: a.spark,
-        symbol: a.symbol,
-        times: squad.chip === 'triple' ? 3 : 2,
       },
     ]
   })
@@ -149,8 +125,8 @@ export function YourWeek({
         </Text>
       ) : null}
       {yours && chase ? <Text style={[type.sans(15, '500'), { marginTop: 12 }]}>{chase}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
-        {yours ? (
+      {yours ? (
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
           <Button
             kind="secondary"
             icon={<Icon name="share" size={20} />}
@@ -162,8 +138,8 @@ export function YourWeek({
               })
             }
           />
-        ) : null}
-      </View>
+        </View>
+      ) : null}
 
       <View style={{ marginTop: 24 }}>
         <Hand cards={cards} round={round.id} />
