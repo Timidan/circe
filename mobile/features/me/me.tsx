@@ -176,15 +176,19 @@ function Season({ streak, chips }: { streak: number; chips: Record<Chip, number>
   )
 }
 
-/** Deadline reminders for this phone: a word for the state, and the button that changes it. */
+/** Local reminders for this phone: deadline alerts and live-week check-ins. */
 function Reminders() {
-  const { on, set } = useReminders()
+  const { on, set, checkins, setCheckins } = useReminders()
   const round = useOpenRound()
   const [refused, setRefused] = useState(false)
-  async function toggle() {
+  async function toggleDeadlines() {
     const ok = await set(!on)
     setRefused(!ok)
-    // Set (or clear) the phone's reminders now, from the week already on screen.
+    if (ok) void round.refetch()
+  }
+  async function toggleCheckins() {
+    const ok = await setCheckins(!checkins)
+    setRefused(!ok)
     if (ok) void round.refetch()
   }
   return (
@@ -196,7 +200,17 @@ function Reminders() {
       <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
         This phone rings a day before picks close and again two hours before, unless your five are already in.
       </Text>
-      <Button kind="secondary" title={on ? 'Turn off' : 'Turn on'} onPress={() => void toggle()} />
+      <Button kind="secondary" title={on ? 'Turn off' : 'Turn on'} onPress={() => void toggleDeadlines()} />
+      <View style={{ borderTopColor: color.line, borderTopWidth: 1, gap: 12, marginTop: 4, paddingTop: 16 }}>
+        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={type.sans(16, '500')}>Live week check-ins</Text>
+          <Text style={type.sans(15, '500', checkins ? color.volt : color.soft)}>{checkins ? 'On' : 'Off'}</Text>
+        </View>
+        <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20 }]}>
+          Mid-week and 6 hours before scoring ends, so you can check how your five moved.
+        </Text>
+        <Button kind="secondary" title={checkins ? 'Turn off' : 'Turn on'} onPress={() => void toggleCheckins()} />
+      </View>
       {refused ? (
         <Text accessibilityRole="alert" style={type.sans(15, '500', color.down)}>
           Android is blocking notifications for circe. Allow them in Settings, then try again.
