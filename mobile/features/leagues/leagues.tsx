@@ -38,7 +38,7 @@ function LeagueLine({ league }: { league: LeagueRef }) {
         : 'Out'
       : you?.round != null
         ? `${ordinal(you.place)} of ${detail.table.length}`
-        : `${detail.members} players`
+        : `${detail.members} ${detail.members === 1 ? 'player' : 'players'}`
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,7 +55,7 @@ function LeagueLine({ league }: { league: LeagueRef }) {
         paddingHorizontal: 16,
       })}
     >
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={type.sans(16, '500')}>
           {league.name}
         </Text>
@@ -100,7 +100,16 @@ export function LeaguesScreen() {
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Text style={[type.display(40), { marginBottom: 16, marginTop: 12 }]}>Leagues</Text>
       {!me.data ? (
-        <Text style={type.sans(15, '400', color.soft)}>{me.isError ? me.error.message : 'Loading your leagues'}</Text>
+        me.isError ? (
+          <View style={{ gap: 16 }}>
+            <Text accessibilityRole="alert" style={type.body}>
+              {me.error.message}
+            </Text>
+            <Button kind="secondary" title="Try again" onPress={() => void me.refetch()} />
+          </View>
+        ) : (
+          <Text style={type.sans(15, '400', color.soft)}>Loading your leagues</Text>
+        )
       ) : !player ? (
         <View style={{ gap: 16 }}>
           <Text style={[type.sans(16, '400', color.soft), { lineHeight: 23 }]}>
@@ -122,7 +131,10 @@ export function LeaguesScreen() {
           <TextInput
             accessibilityLabel="League name"
             maxLength={40}
-            onChangeText={setName}
+            onChangeText={(v) => {
+              setName(v)
+              if (start.isError) start.reset()
+            }}
             placeholder="League name"
             placeholderTextColor="rgba(155,155,155,0.6)"
             style={[field, { marginBottom: 12, marginTop: 12 }]}
@@ -138,7 +150,9 @@ export function LeaguesScreen() {
             {FORMAT_DOES[format]}
           </Text>
           {start.isError ? (
-            <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{start.error.message}</Text>
+            <Text accessibilityRole="alert" style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>
+              {start.error.message}
+            </Text>
           ) : null}
           <Button
             disabled={start.isPending || name.trim().length < 2}
@@ -154,7 +168,10 @@ export function LeaguesScreen() {
               autoCapitalize="characters"
               autoCorrect={false}
               maxLength={8}
-              onChangeText={setCode}
+              onChangeText={(v) => {
+                setCode(v)
+                if (join.isError) join.reset()
+              }}
               placeholder="JVST3E"
               placeholderTextColor="rgba(155,155,155,0.6)"
               style={[
@@ -178,7 +195,9 @@ export function LeaguesScreen() {
             />
           </View>
           {join.isError ? (
-            <Text style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>{join.error.message}</Text>
+            <Text accessibilityRole="alert" style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>
+              {join.error.message}
+            </Text>
           ) : null}
         </>
       )}

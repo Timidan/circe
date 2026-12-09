@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Icon } from '@/components/icons'
 import { Press, Rise } from '@/components/motion'
 import { Screen } from '@/components/shell'
@@ -23,9 +23,9 @@ function WhatItIs() {
       <Text style={type.display(34)}>
         Pick five. <Text style={{ color: color.volt }}>Beat your friends.</Text>
       </Text>
-      <Text style={[type.sans(16, '400', color.soft), { lineHeight: 23, marginTop: 10 }]}>
-        Each week, pick one from each of five lists of coins, tokens, stocks and gold. The pick that finishes highest in
-        its list over seven days scores most. Free, no wallet needed.
+      <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22, marginTop: 8 }]}>
+        Pick one from each of five market lists each week. Highest finisher in its list over seven days scores most.
+        Free.
       </Text>
     </View>
   )
@@ -40,20 +40,44 @@ function ThisRound({ week }: { week: OpenRound }) {
         return a ? [{ a, slot: l.slot }] : []
       })
     : []
+  const statusNotes = squad
+    ? [
+        ...(squad.carried ? ['Kept from last week'] : []),
+        ...(squad.chip === 'shield' ? ['Safety net on'] : []),
+        'Hidden until the deadline',
+      ].join(' · ')
+    : ''
   return (
-    <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, marginTop: 28, padding: 20 }}>
-      <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, marginTop: 24, padding: 20 }}>
+      <View
+        style={{
+          alignItems: 'baseline',
+          columnGap: 12,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          rowGap: 4,
+        }}
+      >
         <Text style={type.sans(16, '500')}>Week {week.round.id}</Text>
-        <Text style={type.sans(16, '400', color.soft)}>Picks close in</Text>
-        <Countdown until={week.round.deadline} style={type.mono(16)} />
+        <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 6 }}>
+          <Text style={type.sans(15, '400', color.soft)}>Picks close in</Text>
+          <Countdown until={week.round.deadline} style={type.mono(15)} />
+        </View>
       </View>
       {squad ? (
         <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
             {picks.map(({ a, slot }) => {
               const role = squad.captain === slot ? 'captain' : squad.vice === slot ? 'vice' : undefined
               return (
-                <View key={slot} style={{ alignItems: 'center', gap: 6, width: '19%' }}>
+                <Press
+                  key={slot}
+                  accessibilityLabel={`${a.name}${role === 'captain' ? ', captain' : role === 'vice' ? ', backup' : ''}`}
+                  accessibilityRole="button"
+                  onPress={() => router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })}
+                  style={{ alignItems: 'center', flex: 1, gap: 6, minHeight: 44, minWidth: 0 }}
+                >
                   <View>
                     <Coin src={a.image} name={a.name} size={44} ring={role} solana={onSolana(slot)} />
                     {role === 'captain' ? (
@@ -67,20 +91,20 @@ function ThisRound({ week }: { week: OpenRound }) {
                           top: -4,
                         }}
                       >
-                        <Text style={type.sans(12, '600', color.ink)}>{squad.chip === 'triple' ? '×3' : '×2'}</Text>
+                        <Text style={[type.sans(12, '600', color.ink), { lineHeight: 16 }]}>
+                          {squad.chip === 'triple' ? '×3' : '×2'}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
-                  <Text numberOfLines={1} style={type.mono(12, '500')}>
+                  <Text numberOfLines={1} style={type.mono(11, '500')}>
                     ${a.symbol}
                   </Text>
-                </View>
+                </Press>
               )
             })}
           </View>
-          <Text style={type.sans(14, '400', color.soft)}>
-            {squad.carried ? 'Kept from last week. ' : ''}Your five are in. Hidden until the deadline.
-          </Text>
+          <Text style={type.sans(14, '400', color.soft)}>{statusNotes}</Text>
           <Button kind="secondary" title="Change your five" onPress={() => router.navigate('/pick')} />
         </>
       ) : week.round.lists_ready ? (
@@ -101,8 +125,9 @@ function TablePeek({ week, nickname }: { week: RoundDetail; nickname: string | u
   const you = mine(table, nickname)
   const top = table.slice(0, 3)
   const open = () => router.navigate(`/week/${round.id}`)
+  const linkLabel = table.length > 3 ? `See all ${table.length} players` : `See week ${round.id}`
   return (
-    <View style={{ marginTop: 36 }}>
+    <View style={{ marginTop: 32 }}>
       {/* The heading is the link, as in the wallet apps' list previews. */}
       <Press
         accessibilityLabel={`Week ${round.id} table`}
@@ -119,25 +144,24 @@ function TablePeek({ week, nickname }: { week: RoundDetail; nickname: string | u
         <View style={{ flex: 1 }} />
         <Icon name="right" size={20} tone={color.soft} />
       </Press>
-      <View style={{ marginTop: 4 }}>
+      <Pressable accessibilityRole="button" onPress={open} style={{ marginTop: 4 }}>
         {top.map((row, i) => (
           <StandingRow key={row.squad_id ?? row.nickname} row={row} you={i === you} first={i === 0} />
         ))}
-        {you >= 3 ? (
+        {you === 3 ? <StandingRow row={table[you]} you /> : null}
+        {you > 3 ? (
           <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 8 }}>
             <StandingRow row={table[you]} you first />
           </View>
         ) : null}
-      </View>
+      </Pressable>
       <Press
         accessibilityRole="link"
         depth={0.02}
         onPress={open}
         style={{ alignItems: 'center', flexDirection: 'row', gap: 4, minHeight: 44 }}
       >
-        <Text style={type.sans(15, '500', color.volt)}>
-          See all {table.length} {table.length === 1 ? 'player' : 'players'}
-        </Text>
+        <Text style={type.sans(15, '500', color.volt)}>{linkLabel}</Text>
         <Icon name="right" size={16} tone={color.volt} />
       </Press>
     </View>
@@ -168,6 +192,13 @@ export function HomeScreen() {
             <Rise order={2}>
               <TablePeek week={playing.data} nickname={week.me?.player.nickname} />
             </Rise>
+          ) : playing.isError ? (
+            <View style={{ gap: 12, marginTop: 32 }}>
+              <Text accessibilityRole="alert" style={type.sans(15, '400', color.soft)}>
+                {playing.error.message}
+              </Text>
+              <Button kind="secondary" title="Try again" onPress={() => void playing.refetch()} />
+            </View>
           ) : null}
           <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 28, paddingTop: 16 }}>
             <Disclaimer />
@@ -175,7 +206,9 @@ export function HomeScreen() {
         </>
       ) : open.isError ? (
         <View style={{ gap: 16, marginTop: 32 }}>
-          <Text style={type.body}>{open.error.message}</Text>
+          <Text accessibilityRole="alert" style={type.body}>
+            {open.error.message}
+          </Text>
           <Button kind="secondary" title="Try again" onPress={refetch} />
         </View>
       ) : (

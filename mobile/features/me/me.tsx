@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -64,11 +65,13 @@ function Wallet() {
   // Arriving from the top bar's Connect wallet: start the flow once for that tap.
   const { connect: asked } = useLocalSearchParams<{ connect?: string }>()
   const answered = useRef<string | undefined>(undefined)
+  const connectRef = useRef(connect)
+  connectRef.current = connect
   useEffect(() => {
-    if (!asked || answered.current === asked || account) return
+    if (!asked || answered.current === asked || address) return
     answered.current = asked
-    void connect()
-  })
+    void connectRef.current()
+  }, [address, asked])
 
   return (
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, padding: 20 }}>
@@ -77,9 +80,11 @@ function Wallet() {
         <>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
             <WalletAvatar address={account.address} size={44} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               {/* A Seeker's .skr name reads better than an address; the address stays as the fallback. */}
-              <Text style={type.mono(16, '500')}>{skr ?? short(account.address, 6, 6)}</Text>
+              <Text numberOfLines={1} style={type.mono(16, '500')}>
+                {skr ?? short(account.address, 6, 6)}
+              </Text>
               <Text style={[type.small, step || player?.wallet === account.address ? { color: color.up } : null]}>
                 {step
                   ? DONE[step.done](step.nickname)
@@ -133,7 +138,11 @@ function Wallet() {
           />
         </>
       )}
-      {error ? <Text style={type.sans(15, '400', color.down)}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={type.sans(15, '400', color.down)}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -189,7 +198,7 @@ function Reminders() {
       </Text>
       <Button kind="secondary" title={on ? 'Turn off' : 'Turn on'} onPress={() => void toggle()} />
       {refused ? (
-        <Text style={type.sans(15, '500', color.down)}>
+        <Text accessibilityRole="alert" style={type.sans(15, '500', color.down)}>
           Android is blocking notifications for circe. Allow them in Settings, then try again.
         </Text>
       ) : null}
@@ -237,6 +246,7 @@ function Trophies({ trophies }: { trophies: Trophy[] }) {
 function Transfer({ signedIn }: { signedIn: boolean }) {
   const queryClient = useQueryClient()
   const [typed, setTyped] = useState('')
+  const [copied, setCopied] = useState(false)
   const make = useMutation({ mutationFn: () => api<{ code: string; expires_at: number }>('/api/me/transfer', {}) })
   const claim = useMutation({
     mutationFn: () => api('/api/me/claim', { code: typed.trim() }),
@@ -245,6 +255,11 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
       return queryClient.invalidateQueries()
     },
   })
+  function copyTransfer(code: string) {
+    Clipboard.setString(code)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
   return (
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 12, padding: 20 }}>
       <Text style={type.sans(18, '500')}>Move to another phone</Text>
@@ -254,6 +269,12 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
             <Text selectable style={[type.mono(28, '500'), { letterSpacing: 2 }]}>
               {make.data.code}
             </Text>
+            <Button
+              kind="secondary"
+              icon={<Icon name={copied ? 'check' : 'copy'} size={18} tone={copied ? color.up : color.chalk} />}
+              title={copied ? 'Copied' : 'Copy code'}
+              onPress={() => copyTransfer(make.data!.code)}
+            />
             <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22 }]}>
               Type this code on the other phone within 15 minutes. It works once, and signs this phone out when it is
               used.
@@ -273,7 +294,11 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
           </>
         )
       ) : null}
-      {make.isError ? <Text style={type.sans(15, '500', color.down)}>{make.error.message}</Text> : null}
+      {make.isError ? (
+        <Text accessibilityRole="alert" style={type.sans(15, '500', color.down)}>
+          {make.error.message}
+        </Text>
+      ) : null}
       <Text style={[type.sans(15, '400', color.soft), { marginTop: signedIn ? 8 : 0 }]}>
         {signedIn
           ? 'Or bring a player here with a code from another phone.'
@@ -285,7 +310,12 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={16}
-          onChangeText={setTyped}
+          onChangeText={(v) => {
+            setTyped(v)
+            if (claim.isError) claim.reset()
+          }}
+          placeholder="Code"
+          placeholderTextColor="rgba(155,155,155,0.6)"
           style={[
             type.mono(16),
             { borderColor: color.edge, borderRadius: 12, borderWidth: 1, flex: 1, height: 48, paddingHorizontal: 12 },
@@ -299,7 +329,11 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
           onPress={() => claim.mutate()}
         />
       </View>
-      {claim.isError ? <Text style={type.sans(15, '500', color.down)}>{claim.error.message}</Text> : null}
+      {claim.isError ? (
+        <Text accessibilityRole="alert" style={type.sans(15, '500', color.down)}>
+          {claim.error.message}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -311,6 +345,14 @@ export function MeScreen() {
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Text style={[type.display(40), { marginBottom: 20, marginTop: 12 }]}>{player ? player.nickname : 'You'}</Text>
       <View style={{ gap: 16 }}>
+        {me.isError ? (
+          <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 12, padding: 20 }}>
+            <Text accessibilityRole="alert" style={type.body}>
+              {me.error.message}
+            </Text>
+            <Button kind="secondary" title="Try again" onPress={() => void me.refetch()} />
+          </View>
+        ) : null}
         <Wallet />
         {player && me.data?.chips ? <Season streak={me.data.streak ?? 0} chips={me.data.chips} /> : null}
         <Reminders />
