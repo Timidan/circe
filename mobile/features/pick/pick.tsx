@@ -6,10 +6,10 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Icon, IconName } from '@/components/icons'
 import { Pop, Press, Rise } from '@/components/motion'
 import { Screen } from '@/components/shell'
-import { Button, Coin, Countdown, Disclaimer, MovePill, Spark } from '@/components/ui'
+import { Button, Coin, Countdown, Disclaimer, MovePill, Segments, Spark } from '@/components/ui'
 import { onSolana, SLOT_SHORT } from '@/features/lists/week-lists'
-import { api, Chip, List, OpenRound, OwnSquad, Player, Slot } from '@/lib/api'
-import { pointsRange } from '@/lib/format'
+import { api, Asset, Chip, List, OpenRound, OwnSquad, Player, Slot } from '@/lib/api'
+import { pointsRange, usd } from '@/lib/format'
 import { useOpenRound } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
@@ -18,6 +18,23 @@ import { color, type } from '@/lib/theme'
 // them is always the next step. The web app's picker (src/components/picker.tsx), as native views.
 
 const DOCK: Record<Slot, string> = { blue: 'Blue chip', gold: 'Gold', new: 'New', sol: 'Solana', stock: 'Stock' }
+type SortMode = 'rank' | 'up' | 'down'
+const SORTS: { id: SortMode; label: string }[] = [
+  { id: 'rank', label: 'List order' },
+  { id: 'up', label: '7d gainers' },
+  { id: 'down', label: '7d dip' },
+]
+
+function sortAssets(assets: Asset[], mode: SortMode): Asset[] {
+  if (mode === 'rank') return assets
+  const dir = mode === 'up' ? -1 : 1
+  return [...assets].sort((a, b) => {
+    if (a.change_7d == null && b.change_7d == null) return 0
+    if (a.change_7d == null) return 1
+    if (b.change_7d == null) return -1
+    return (a.change_7d - b.change_7d) * dir
+  })
+}
 const BOOSTS: { id: Chip | ''; icon: IconName | null; name: string; does: string }[] = [
   { does: 'Keep them for later', icon: null, id: '', name: 'No boost' },
   { does: 'Your captain scores triple, not double', icon: 'triple', id: 'triple', name: 'Captain ×3' },
@@ -95,10 +112,10 @@ function Roles({
           >
             {on ? (
               <Pop key={tone}>
-                <Coin src={a?.image} name={a?.name ?? l.slot} size={44} ring={tone} />
+                <Coin src={a?.image} name={a?.name ?? l.slot} size={44} ring={tone} solana={onSolana(l.slot)} />
               </Pop>
             ) : (
-              <Coin src={a?.image} name={a?.name ?? l.slot} size={44} />
+              <Coin src={a?.image} name={a?.name ?? l.slot} size={44} solana={onSolana(l.slot)} />
             )}
             <Text numberOfLines={1} style={type.mono(12, '500', on ? color.chalk : color.soft)}>
               ${a?.symbol}
@@ -125,6 +142,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
   })
   const [hint, setHint] = useState('')
   const [rule, setRule] = useState(false)
+  const [sort, setSort] = useState<SortMode>('rank')
   const [nickname, setNickname] = useState('')
   const [guess, setGuess] = useState(squad?.guess == null ? '' : String(squad.guess))
   const [extras, setExtras] = useState(!!squad?.chip || squad?.guess != null)
@@ -132,6 +150,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
   const queryClient = useQueryClient()
 
   const list = inPlay[step] as List | undefined
+  const orderedAssets = list ? sortAssets(list.assets, sort) : []
   const pick = (l: List) => l.assets.find((x) => x.key === picks[l.slot])
   const roleOf = (s: Slot) => (captain === s ? 'captain' : vice === s ? 'vice' : undefined)
   // All picked and a captain named: only the review is left.
@@ -140,12 +159,20 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
   // The coin whose weekly move settles level scores: the largest one, first on the blue-chip list.
   const tieBreak = week.lists.find((l) => l.slot === 'blue')?.assets[0]?.name
 
+  const parseGuess = (raw: string): number | undefined | 'invalid' => {
+    const clean = raw.trim().replace(',', '.')
+    if (!clean) return undefined
+    const n = Number(clean)
+    if (!Number.isFinite(n) || n < -100 || n > 1000) return 'invalid'
+    return n
+  }
+
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (parsedGuess: number | undefined) =>
       api('/api/squad', {
         captain,
         chip: chip || undefined,
-        guess: guess.trim() === '' ? undefined : Number(guess),
+        guess: parsedGuess,
         nickname: player ? undefined : nickname.trim(),
         picks,
         round: week.round.id,
@@ -161,6 +188,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
   function go(to: number) {
     setHint('')
     setRule(false)
+    setSort('rank')
     setStep(to)
     scroll.current?.scrollTo({ animated: false, y: 0 })
   }
@@ -191,8 +219,13 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
       return setHint(gap >= 0 ? `Pick your ${inPlay[gap].title.toLowerCase()} first.` : 'Choose a captain first.')
     }
     if (!player && nickname.trim().length < 2) return setHint('Type a nickname of 2 letters or more.')
+    const parsedGuess = parseGuess(guess)
+    if (parsedGuess === 'invalid') {
+      setExtras(true)
+      return setHint('Give the tie-break guess as a number between -100 and 1000.')
+    }
     setHint('')
-    save.mutate()
+    save.mutate(parsedGuess)
   }
 
   const nextLabel =
@@ -222,7 +255,11 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
             </Text>
           ) : null}
           {/* The five, always in reach: a place for each list, a lighter block on the one you are choosing from. */}
-          <View style={{ backgroundColor: color.track, borderRadius: 14, flexDirection: 'row', gap: 2, padding: 4 }}>
+          <View
+            accessibilityLabel="Your five lists"
+            accessibilityRole="tablist"
+            style={{ backgroundColor: color.track, borderRadius: 14, flexDirection: 'row', gap: 2, padding: 4 }}
+          >
             {inPlay.map((l, i) => {
               const a = pick(l)
               const role = roleOf(l.slot)
@@ -232,6 +269,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   accessibilityLabel={
                     a ? `${l.title}: ${a.name}${role === 'captain' ? ', captain' : ''}` : `${l.title}: not picked`
                   }
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: step === i }}
                   onPress={() => go(i)}
                   style={{
@@ -242,6 +280,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                     gap: 2,
                     height: 56,
                     justifyContent: 'center',
+                    paddingHorizontal: 2,
                   }}
                 >
                   {a ? (
@@ -315,16 +354,20 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
             accessibilityRole="button"
             accessibilityState={{ expanded: rule }}
             onPress={() => setRule(!rule)}
-            style={{ justifyContent: 'center', minHeight: 44 }}
+            style={{ alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 4, minHeight: 44 }}
           >
             <Text style={type.sans(14, '500', color.volt)}>How this list is made</Text>
+            <Icon name={rule ? 'up' : 'down'} size={15} tone={color.volt} />
           </Pressable>
           {rule ? (
             <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, paddingBottom: 8 }]}>{list.rule}</Text>
           ) : null}
-          <Text style={[type.small, { paddingBottom: 8, textAlign: 'right' }]}>Last 7 days</Text>
+          <View style={{ marginBottom: 10, marginTop: 4 }}>
+            <Segments label="Sort list" tabs={SORTS} chosen={sort} onChoose={setSort} />
+          </View>
+          <Text style={[type.small, { paddingBottom: 8, textAlign: 'right' }]}>Price · last 7 days</Text>
           <View accessibilityLabel={list.title} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }}>
-            {list.assets.map((a) => {
+            {orderedAssets.map((a) => {
               const on = picks[list.slot] === a.key
               return (
                 <Pressable
@@ -342,23 +385,41 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                     paddingVertical: 10,
                   })}
                 >
-                  <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+                  <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
                     <Radio on={on} />
                     <Coin src={a.image} name={a.name} size={36} solana={onSolana(list.slot)} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={type.mono(16, '500')}>
+                      <Text numberOfLines={1} style={type.mono(15, '500')}>
                         ${a.symbol}
                       </Text>
                       <Text numberOfLines={1} style={type.small}>
                         {a.name}
                       </Text>
                     </View>
-                    {a.spark ? <Spark values={a.spark} width={52} height={24} /> : null}
-                    <MovePill value={a.change_7d} />
+                    {a.spark ? <Spark values={a.spark} width={44} height={22} /> : null}
+                    <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                      {a.price != null ? (
+                        <Text numberOfLines={1} style={type.mono(13, '500')}>
+                          {usd(a.price)}
+                        </Text>
+                      ) : null}
+                      <MovePill small value={a.change_7d} />
+                    </View>
+                    <Pressable
+                      accessibilityLabel={`Details for ${a.name}`}
+                      accessibilityRole="button"
+                      hitSlop={{ bottom: 6, left: 6, right: 8, top: 6 }}
+                      onPress={() =>
+                        router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })
+                      }
+                      style={{ alignItems: 'center', height: 36, justifyContent: 'center', marginRight: -6, width: 32 }}
+                    >
+                      <Icon name="info" size={18} tone={color.soft} />
+                    </Pressable>
                   </View>
                   {/* Its own line under the row, lined up with the symbol. */}
                   {a.note ? (
-                    <Text style={[type.small, { lineHeight: 18, marginTop: 4, paddingLeft: 84 }]}>{a.note}</Text>
+                    <Text style={[type.small, { lineHeight: 18, marginTop: 4, paddingLeft: 80 }]}>{a.note}</Text>
                   ) : null}
                 </Pressable>
               )
@@ -426,14 +487,25 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
       {step === FINISH ? (
         <Rise style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>Review</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', gap: 4, marginTop: 20 }}>
             {inPlay.map((l) => {
               const a = pick(l)
               const role = roleOf(l.slot)
               return (
-                <View key={l.slot} style={{ alignItems: 'center', gap: 6, width: '19%' }}>
+                <Press
+                  key={l.slot}
+                  accessibilityLabel={
+                    a ? `${a.name}${role === 'captain' ? ', captain' : role === 'vice' ? ', backup' : ''}` : l.title
+                  }
+                  accessibilityRole="button"
+                  disabled={!a}
+                  onPress={() => {
+                    if (a) router.navigate({ pathname: '/asset', params: { key: a.key, round: week.round.id } })
+                  }}
+                  style={{ alignItems: 'center', flex: 1, gap: 6, minHeight: 44, minWidth: 0 }}
+                >
                   <View>
-                    <Coin src={a?.image} name={a?.name ?? l.slot} size={48} ring={role} solana={onSolana(l.slot)} />
+                    <Coin src={a?.image} name={a?.name ?? l.slot} size={46} ring={role} solana={onSolana(l.slot)} />
                     {role === 'captain' ? (
                       <View
                         style={{
@@ -445,15 +517,18 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                           top: -4,
                         }}
                       >
-                        <Text style={type.sans(12, '600', color.ink)}>{chip === 'triple' ? '×3' : '×2'}</Text>
+                        <Text style={[type.sans(12, '600', color.ink), { lineHeight: 16 }]}>
+                          {chip === 'triple' ? '×3' : '×2'}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
-                  <Text numberOfLines={1} style={type.mono(12, '500')}>
+                  <Text numberOfLines={1} style={type.mono(11, '500')}>
                     ${a?.symbol}
                   </Text>
                   {/* The role in words under the coin. */}
                   <Text
+                    numberOfLines={1}
                     style={type.sans(
                       12,
                       role === 'captain' ? '500' : '400',
@@ -462,7 +537,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   >
                     {role === 'captain' ? 'Captain' : role === 'vice' ? 'Backup' : ' '}
                   </Text>
-                </View>
+                </Press>
               )
             })}
           </View>
@@ -502,13 +577,22 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
               accessibilityRole="button"
               accessibilityState={{ expanded: extras }}
               onPress={() => setExtras(!extras)}
-              style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 56 }}
+              style={{
+                alignItems: 'center',
+                flexDirection: 'row',
+                gap: 12,
+                justifyContent: 'space-between',
+                minHeight: 56,
+              }}
             >
               <Text style={type.sans(16, '500')}>Boost and tie-break</Text>
-              <Text style={type.sans(14, '400', color.soft)}>
-                {BOOSTS.find((b) => b.id === chip)?.name}
-                {guess ? ` · ${guess}%` : ''}
-              </Text>
+              <View style={{ alignItems: 'center', flexDirection: 'row', flexShrink: 1, gap: 6 }}>
+                <Text numberOfLines={1} style={[type.sans(14, '400', color.soft), { flexShrink: 1 }]}>
+                  {BOOSTS.find((b) => b.id === chip)?.name}
+                  {guess.trim() ? ` · ${guess.trim()}%` : ''}
+                </Text>
+                <Icon name={extras ? 'up' : 'down'} size={16} tone={color.soft} />
+              </View>
             </Pressable>
             {extras ? (
               <View style={{ paddingBottom: 16 }}>
@@ -602,15 +686,25 @@ export function PickScreen() {
   if (!week)
     return (
       <Screen onRefresh={() => void round.refetch()} refreshing={round.isRefetching}>
-        <Text style={[type.sans(15, '400', color.soft), { marginTop: 32 }]}>
-          {round.isError ? round.error.message : "Loading this week's lists"}
-        </Text>
+        {round.isError ? (
+          <View style={{ gap: 16, marginTop: 32 }}>
+            <Text accessibilityRole="alert" style={type.body}>
+              {round.error.message}
+            </Text>
+            <Button kind="secondary" title="Try again" onPress={() => void round.refetch()} />
+          </View>
+        ) : (
+          <Text style={[type.sans(15, '400', color.soft), { marginTop: 32 }]}>Loading this week&apos;s lists</Text>
+        )}
       </Screen>
     )
   if (!week.lists.some((l) => l.assets.length))
     return (
       <Screen onRefresh={() => void round.refetch()} refreshing={round.isRefetching}>
-        <Text style={[type.sans(15, '400', color.soft), { marginTop: 32 }]}>Lists being prepared</Text>
+        <View style={{ gap: 16, marginTop: 32 }}>
+          <Text style={type.sans(15, '400', color.soft)}>Lists being prepared. Pull down to check again.</Text>
+          <Button kind="secondary" title="Check again" onPress={() => void round.refetch()} />
+        </View>
       </Screen>
     )
   // Keyed by the week and the saved squad, so a new week or a save made elsewhere starts the steps from what is saved.
