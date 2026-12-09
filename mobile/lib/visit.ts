@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Slot } from '@/lib/api'
 
 // Remembers where your live week stood the last time you opened it, so coming back hours or a day later immediately
@@ -86,6 +86,9 @@ export function useVisitDelta(
   ranks: Partial<Record<Slot, number>>,
 ): VisitDelta | null {
   const [delta, setDelta] = useState<VisitDelta | null>(null)
+  // The snapshot as it was when this screen opened. The week refetches every few minutes while you look at it; each
+  // refetch is compared with this, not with the snapshot the previous refetch saved, so "since yesterday" stays put.
+  const base = useRef<{ round: number; snap: VisitSnapshot | null } | null>(null)
   const ranksJson = JSON.stringify(ranks)
 
   useEffect(() => {
@@ -95,19 +98,13 @@ export function useVisitDelta(
     const current = { place, ranks: parsedRanks, total }
     void (async () => {
       try {
-        const raw = await AsyncStorage.getItem(KEY(roundId))
-        const prev = raw ? (JSON.parse(raw) as VisitSnapshot) : null
-        const nowMs = Date.now()
-        if (active) setDelta(computeVisitDelta(prev, current, nowMs))
-        const shouldSave =
-          !prev ||
-          nowMs - prev.at >= MIN_GAP_MS ||
-          Math.abs(current.total - prev.total) >= 0.1 ||
-          current.place !== prev.place
-        if (shouldSave) {
-          const next: VisitSnapshot = { ...current, at: nowMs }
-          await AsyncStorage.setItem(KEY(roundId), JSON.stringify(next))
+        if (base.current?.round !== roundId) {
+          const raw = await AsyncStorage.getItem(KEY(roundId))
+          base.current = { round: roundId, snap: raw ? (JSON.parse(raw) as VisitSnapshot) : null }
         }
+        const nowMs = Date.now()
+        if (active) setDelta(computeVisitDelta(base.current.snap, current, nowMs))
+        await AsyncStorage.setItem(KEY(roundId), JSON.stringify({ ...current, at: nowMs }))
       } catch {
         // Storage failure never blocks the week screen.
       }

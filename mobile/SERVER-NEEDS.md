@@ -4,6 +4,8 @@ For the lead session. The app holds no Coingecko key and calls only `https://cir
 
 Order is the order the app is blocked: 1 and 2 first.
 
+10 Dec: 1 to 4 and the root config in 5 are built on the lead's `redesign` branch (2918f2d, e3d2a4a) and not yet deployed; sign-out is not built; `assetlinks.json` waits for the release key. 6 to 9 are new asks from the 10 Dec pass on daily reasons to open the app.
+
 ## 1. Wallet sign-in over JSON (blocks the track's "connect and sign" against the real server)
 
 The app signs in on one trip to the wallet over Mobile Wallet Adapter (`authorize` with `sign_in_payload`, Sign In With Solana): the wallet connects and signs in one approval, with the same library and settings as the website on Android. It is the same flow `walletSignIn` and `walletSignedIn` in `src/app/actions.ts` already serve to the phone browser.
