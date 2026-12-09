@@ -116,6 +116,85 @@ The cookie is HTTP-only, so the app cannot drop it itself. A route that clears `
 - **`/.well-known/assetlinks.json` (wanted before submission).** Wallets check that the app asking to connect really belongs to the site it names. Solana Mobile's fake wallet shows "Status: Verification failed" for circe today, and a real wallet may show a warning in the same place. The file must name package `xyz.timidan.circe` and the SHA-256 of the release signing certificate, with relation `delegate_permission/common.handle_all_urls`. The same file lets `https://circe.timidan.xyz/l/{code}` and `/s/{id}` open in the app. I will write the fingerprint here once the release key exists (it does not yet: builds so far are signed with Android's debug key).
 - **Root config before `seeker-app` is merged** (this session may not edit root config): add `"mobile/**"` to `globalIgnores` in `eslint.config.mjs`, `"mobile"` to `exclude` in `tsconfig.json`, and `mobile` to `.dockerignore`.
 
+## 6. Wallet holdings on Pick ("In your wallet")
+
+### `GET /api/wallet/holdings`
+
+Wraps `heldCoins(player.wallet)` in `src/lib/wallet.ts`, which already calls Coingecko's `GET /onchain/wallets/{address}/balances?networks=solana` (in-memory 10-minute cache, never written to SQLite). Returns `{ "held": [] }` when the player has no linked wallet or Coingecko does not answer in time. Only ever returns holdings for the cookie's own player.
+
+```json
+{
+  "held": ["solana", "jupiter-exchange-solana", "bonk"]
+}
+```
+
+Lets Pick subtly label coins the player already holds on Solana ("In your wallet") without storing balances or calling Coingecko from the phone.
+
+## 7. Daily 24-hour movers and live-week daily shifts
+
+### `change_24h` on `GET /api/round` and `GET /api/rounds/{id}`
+
+- On `GET /api/round` (`lists[].assets[]`): add `change_24h: number | null` (percentage, e.g. `-4.12`), `volume_24h: number | null`, and `market_cap: number | null`. Already present in Coingecko's `GET /coins/markets` and `GET /rwas/markets` responses in `src/lib/slots.ts`, and refreshed at zero extra quota via `GET /simple/price?include_24hr_change=true` in `prices()`.
+- On `GET /api/rounds/{id}` (`assets[]`): add `change_24h: number | null` (fractional move over the last 24 hours, computed from `price_points` at `now - 86400` vs `price_now`, or null in the first 24 hours of a week).
+
+```json
+{
+  "slot": "sol",
+  "key": "jupiter-exchange-solana",
+  "change": 0.084,
+  "change_24h": 0.041,
+  "points": 8.7
+}
+```
+
+Lets the Week screen's `All 5 lists` tab switch between "This week" and "Today (24h)" so players checking in mid-week immediately see what moved today, not just since Sunday.
+
+## 8. Coingecko market and on-chain pool detail for the Asset sheet
+
+### `GET /api/assets/{key}/market`
+
+On-demand, server-cached (10 minutes in SQLite `cache`) market context for one asset in an active round, returning only the fields that apply to its kind:
+
+- Blue-chip coins: Coingecko `GET /coins/{id}?localization=false&tickers=false&community_data=false&developer_data=false` and `GET /coins/{id}/market_chart?vs_currency=usd&days=30` (thinned to 60 points).
+- Solana & New on Solana tokens: Coingecko `GET /onchain/networks/solana/tokens/{mint}/pools` (top pool's DEX name, 24h buys/sells, unique buyers/sellers, liquidity USD) and `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour?limit=168` (thinned to 60 points).
+- Tokenized stocks & gold/funds: Coingecko `GET /rwas/markets?ids={ref}&per_page=1&price_change_percentage=24h,7d,30d`.
+
+```json
+{
+  "key": "jupiter-exchange-solana",
+  "change_24h": 4.12,
+  "change_30d": 18.4,
+  "volume_24h": 48200000,
+  "market_cap": 1120000000,
+  "ath_change_pct": -64.2,
+  "chart_30d": [0.71, 0.74, 0.82],
+  "solana_pool": {
+    "dex": "Raydium",
+    "liquidity_usd": 14200000,
+    "buys_24h": 18420,
+    "sells_24h": 15110
+  }
+}
+```
+
+Gives the Asset sheet a 30-day price chart and live Solana DEX buy/sell activity directly from Coingecko's Onchain API.
+
+## 9. Coingecko trending overlap and global market context
+
+### `GET /api/market/pulse`
+
+Cached 15 minutes in SQLite `cache`. Wraps Coingecko's `GET /global` and `GET /search/trending` and intersects trending coin IDs against the active round's asset keys.
+
+```json
+{
+  "market_cap_change_24h": -2.14,
+  "btc_dominance": 56.8,
+  "trending_keys": ["solana", "hyperliquid"]
+}
+```
+
+Lets Pick label assets that are currently trending on Coingecko ("Trending on Coingecko") without exposing any Coingecko key to the phone.
+
 ## What already works, for reference
 
 | Screen                  | Routes used                                                                                    |
