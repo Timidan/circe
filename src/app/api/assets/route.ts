@@ -1,6 +1,6 @@
 import { UserError } from "@/lib/db";
 import { route } from "@/lib/http";
-import { getRound, pricePaths, roundAssets, standing, type RoundAsset } from "@/lib/rounds";
+import { getRound, priceSeries, roundAssets, standing, type RoundAsset } from "@/lib/rounds";
 import { change } from "@/lib/scoring";
 import { SLOT_INFO, ruleOf } from "@/lib/slots";
 import { thin } from "@/lib/views";
@@ -33,8 +33,11 @@ export const GET = route(async (request: Request) => {
     week: points
       ? {
           round: round.id, final, start: a.price_lock, price: endOf(a), moved: change(a.price_lock, endOf(a)),
-          // Its prices through the week so far, enough of them to draw a small chart.
-          path: thin(pricePaths(round.id, round.starts_at).get(a.key) ?? [], 60),
+          // Its prices through the week so far, from `start` to `price`: enough of them to draw a small chart.
+          path: thin(
+            [a.price_lock, ...priceSeries(round.id, round.starts_at, [a.key]).filter((p) => p.t >= round.starts_at).map((p) => p.price[a.key]), endOf(a)].filter((v): v is number => v != null),
+            60,
+          ),
           at: mine == null ? null : 1 + inList.filter((p) => p > mine).length, size: inList.length, points: mine, picked: a.picked,
           best: best && { name: best.name, moved: best.moved, self: best.key === a.key },
           middle: sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : null,
