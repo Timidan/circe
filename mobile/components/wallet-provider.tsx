@@ -41,7 +41,9 @@ export function WalletProvider({ children }: PropsWithChildren) {
         queryClient.setQueryData([KEY], null)
       },
       async signIn(payload) {
-        const result = await transact((wallet) => wallet.authorize({ chain: CHAIN, identity: AppConfig.identity, sign_in_payload: payload }))
+        const result = await transact((wallet) =>
+          wallet.authorize({ chain: CHAIN, identity: AppConfig.identity, sign_in_payload: payload }),
+        )
         // The library signs the message itself, in the same visit, for a wallet that returns no sign-in result.
         const out = result.sign_in_result
         if (!out) throw new Error('The wallet did not sign in. Try again.')

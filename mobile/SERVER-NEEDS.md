@@ -13,7 +13,14 @@ The app signs in on one trip to the wallet over Mobile Wallet Adapter (`authoriz
 No body. Wraps `signInInput(host)` with the same limit as `walletSignIn` (`signin:<address>`, 30 per 10 minutes).
 
 ```json
-{ "domain": "circe.timidan.xyz", "statement": "Sign in to circe with this wallet. Signing is free and sends no transaction.", "uri": "https://circe.timidan.xyz", "version": "1", "nonce": "9f2c…", "issuedAt": "2026-12-07T16:40:00.000Z" }
+{
+  "domain": "circe.timidan.xyz",
+  "statement": "Sign in to circe with this wallet. Signing is free and sends no transaction.",
+  "uri": "https://circe.timidan.xyz",
+  "version": "1",
+  "nonce": "9f2c…",
+  "issuedAt": "2026-12-07T16:40:00.000Z"
+}
 ```
 
 The app passes these fields to the wallet unchanged, so the message's first line is `<domain> wants you to sign in with your Solana account:` as `proveSignIn` expects.
@@ -21,7 +28,11 @@ The app passes these fields to the wallet unchanged, so the message's first line
 ### `POST /api/wallet/signed-in`
 
 ```json
-{ "address": "<base58>", "signedMessage": "<base64 of the message bytes the wallet signed>", "signature": "<base64, 64 bytes>" }
+{
+  "address": "<base58>",
+  "signedMessage": "<base64 of the message bytes the wallet signed>",
+  "signature": "<base64, 64 bytes>"
+}
 ```
 
 Wraps `settleWallet(proveSignIn(address, signedMessage, signature))`, as `walletSignedIn` does. It sets `lb_player` (wallet already owned: this phone is signed in as that player) or `lb_wallet` (nobody owns it yet: held for an hour).
@@ -43,7 +54,10 @@ The form action `save` links `heldWallet()` to a player it creates and then call
 `raceOf(round, list, mySquadId)` from `src/lib/views.ts`, where `mySquadId` is the cookie's player's squad in that round, if any. 404 while the round is open.
 
 ```json
-{ "x": [0, 0.012, 0.024], "runners": [{ "id": "<squad id>", "name": "Chidi", "values": [27.5, 27.9, 28.4], "total": 49.8, "me": false }] }
+{
+  "x": [0, 0.012, 0.024],
+  "runners": [{ "id": "<squad id>", "name": "Chidi", "values": [27.5, 27.9, 28.4], "total": 49.8, "me": false }]
+}
 ```
 
 `x` runs 0 to 1 across the week; `name` is the nickname (the app writes "You" for `me`).
@@ -79,7 +93,15 @@ For a signed-in player:
 ```json
 {
   "trophies": [{ "round": 1, "league": "Office league", "kind": "week", "points": 49.8 }],
-  "season": { "season": 1, "started": 2, "of": 4, "played": 2, "total": 88.1, "best": { "week": 1, "total": 49.8 }, "captain": { "week": 1, "symbol": "SOL", "points": 20 } }
+  "season": {
+    "season": 1,
+    "started": 2,
+    "of": 4,
+    "played": 2,
+    "total": 88.1,
+    "best": { "week": 1, "total": 49.8 },
+    "captain": { "week": 1, "symbol": "SOL", "points": 20 }
+  }
 }
 ```
 
@@ -96,10 +118,10 @@ The cookie is HTTP-only, so the app cannot drop it itself. A route that clears `
 
 ## What already works, for reference
 
-| Screen | Routes used |
-|---|---|
-| This week's lists, Pick | `GET /api/round`, `POST /api/squad` |
-| Your week | `GET /api/rounds/{id}` (table, assets, both seals), `GET /api/assets` |
-| Leagues | `GET /api/me`, `POST /api/leagues`, `GET /api/leagues/{code}`, `POST /api/leagues/{code}/join` |
-| Profile | `GET /api/me`, `POST /api/me/transfer`, `POST /api/me/claim` |
-| Proof | `GET /api/squads/{id}/proof` |
+| Screen                  | Routes used                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| This week's lists, Pick | `GET /api/round`, `POST /api/squad`                                                            |
+| Your week               | `GET /api/rounds/{id}` (table, assets, both seals), `GET /api/assets`                          |
+| Leagues                 | `GET /api/me`, `POST /api/leagues`, `GET /api/leagues/{code}`, `POST /api/leagues/{code}/join` |
+| Profile                 | `GET /api/me`, `POST /api/me/transfer`, `POST /api/me/claim`                                   |
+| Proof                   | `GET /api/squads/{id}/proof`                                                                   |

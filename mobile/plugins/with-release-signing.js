@@ -26,10 +26,15 @@ module.exports = function withReleaseSigning(config) {
     // The release build type's own line, which the template points at the debug key.
     const release = /(release \{\n(?:\s*\/\/.*\n)*\s*)signingConfig signingConfigs\.debug/
     if (!configs.test(gradle) || !release.test(gradle)) {
-      throw new Error('with-release-signing: android/app/build.gradle no longer has the shape this plugin edits. Read it and update the plugin.')
+      throw new Error(
+        'with-release-signing: android/app/build.gradle no longer has the shape this plugin edits. Read it and update the plugin.',
+      )
     }
     gradle = gradle.replace(configs, `$1${SIGNING}`)
-    gradle = gradle.replace(release, `$1signingConfig findProperty('${MARK}') ? signingConfigs.release : signingConfigs.debug`)
+    gradle = gradle.replace(
+      release,
+      `$1signingConfig findProperty('${MARK}') ? signingConfigs.release : signingConfigs.debug`,
+    )
     mod.modResults.contents = gradle
     return mod
   })

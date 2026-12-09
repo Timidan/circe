@@ -6,13 +6,13 @@ It started from Solana Mobile's official `expo-kit-minimal` template (`npx solan
 
 ## What is in it
 
-| Screen | What it does |
-|---|---|
+| Screen    | What it does                                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | This week | The week in play (your place and points, your five as cards, the race, the two Solana seals as a timeline), the week taking picks, and its five lists with live prices |
-| Pick | One list at a time, the five in a dock, captain and backup, boost, save |
-| Leagues | Your leagues, start one (classic, head to head, survivor), join by code, a league's table and matches |
-| You | Wallet sign-in, weeks in a row, boosts, trophies, deadline reminders, move to another phone |
-| Asset | Any asset's price, last 7 days, its week in its list, and its Coingecko page |
+| Pick      | One list at a time, the five in a dock, captain and backup, boost, save                                                                                                |
+| Leagues   | Your leagues, start one (classic, head to head, survivor), join by code, a league's table and matches                                                                  |
+| You       | Wallet sign-in, weeks in a row, boosts, trophies, deadline reminders, move to another phone                                                                            |
+| Asset     | Any asset's price, last 7 days, its week in its list, and its Coingecko page                                                                                           |
 
 Phone-only: a local reminder before the deadline (no push service), the share sheet for a week and for a league invite, a short haptic tick on a pick.
 

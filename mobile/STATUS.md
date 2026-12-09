@@ -8,10 +8,10 @@ An installable release APK exists, opens on circe's live week from production, a
 
 ## The APK
 
-| File | For | Size |
-|---|---|---|
-| `mobile/builds/circe-0.1.0-phone-arm64.apk` | Your phone (and a Seeker) | 24 MB |
-| `mobile/builds/circe-0.1.0-emulator-and-phone.apk` | Emulators and phones | 36 MB |
+| File                                               | For                       | Size  |
+| -------------------------------------------------- | ------------------------- | ----- |
+| `mobile/builds/circe-0.1.0-phone-arm64.apk`        | Your phone (and a Seeker) | 24 MB |
+| `mobile/builds/circe-0.1.0-emulator-and-phone.apk` | Emulators and phones      | 36 MB |
 
 Both are release builds (no Metro needed), with their native libraries compressed to halve the download, signed with Android's shared **debug key**. That installs anywhere but is not acceptable for the dApp Store, and when a real release key replaces it you must uninstall this build first. `builds/` is not in git.
 
@@ -27,22 +27,22 @@ It talks to `https://circe.timidan.xyz`. A squad you save in it is a real squad 
 
 All on an Android 16 virtual device, release APK, fresh install, production server unless said.
 
-| What | Evidence |
-|---|---|
-| Gradle builds the APK locally, no Expo account, no EAS | `BUILD SUCCESSFUL`, `~/Android/dl/gradle-release-packed.log` |
-| Template's own wallet test on the untouched demo: connect, sign message, sign in, four wallet failures | 11 of 11, `evidence/fakewallet-e2e-template-demo.log` |
-| circe's own flow: Connect wallet, one approval in the fake wallet, signature verified; a decline leaves it disconnected | 2 of 2, `evidence/wallet-e2e-circe.log`, `release-3-…`, `release-4-…png` |
-| A wallet without one-step sign-in falls back to connect and sign message and still verifies | By hand, fake wallet's "simulate sign in not supported" |
-| First screen is the live week from production with its real devnet seal transaction | `evidence/release-1-home-live-week.png` |
-| The five lists with live production prices, Coingecko credited and linked | `evidence/release-2-lists-live.png` |
-| Asset panel from a live card where production has no asset route | By hand: falls back to the week's own figures |
-| No Coingecko key or server secret in the APK | Searched the code bundle: none |
-| Pick, save, the entered five, Your week, standings, leagues, league table and matches, profile, move to another phone | Development build against a **local** server with seeded weeks (`evidence/your-week.png`) |
-| A new player is still signed in after the app is killed 1.5 s after saving | Development build, local server |
-| Reminders are scheduled a day and two hours before the next deadline | Android's alarm list on the virtual device |
-| The wallet card reads the Seeker Genesis Token and the `.skr` name from mainnet | "Not held" and no name for the fake wallet, on the release build; the same two reads from Node |
-| Solana Mobile's own checks | `npx solana-mobile doctor`: ready. `release check`: every item passes except signing, which it cannot read until a real key is set |
-| The APK asks only for internet, network state, vibration, notifications, boot (to keep reminders) and wake lock | `aapt2 dump badging` on the phone APK |
+| What                                                                                                                    | Evidence                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Gradle builds the APK locally, no Expo account, no EAS                                                                  | `BUILD SUCCESSFUL`, `~/Android/dl/gradle-release-packed.log`                                                                       |
+| Template's own wallet test on the untouched demo: connect, sign message, sign in, four wallet failures                  | 11 of 11, `evidence/fakewallet-e2e-template-demo.log`                                                                              |
+| circe's own flow: Connect wallet, one approval in the fake wallet, signature verified; a decline leaves it disconnected | 2 of 2, `evidence/wallet-e2e-circe.log`, `release-3-…`, `release-4-…png`                                                           |
+| A wallet without one-step sign-in falls back to connect and sign message and still verifies                             | By hand, fake wallet's "simulate sign in not supported"                                                                            |
+| First screen is the live week from production with its real devnet seal transaction                                     | `evidence/release-1-home-live-week.png`                                                                                            |
+| The five lists with live production prices, Coingecko credited and linked                                               | `evidence/release-2-lists-live.png`                                                                                                |
+| Asset panel from a live card where production has no asset route                                                        | By hand: falls back to the week's own figures                                                                                      |
+| No Coingecko key or server secret in the APK                                                                            | Searched the code bundle: none                                                                                                     |
+| Pick, save, the entered five, Your week, standings, leagues, league table and matches, profile, move to another phone   | Development build against a **local** server with seeded weeks (`evidence/your-week.png`)                                          |
+| A new player is still signed in after the app is killed 1.5 s after saving                                              | Development build, local server                                                                                                    |
+| Reminders are scheduled a day and two hours before the next deadline                                                    | Android's alarm list on the virtual device                                                                                         |
+| The wallet card reads the Seeker Genesis Token and the `.skr` name from mainnet                                         | "Not held" and no name for the fake wallet, on the release build; the same two reads from Node                                     |
+| Solana Mobile's own checks                                                                                              | `npx solana-mobile doctor`: ready. `release check`: every item passes except signing, which it cannot read until a real key is set |
+| The APK asks only for internet, network state, vibration, notifications, boot (to keep reminders) and wake lock         | `aapt2 dump badging` on the phone APK                                                                                              |
 
 ## 8 Dec: Phantom and a leaner home
 
@@ -54,16 +54,16 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
 
-| What moves | Why |
-|---|---|
-| Chart lines draw once, left to right; the tint and the race's names follow | A line arrives the way its prices did |
-| The week's total and each card's points count up | A score is something reached |
-| Cards and each pick step rise in, a beat apart | The screen reads top to bottom |
-| A pick pops into its place in the dock; a chosen captain pops | The choice landed |
-| The tab track's chosen block slides; tab bar icons fill in | You moved, the control followed |
-| Buttons shrink under the finger and spring back | The tap was felt before the screen answers |
-| circe's mark: the ball flies the arc once per launch and lands with a squash | The brand's own shape, played once |
-| An asset opens as a native sheet over the dimmed page | It belongs to the screen under it |
+| What moves                                                                   | Why                                        |
+| ---------------------------------------------------------------------------- | ------------------------------------------ |
+| Chart lines draw once, left to right; the tint and the race's names follow   | A line arrives the way its prices did      |
+| The week's total and each card's points count up                             | A score is something reached               |
+| Cards and each pick step rise in, a beat apart                               | The screen reads top to bottom             |
+| A pick pops into its place in the dock; a chosen captain pops                | The choice landed                          |
+| The tab track's chosen block slides; tab bar icons fill in                   | You moved, the control followed            |
+| Buttons shrink under the finger and spring back                              | The tap was felt before the screen answers |
+| circe's mark: the ball flies the arc once per launch and lands with a squash | The brand's own shape, played once         |
+| An asset opens as a native sheet over the dimmed page                        | It belongs to the screen under it          |
 
 Against Lasseter's principles, as the owner's rule asks:
 
@@ -135,4 +135,4 @@ cd ~/Desktop/longball-seeker/mobile/android && ./gradlew assembleRelease -Preact
 1. Owner installs the phone APK and tries Connect wallet with Phantom on devnet.
 2. Lead adds the routes in `SERVER-NEEDS.md` (1 and 2 first); then remove the phone-only fallback, draw the race, and re-run `npm run e2e`.
 3. The widget if time allows.
-5. Release key, GitHub release, video, README screenshots.
+4. Release key, GitHub release, video, README screenshots.
