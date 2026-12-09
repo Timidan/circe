@@ -139,17 +139,20 @@ JSON in, JSON out. Errors are `{ "error": "a sentence the player can read" }` wi
 
 | Route | Who | Does |
 |---|---|---|
-| `GET /api/round` | anyone | The open round: deadline, the five lists with their rules, and for a signed-in player their squad, chips and streak |
-| `POST /api/squad` | player, or a visitor sending `nickname` | Save the squad for the open round. Creates the player on first use |
-| `GET /api/rounds/{id}` | anyone | One round's table. Picks, places, live or final points, asset results, benchmark and seal appear after its deadline |
-| `GET /api/me` | anyone | Who this device is, streak, chips, leagues. `player` is null for a visitor |
+| `GET /api/round` | anyone | The open round: deadline, the five lists with their rules (each asset with its last 7 days as `spark`, 42 points at most), and for a signed-in player their squad, chips and streak |
+| `POST /api/squad` | player, or a visitor sending `nickname` | Save the squad for the open round. Creates the player on first use, and links a wallet this device proved beforehand (see `signed-in` below) |
+| `GET /api/rounds/{id}` | anyone | One round's table. Picks, places, live or final points, what each pick scored (`parts`, and `armband` for the pick that was captain in the end), asset results, benchmark and seal appear after its deadline; `you` marks the caller's own row |
+| `GET /api/rounds/{id}/race` | anyone | The round as a race: `x` from the deadline (0) to the end (1), and each squad's points at those times in `runners` (`me` marks the caller's). 404 before the deadline |
+| `GET /api/me` | anyone | Who this device is, streak, chips, leagues, trophies and the season so far. `player` is null for a visitor |
+| `POST /api/wallet/sign-in` | anyone | Step one of signing in with a Solana wallet in one trip (Sign In With Solana): the fields the wallet writes its message from, with a one-use nonce kept for ten minutes |
+| `POST /api/wallet/signed-in` | anyone | Step two: `{ "address", "signedMessage", "signature" }`, the last two base64. Returns `done`: `linked` (wallet added to the signed-in player), `signed-in` (this device is now the player who owns it) or `ready` (nobody owns it yet; it is held for an hour and becomes the wallet of the first squad this device saves) |
 | `POST /api/me/transfer` | player | A device-transfer code |
 | `POST /api/me/claim` | anyone | Spend a code: `{ "code": "..." }` |
 | `POST /api/leagues` | player | Start a league: `{ "name": "...", "rules": { ... } }`. Unknown or invalid rules fall back to defaults |
 | `GET /api/leagues/{code}` | anyone | Table and fixtures. `?round=3` picks a round |
 | `POST /api/leagues/{code}/join` | player | Join. Joining twice changes nothing |
 | `GET /api/squads/{id}/proof` | anyone | The proof above. 404 before the deadline |
-| `GET /api/assets?round=1&key=bitcoin` | anyone | One asset of one week's lists, for its panel: name, price, last 7 days, its list's rule and Coingecko note; once the week is scoring, its place in its list, points, move, the list's best and middle, and how many squads picked it |
+| `GET /api/assets?round=1&key=bitcoin` | anyone | One asset of one week's lists, for its panel: name, price, last 7 days, its list's rule and Coingecko note; once the week is scoring, its place in its list, points, move, the list's best and middle, and how many squads picked it `week.path` is its prices through the week so far, 60 points at most |
 | `GET /api/health` | anyone | Database up, key present, sealing on, latest round, when prices last came in. A 503 with `problems` when, 15 minutes after it was due, a deadline has not locked, a week has not settled, a seal has not gone out or prices have not refreshed |
 | `POST /api/tick` | scheduler | Run the engine. `Authorization: Bearer $TICK_SECRET`. `?rebuild` forces a list refresh that skips the cache |
 

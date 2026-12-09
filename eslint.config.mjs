@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "backup/**",
     "ideation/**",
     "data/**",
+    // The Android app: its own project, with its own lint.
+    "mobile/**",
   ]),
 ]);
 

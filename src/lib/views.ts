@@ -9,6 +9,13 @@ import { rpcUrl } from "./seal.ts";
 
 // What each JSON route sends. One rule runs through all of it: nobody else's picks leave the server before the deadline.
 
+/** At most `max` of a series' values, evenly spread and always ending on the last one: enough to draw a small chart. */
+export function thin<T>(values: T[], max: number): T[] {
+  if (values.length <= max) return values;
+  const stride = (values.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, i) => values[Math.round(i * stride)]);
+}
+
 export const roundView = (r: Round) => ({ id: r.id, season: seasonOf(r.id), deadline: r.starts_at, ends_at: r.ends_at, status: r.status });
 
 /**
@@ -47,7 +54,7 @@ export function latestRound(open: Round): Round {
 }
 
 /** A round as everyone may see it: names only while it is open; squads, places and the seal once it has locked. */
-export async function roundDetail(round: Round) {
+export async function roundDetail(round: Round, viewerId?: string) {
   const revealed = round.status !== "open";
   const { list } = await table(round);
   const assets = roundAssets(round.id);
@@ -56,11 +63,17 @@ export async function roundDetail(round: Round) {
   const bench = benchmark(round);
   return {
     round: roundView(round),
-    table: list.map((s, i) => ({
-      place: revealed ? i + 1 : null, nickname: s.nickname, total: s.total, carried: s.carried > 0,
-      // The fingerprint is public after the deadline (it is in every proof), and with the total it rebuilds the results root.
-      ...(revealed ? { squad_id: s.id, hash: s.hash, picks: s.picks, captain: s.captain, vice: s.vice ?? null, chip: s.chip ?? null, guess: s.guess ?? null } : {}),
-    })),
+    table: list.map((s, i) => {
+      // What each pick scored under circe's own rules, and which pick wore the armband in the end (the backup, when the captain had no price).
+      const scored = revealed && points ? squadScore(s, points) : null;
+      return {
+        place: revealed ? i + 1 : null, nickname: s.nickname, total: s.total, carried: s.carried > 0,
+        // The fingerprint is public after the deadline (it is in every proof), and with the total it rebuilds the results root.
+        ...(revealed ? { squad_id: s.id, hash: s.hash, picks: s.picks, captain: s.captain, vice: s.vice ?? null, chip: s.chip ?? null, guess: s.guess ?? null } : {}),
+        ...(scored ? { parts: scored.parts, armband: scored.captain } : {}),
+        ...(revealed && viewerId && s.player_id === viewerId ? { you: true } : {}),
+      };
+    }),
     // A squad nobody entered, for comparison: the first asset on every list.
     benchmark: bench && points ? { name: "The favourites", picks: bench.picks, captain: bench.captain, total: squadScore(bench, points).total } : null,
     tie_break: revealed ? { question: "The largest coin's change over the week, in percent", actual: tieBreakActual(round) } : null,
