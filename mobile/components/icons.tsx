@@ -1,7 +1,8 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import Animated, {
   Easing,
   useAnimatedProps,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
@@ -60,6 +61,14 @@ const PATHS = {
   close: () => <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   left: () => <Path d="M14.5 6 8.5 12l6 6" />,
   right: () => <Path d="M9.5 6l6 6-6 6" />,
+  down: () => <Path d="M6 9.5l6 6 6-6" />,
+  up: () => <Path d="M6 14.5l6-6 6 6" />,
+  info: () => (
+    <>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Path d="M12 11v5M12 8.2h.01" />
+    </>
+  ),
   external: () => (
     <>
       <Path d="M14 4.5h5.5V10M19.5 4.5 11 13" />
@@ -138,11 +147,17 @@ const AnimatedBall = Animated.createAnimatedComponent(Ellipse)
  * on the way between screens.
  */
 export function Mark({ size = 28, dot = color.volt, fly }: { size?: number; dot?: string; fly?: boolean }) {
+  const reduced = useReducedMotion()
   const [first] = useState(() => !!fly && !flown)
-  const t = useSharedValue(first ? 0 : 1)
+  const animate = first && !reduced
+  const t = useSharedValue(animate ? 0 : 1)
   const squash = useSharedValue(0)
   useEffect(() => {
-    if (!first) return
+    if (!animate) {
+      t.value = 1
+      squash.value = 0
+      return
+    }
     flown = true
     t.value = withDelay(250, withTiming(1, { duration: 760, easing: Easing.bezier(0.3, 0, 0.3, 1) }))
     // The landing: flatter and wider for a moment, then back to round.
@@ -150,7 +165,7 @@ export function Mark({ size = 28, dot = color.volt, fly }: { size?: number; dot?
       1010,
       withSequence(withTiming(1, { duration: 90 }), withSpring(0, { damping: 9, stiffness: 260 })),
     )
-  }, [first, squash, t])
+  }, [animate, squash, t])
   const arc = useAnimatedProps(() => {
     const at = Math.min(9, Math.floor(t.value * 10))
     const along = ALONG[at] + (ALONG[at + 1] - ALONG[at]) * (t.value * 10 - at)
@@ -189,15 +204,16 @@ export function Mark({ size = 28, dot = color.volt, fly }: { size?: number; dot?
 
 /** Solana's mark: three slanted bars in its own gradient. */
 export function SolanaMark({ size = 14 }: { size?: number }) {
+  const gradId = useId()
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
-        <LinearGradient id="sol" x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
+        <LinearGradient id={gradId} x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
           <Stop stopColor={color.solA} />
           <Stop offset="1" stopColor={color.solB} />
         </LinearGradient>
       </Defs>
-      <G fill="url(#sol)" transform="translate(-.35 .4)">
+      <G fill={`url(#${gradId})`} transform="translate(-.35 .4)">
         <Path d="M6.2 15.6a.7.7 0 0 1 .5-.2h15c.3 0 .5.4.3.6l-3 3a.7.7 0 0 1-.5.2h-15c-.3 0-.5-.4-.3-.6l3-3Z" />
         <Path d="M6.2 4.2a.7.7 0 0 1 .5-.2h15c.3 0 .5.4.3.6l-3 3a.7.7 0 0 1-.5.2h-15c-.3 0-.5-.4-.3-.6l3-3Z" />
         <Path d="M18.5 9.9a.7.7 0 0 0-.5-.2H3c-.3 0-.5.4-.3.6l3 3c.1.1.3.2.5.2h15c.3 0 .5-.4.3-.6l-3-3Z" />

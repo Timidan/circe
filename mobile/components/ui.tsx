@@ -1,13 +1,13 @@
 import { Image } from 'expo-image'
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { SolanaMark } from '@/components/icons'
 import { DrawPath, Follow, Press } from '@/components/motion'
 import { ATTRIBUTION, ATTRIBUTION_URL } from '@/lib/api'
 import { clock, move } from '@/lib/format'
-import { color, type } from '@/lib/theme'
+import { color, gutter, type } from '@/lib/theme'
 
 // Small shared pieces, the web app's `ui.tsx` rebuilt as native views: the same coins, moves, charts and buttons.
 
@@ -25,6 +25,7 @@ export function Coin({
   ring?: 'captain' | 'vice'
   solana?: boolean
 }) {
+  const ringId = useId()
   const badge = Math.max(12, Math.round(size * 0.42))
   return (
     <View style={{ height: size, width: size }}>
@@ -39,7 +40,9 @@ export function Coin({
           width: size,
         }}
       >
-        <Text style={type.sans(Math.max(10, Math.round(size * 0.34)), '600', color.soft)}>{name.slice(0, 2)}</Text>
+        <Text style={type.sans(Math.max(10, Math.round(size * 0.34)), '600', color.soft)}>
+          {name.trim().slice(0, 2)}
+        </Text>
       </View>
       {src ? (
         <Image
@@ -52,7 +55,7 @@ export function Coin({
       {/* The captain's ring is drawn in Solana's own gradient, the backup's in white: a line round the logo, never a glow. */}
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs>
-          <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+          <LinearGradient id={ringId} x1="0" y1="0" x2="1" y2="1">
             <Stop stopColor={color.solA} />
             <Stop offset="1" stopColor={color.solB} />
           </LinearGradient>
@@ -63,7 +66,7 @@ export function Coin({
           r={size / 2 - (ring ? 1 : 0.5)}
           fill="none"
           stroke={
-            ring === 'captain' ? 'url(#ring)' : ring === 'vice' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.1)'
+            ring === 'captain' ? `url(#${ringId})` : ring === 'vice' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.1)'
           }
           strokeWidth={ring ? 2 : 1}
         />
@@ -104,12 +107,14 @@ export function MovePill({ value, small }: { value: number | null | undefined; s
         alignItems: 'center',
         backgroundColor: fill,
         borderRadius: 8,
-        minWidth: small ? 0 : 78,
-        paddingHorizontal: 8,
-        paddingVertical: 6,
+        minWidth: small ? 0 : 76,
+        paddingHorizontal: small ? 6 : 8,
+        paddingVertical: small ? 4 : 6,
       }}
     >
-      <Text style={type.mono(small ? 13 : 14, '500', tone)}>{value == null ? 'no price' : move(value)}</Text>
+      <Text numberOfLines={1} style={type.mono(small ? 13 : 14, '500', tone)}>
+        {value == null ? 'no price' : move(value)}
+      </Text>
     </View>
   )
 }
@@ -126,6 +131,7 @@ export function Spark({
   height?: number
   order?: number
 }) {
+  const fadeId = useId()
   if (!values || values.length < 2 || width <= 0) return <View style={{ height, width }} />
   const lo = Math.min(...values)
   const span = Math.max(...values) - lo || 1
@@ -140,12 +146,12 @@ export function Spark({
       <Follow order={order} style={{ position: 'absolute' }}>
         <Svg width={width} height={height}>
           <Defs>
-            <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={tone} stopOpacity={0.28} />
               <Stop offset="1" stopColor={tone} stopOpacity={0} />
             </LinearGradient>
           </Defs>
-          <Path d={`${line}L${width} ${height}L0 ${height}Z`} fill="url(#fade)" />
+          <Path d={`${line}L${width} ${height}L0 ${height}Z`} fill={`url(#${fadeId})`} />
         </Svg>
       </Follow>
       <Svg width={width} height={height}>
@@ -196,15 +202,21 @@ export function Button({
           borderRadius: 999,
           flexDirection: 'row',
           gap: 8,
-          height: primary ? 56 : 48,
           justifyContent: 'center',
-          paddingHorizontal: primary ? 32 : 20,
+          minHeight: primary ? 56 : 48,
+          paddingHorizontal: primary ? 28 : 18,
+          paddingVertical: 10,
         },
         style,
       ]}
     >
       {icon}
-      <Text style={type.sans(primary ? 17 : 16, '500', disabled ? color.soft : primary ? color.ink : color.chalk)}>
+      <Text
+        style={[
+          type.sans(primary ? 17 : 16, '500', disabled ? color.soft : primary ? color.ink : color.chalk),
+          { textAlign: 'center' },
+        ]}
+      >
         {title}
       </Text>
     </Press>
@@ -227,6 +239,7 @@ export function Segments<T extends string>({
   label: string
 }) {
   // Where each tab sits in the track, so the lighter block can travel to the chosen one instead of jumping.
+  const reduced = useReducedMotion()
   const [boxes, setBoxes] = useState<Partial<Record<T, { x: number; width: number }>>>({})
   const x = useSharedValue(0)
   const width = useSharedValue(0)
@@ -234,17 +247,17 @@ export function Segments<T extends string>({
   useEffect(() => {
     if (!box) return
     // The first placement is where the block simply is; only a change of tab is a journey.
-    const first = width.value === 0
-    x.value = first ? box.x : withSpring(box.x, { damping: 18, stiffness: 260 })
-    width.value = first ? box.width : withSpring(box.width, { damping: 18, stiffness: 260 })
-  }, [box, width, x])
+    const instant = reduced || width.value === 0
+    x.value = instant ? box.x : withSpring(box.x, { damping: 18, stiffness: 260 })
+    width.value = instant ? box.width : withSpring(box.width, { damping: 18, stiffness: 260 })
+  }, [box, reduced, width, x])
   const block = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }))
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, marginHorizontal: -16 }}
-      contentContainerStyle={{ paddingHorizontal: 16 }}
+      style={{ flexGrow: 0, marginHorizontal: -gutter }}
+      contentContainerStyle={{ paddingHorizontal: gutter }}
     >
       <View
         accessibilityLabel={label}
@@ -287,6 +300,8 @@ export function Segments<T extends string>({
                 flexDirection: 'row',
                 gap: 6,
                 height: 36,
+                justifyContent: 'center',
+                minWidth: 44,
                 paddingHorizontal: 14,
               }}
             >
@@ -329,16 +344,17 @@ export function Countdown({ until, style }: { until: number; style?: StyleProp<T
 /** The line under every screen that shows data: the points and lists are circe's own working, the prices Coingecko's. */
 export function Disclaimer() {
   return (
-    <Text style={[type.small, { lineHeight: 20 }]}>
-      A game, not advice. Points and lists are worked out by circe.{' '}
-      <Text
+    <View>
+      <Text style={[type.small, { lineHeight: 20 }]}>
+        A game, not advice. Points and lists are worked out by circe.
+      </Text>
+      <Pressable
         accessibilityRole="link"
         onPress={() => void Linking.openURL(ATTRIBUTION_URL)}
-        style={{ textDecorationLine: 'underline' }}
+        style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}
       >
-        {ATTRIBUTION}
-      </Text>
-      .
-    </Text>
+        <Text style={[type.small, { textDecorationLine: 'underline' }]}>{ATTRIBUTION}</Text>
+      </Pressable>
+    </View>
   )
 }

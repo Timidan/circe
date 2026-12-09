@@ -1,8 +1,8 @@
 import { router } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { ComponentRef, ReactNode, RefObject, useEffect } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { ComponentRef, ReactNode, RefObject, useEffect, useId } from 'react'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Icon, IconName, Mark, SolanaMark } from '@/components/icons'
@@ -17,6 +17,7 @@ import { color, gutter, type } from '@/lib/theme'
 
 /** A wallet's avatar: two colours and an angle drawn from the address, so the same wallet always looks the same. */
 export function WalletAvatar({ address, size = 28 }: { address: string; size?: number }) {
+  const gradId = useId()
   let h = 0
   for (const ch of address) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   const a = h % 360
@@ -26,7 +27,7 @@ export function WalletAvatar({ address, size = 28 }: { address: string; size?: n
     <Svg width={size} height={size} viewBox="0 0 2 2">
       <Defs>
         <LinearGradient
-          id="face"
+          id={gradId}
           gradientUnits="userSpaceOnUse"
           x1={1 - Math.cos(angle)}
           y1={1 - Math.sin(angle)}
@@ -37,7 +38,7 @@ export function WalletAvatar({ address, size = 28 }: { address: string; size?: n
           <Stop offset="1" stopColor={`hsl(${b}, 65%, 45%)`} />
         </LinearGradient>
       </Defs>
-      <Rect width="2" height="2" rx="1" fill="url(#face)" />
+      <Rect width="2" height="2" rx="1" fill={`url(#${gradId})`} />
     </Svg>
   )
 }
@@ -49,12 +50,13 @@ export function TopBar() {
   const address = me?.wallet ?? connected
   const skr = useSkrName(address ?? undefined)
   const name = me?.nickname ?? skr ?? (address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null)
+  const showAvatar = !!(name && address)
   return (
-    <View style={{ alignItems: 'center', flexDirection: 'row', height: 64, justifyContent: 'space-between' }}>
-      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, height: 64, justifyContent: 'space-between' }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: 8 }}>
         <Mark size={28} fly />
         <Text style={[type.sans(22, '600'), { letterSpacing: -0.8 }]}>circe</Text>
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 8 }}>
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 4 }}>
           <SolanaMark size={13} />
           <Text style={type.small}>{AppConfig.sealNetwork}</Text>
         </View>
@@ -71,14 +73,16 @@ export function TopBar() {
           backgroundColor: color.raised,
           borderRadius: 999,
           flexDirection: 'row',
+          flexShrink: 1,
           gap: 8,
           height: 44,
-          paddingLeft: name ? 8 : 16,
+          minWidth: 0,
+          paddingLeft: showAvatar ? 8 : 16,
           paddingRight: 16,
         }}
       >
-        {name && address ? <WalletAvatar address={address} size={28} /> : null}
-        <Text numberOfLines={1} style={[type.sans(15, '500'), { maxWidth: 120 }]}>
+        {showAvatar ? <WalletAvatar address={address} size={28} /> : null}
+        <Text numberOfLines={1} style={[type.sans(15, '500'), { flexShrink: 1, maxWidth: 120 }]}>
           {name ?? 'Connect wallet'}
         </Text>
       </Press>
@@ -94,12 +98,15 @@ export function Screen({
   foot,
   scrollRef,
   stack,
+  onBack,
 }: {
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
   /** A screen pushed over the tabs: with no tab bar under it, it keeps clear of the phone's own gesture bar. */
   stack?: boolean
+  /** When set on a stack screen, renders a compact native back header instead of repeating the brand bar. */
+  onBack?: () => void
   /** For a screen that changes step in place and must return to its top. */
   scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>
   /** Pinned above the tab bar: the one next step, always in reach. */
@@ -117,6 +124,7 @@ export function Screen({
     >
       <ScrollView
         ref={scrollRef}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: gutter }}
         refreshControl={
@@ -130,7 +138,21 @@ export function Screen({
           ) : undefined
         }
       >
-        <TopBar />
+        {stack && onBack ? (
+          <View style={{ alignItems: 'center', flexDirection: 'row', height: 52 }}>
+            <Pressable
+              accessibilityLabel="Back"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onBack}
+              style={{ height: 44, justifyContent: 'center', marginLeft: -8, width: 44 }}
+            >
+              <Icon name="left" size={24} />
+            </Pressable>
+          </View>
+        ) : (
+          <TopBar />
+        )}
         {children}
       </ScrollView>
       {foot ? (
@@ -160,16 +182,17 @@ const TABS: Record<string, { icon: IconName; label: string }> = {
 /** A tab's icon: outline when you are elsewhere, filled when you are there. Both stay in place and cross-fade, so the
  *  change reads as the same icon lighting up. */
 function TabIcon({ name, on }: { name: IconName; on: boolean }) {
+  const reduced = useReducedMotion()
   const lit = useSharedValue(on ? 1 : 0)
   useEffect(() => {
-    lit.value = withTiming(on ? 1 : 0, { duration: 260, easing: ease })
-  }, [lit, on])
+    lit.value = reduced ? (on ? 1 : 0) : withTiming(on ? 1 : 0, { duration: 260, easing: ease })
+  }, [lit, on, reduced])
   const outline = useAnimatedStyle(() => ({ opacity: 1 - lit.value, transform: [{ scale: 1 - lit.value * 0.4 }] }))
   const filled = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 0.6 + lit.value * 0.4 }] }))
   return (
     <View style={{ height: 26, width: 26 }}>
       <Animated.View style={[{ position: 'absolute' }, outline]}>
-        <Icon name={name} size={26} tone="#6f6f6f" />
+        <Icon name={name} size={26} tone="#7a7a7a" />
       </Animated.View>
       <Animated.View style={[{ position: 'absolute' }, filled]}>
         <Icon name={name} size={26} tone={color.chalk} filled />
