@@ -1,17 +1,15 @@
-import { router } from 'expo-router'
 import { Linking, Pressable, Share, Text, View } from 'react-native'
 import { Icon, SolanaMark } from '@/components/icons'
 import { CountUp } from '@/components/motion'
 import { Button, Countdown } from '@/components/ui'
-import { SLOT_SHORT } from '@/features/lists/week-lists'
 import { Card, Hand } from '@/features/week/hand'
 import { Race } from '@/features/week/race'
 import { Timeline } from '@/features/week/timeline'
-import { API, explorerUrl, List, OwnSquad, Race as RaceData, RoundDetail, RoundView, Slot, TableRow } from '@/lib/api'
+import { API, explorerUrl, Race as RaceData, RoundDetail, RoundView, Slot, TableRow } from '@/lib/api'
 import { move, ordinal, short } from '@/lib/format'
+import { scoreRow } from '@/lib/scoring'
 import { color, type } from '@/lib/theme'
-
-const SLOTS: Slot[] = ['blue', 'sol', 'new', 'stock', 'gold']
+import { useVisitDelta } from '@/lib/visit'
 
 /** The week's state as a word, in violet while it is being played. The week's own screen names the week above it. */
 export function WeekState({ round }: { round: RoundView }) {
@@ -35,41 +33,6 @@ export const mine = (table: TableRow[], nickname: string | undefined) =>
   table.findIndex((r) => r.you || (!!nickname && r.nickname.toLowerCase() === nickname.toLowerCase()))
 
 /**
- * A scoring week's five as cards: each pick's place in its list and what it is worth.
- * ponytail: a card shows its list points times the armband (×2, ×3 with the boost). The safety net and a backup
- * taking over from a captain with no price are not shown per card; the total above is the server's and counts both.
- * Use the server's own parts when it sends them (SERVER-NEEDS.md, 2).
- */
-function scoringCards(week: RoundDetail, row: TableRow): Card[] {
-  return SLOTS.flatMap((slot) => {
-    const a = week.assets.find((x) => x.slot === slot && x.key === row.picks?.[slot])
-    if (!a) return []
-    const inList = week.assets.filter((x) => x.slot === slot && x.points != null).map((x) => x.points!)
-    const captain = row.captain === slot
-    const times = captain ? (row.chip === 'triple' ? 3 : 2) : 1
-    return [
-      {
-        image: a.image,
-        key: a.key,
-        name: a.name,
-        role: captain ? ('captain' as const) : row.vice === slot ? ('vice' as const) : undefined,
-        scoring: {
-          at: a.points == null ? null : 1 + inList.filter((p) => p > a.points!).length,
-          moved: a.change == null ? null : a.change * 100,
-          path: null,
-          // A pick with no price earns the halfway mark.
-          points: Math.round((a.points ?? 5.5) * times * 10) / 10,
-          size: inList.length,
-        },
-        slot,
-        symbol: a.symbol,
-        times,
-      },
-    ]
-  })
-}
-
-/**
  * The week in play, or just finished: points and place, the five as cards, the week as a race, and its steps on
  * Solana. It is your own week when you have a squad in it; otherwise the leader's, under their name, so a visitor's
  * first screen is a whole week being played and not an empty one.
@@ -87,11 +50,40 @@ export function YourWeek({
   const own = mine(table, nickname)
   const i = own >= 0 ? own : 0
   const row = table[i]
+  const yours = own >= 0
+  const scored = row?.picks ? scoreRow(week, row) : []
+  const ranks: Partial<Record<Slot, number>> = {}
+  for (const c of scored) if (c.at != null) ranks[c.slot] = c.at
+
+  const delta = useVisitDelta(
+    round.id,
+    yours && round.status === 'live' && row?.total != null,
+    row?.total ?? null,
+    i + 1,
+    ranks,
+  )
+
   // Picks and points leave the server only after the deadline.
   if (!row || row.total == null || !row.picks) return null
-  const yours = own >= 0
 
-  const cards = scoringCards(week, row)
+  const cards: Card[] = scored.map((c) => ({
+    image: c.asset.image,
+    key: c.asset.key,
+    name: c.asset.name,
+    role: c.role,
+    scoring: {
+      at: c.at,
+      lifted: c.lifted,
+      moved: c.moved,
+      path: null,
+      points: c.points,
+      shift: delta?.rankShifts[c.slot],
+      size: c.size,
+    },
+    slot: c.slot,
+    symbol: c.asset.symbol,
+    times: c.times,
+  }))
   const moves = cards.flatMap((c) => (c.scoring?.moved == null ? [] : [c.scoring.moved]))
   const average = moves.length ? moves.reduce((s, m) => s + m, 0) / moves.length : null
   // Who you are chasing: the squad above, or the one below when you lead.
@@ -105,6 +97,8 @@ export function YourWeek({
         : i > 0
           ? `${gap} points behind ${other.nickname}`
           : `${gap} points ahead of ${other.nickname}`
+  const shareUrl = row.squad_id ? `${API}/s/${row.squad_id}` : API
+  const shareVerb = round.status === 'final' ? 'I finished' : "I'm"
 
   return (
     <View>
@@ -112,9 +106,9 @@ export function YourWeek({
       <Text style={[type.sans(15, '400', color.soft), { marginTop: 12 }]}>
         {yours ? 'You' : row.nickname} · {ordinal(i + 1)} of {table.length}
       </Text>
-      <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10, marginTop: 2 }}>
-        <CountUp value={row.total} style={[type.display(46), { fontVariant: ['tabular-nums'] }]} />
-        <Text style={type.display(46)}>points</Text>
+      <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 2 }}>
+        <CountUp value={row.total} style={[type.display(44), { fontVariant: ['tabular-nums'] }]} />
+        <Text style={type.display(44)}>points</Text>
       </View>
       {average != null ? (
         <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>
@@ -122,6 +116,11 @@ export function YourWeek({
             {move(average)}
           </Text>{' '}
           average move
+        </Text>
+      ) : null}
+      {delta?.summary ? (
+        <Text style={[type.sans(14, '500', delta.pointsDiff >= 0 ? color.up : color.down), { marginTop: 6 }]}>
+          {delta.summary}
         </Text>
       ) : null}
       {yours && chase ? <Text style={[type.sans(15, '500'), { marginTop: 12 }]}>{chase}</Text> : null}
@@ -134,7 +133,7 @@ export function YourWeek({
             style={{ flex: 1 }}
             onPress={() =>
               void Share.share({
-                message: `I'm ${ordinal(i + 1)} of ${table.length} in week ${round.id} on circe. Think you can call the week better? ${API}/s/${row.squad_id}`,
+                message: `${shareVerb} ${ordinal(i + 1)} of ${table.length} in week ${round.id} on circe. Think you can call the week better? ${shareUrl}`,
               })
             }
           />
@@ -148,7 +147,7 @@ export function YourWeek({
           <Pressable
             accessibilityRole="link"
             onPress={() => void Linking.openURL(explorerUrl(seal.transaction!, seal.rpc))}
-            style={{ alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 44 }}
+            style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, minHeight: 44 }}
           >
             <SolanaMark size={14} />
             <Text style={type.small}>Sealed at the deadline</Text>

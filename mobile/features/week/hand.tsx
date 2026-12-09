@@ -25,10 +25,20 @@ export type Card = {
   change7d?: number | null
   spark?: number[] | null
   /** Once the week is scoring: its place in its list (null with no price), the list's size, its points, its move, its week. */
-  scoring?: { at: number | null; size: number; points: number; moved: number | null; path: number[] | null }
+  scoring?: {
+    at: number | null
+    size: number
+    points: number
+    moved: number | null
+    path: number[] | null
+    /** Rank change since the player's last check-in (positive means climbed). */
+    shift?: number
+    /** True when the Safety net boost lifted this pick to 5.5. */
+    lifted?: boolean
+  }
 }
 
-const WIDTH = 156
+const WIDTH = 164
 
 function PickCard({ c, round, order }: { c: Card; round: number; order: number }) {
   const s = c.scoring
@@ -76,7 +86,15 @@ function PickCard({ c, round, order }: { c: Card; round: number; order: number }
           <Text numberOfLines={1} style={[type.mono(13, '400', color.soft), { flexShrink: 1 }]}>
             ${c.symbol}
           </Text>
-          <Text style={type.small}>{under}</Text>
+          <Text numberOfLines={1} style={type.small}>
+            {under}
+            {s?.shift ? (
+              <Text style={type.mono(12, '500', s.shift > 0 ? color.up : color.down)}>
+                {' '}
+                {s.shift > 0 ? `↑${s.shift}` : `↓${Math.abs(s.shift)}`}
+              </Text>
+            ) : null}
+          </Text>
         </View>
         {/* The chart takes its room only when there is one to draw. */}
         {(s ? s.path : c.spark) ? (
@@ -93,7 +111,7 @@ function PickCard({ c, round, order }: { c: Card; round: number; order: number }
                 order={order + 2}
                 style={[type.display(26), { fontVariant: ['tabular-nums'] }]}
               />
-              <Text style={type.small}>{s.points === 1 ? 'point' : 'points'}</Text>
+              <Text style={type.small}>{s.lifted ? 'safety net' : s.points === 1 ? 'point' : 'points'}</Text>
             </>
           ) : (
             <Text style={type.mono(15)}>{usd(c.price)}</Text>

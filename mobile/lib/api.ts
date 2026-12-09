@@ -115,8 +115,27 @@ export type TableRow = {
   captain?: Slot
   vice?: Slot | null
   chip?: Chip | null
+  guess?: number | null
+  /** Per-pick scoring breakdown, once the server sends it (SERVER-NEEDS.md, 2). */
+  parts?: Partial<Record<Slot, { points: number; times: number; bonus: number; void: boolean }>>
+  /** Slot that actually wore the armband (vice when captain had no price), once the server sends it. */
+  armband?: Slot | null
   /** The cookie's own player, once the server marks the row (SERVER-NEEDS.md, 2). Until then rows match by nickname. */
   you?: boolean
+}
+
+/** A benchmark squad of the first asset on each list, already sent by `GET /api/rounds/{id}`. */
+export type Benchmark = {
+  name: string
+  picks: Partial<Record<Slot, string>>
+  captain: Slot
+  total: number
+}
+
+/** The largest coin's weekly move, used to separate level scores. */
+export type TieBreak = {
+  question: string
+  actual: number | null
 }
 
 /** One asset's week: where it started, where it is, its move as a fraction, and what its place in its list pays. */
@@ -140,7 +159,10 @@ export type Seal = { root: string | null; squads: number | null; transaction: st
 export type RoundDetail = {
   round: RoundView
   table: TableRow[]
+  benchmark?: Benchmark | null
+  tie_break?: TieBreak | null
   assets: WeekAsset[]
+  winners?: Partial<Record<Slot, string | null>> | null
   seal: Seal | null
   results_seal: Seal | null
 }

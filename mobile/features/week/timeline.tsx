@@ -40,7 +40,7 @@ function Tx({ tx, rpc, pending }: { tx: string | null; rpc: string; pending: boo
       accessibilityLabel={`Open transaction ${short(tx, 8, 6)} on Solana Explorer`}
       accessibilityRole="link"
       onPress={() => void Linking.openURL(explorerUrl(tx, rpc))}
-      style={{ alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 44 }}
+      style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, minHeight: 44 }}
     >
       <SolanaMark size={14} />
       <Text style={type.mono(13, '400', color.soft)}>{short(tx, 8, 6)}</Text>

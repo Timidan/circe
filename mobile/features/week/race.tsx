@@ -12,7 +12,7 @@ import { color, type } from '@/lib/theme'
 
 const H = 190
 /** Room kept on the right for a name at the end of each line. */
-const NAMES = 104
+const NAMES = 110
 /** Names are written at the end of this many lines at most: the leader, you and whoever is next. */
 const NAMED = 4
 
@@ -22,12 +22,18 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
   const span = round.ends_at - round.deadline
   const final = round.status === 'final'
   // Each line ends on the score in the table: live now, or final at the end of the week.
-  const end = final ? 1 : Math.min(1, Math.max(0, (serverNow() - round.deadline) / span))
+  const end = final || span <= 0 ? 1 : Math.min(1, Math.max(0, (serverNow() - round.deadline) / span))
   const lines = race.runners
     .filter((r) => r.total != null)
     .map((r) => ({
       ...r,
-      pts: [...r.values.map((v, i) => [race.x[i], v] as const).filter(([t]) => t < end), [end, r.total!] as const],
+      pts: [
+        ...r.values
+          .slice(0, race.x.length)
+          .map((v, i) => [race.x[i], v] as const)
+          .filter(([t]) => t < end),
+        [end, r.total!] as const,
+      ],
     }))
     .sort((a, b) => b.total! - a.total!)
   if (!lines.length) return null
@@ -41,14 +47,18 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
     0,
     lines.length <= NAMED + 1 ? lines.length : NAMED,
   )
-  // Labels sit at their line's end. Ones that would overlap are moved apart, top to bottom.
+  // Labels sit at their line's end. Ones that would overlap are moved apart top to bottom, then clamped from the bottom up.
   const labels = named
-    .map((l) => ({ l, y: yOf(l.total!) }))
+    .map((l) => ({ l, y: Math.max(9, Math.min(H - 10, yOf(l.total!))) }))
     .sort((a, b) => a.y - b.y)
     .reduce<{ l: (typeof lines)[number]; y: number }[]>(
       (out, cur) => [...out, { ...cur, y: Math.max(cur.y, (out.at(-1)?.y ?? -100) + 19) }],
       [],
     )
+  for (let idx = labels.length - 1; idx >= 0; idx--) {
+    const maxY = idx === labels.length - 1 ? H - 10 : labels[idx + 1].y - 19
+    if (labels[idx].y > maxY) labels[idx].y = Math.max(9, maxY)
+  }
   const today = final ? -1 : Math.min(6, Math.floor(end * 7))
   const tone = (l: (typeof lines)[number], i: number) => (l.me ? color.volt : i === 0 ? color.chalk : color.edge)
 
@@ -95,7 +105,7 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
                 style={{
                   alignItems: 'baseline',
                   flexDirection: 'row',
-                  gap: 6,
+                  gap: 4,
                   left: end * W + 8,
                   position: 'absolute',
                   top: Math.min(H - 16, Math.max(0, y - 9)),
@@ -109,7 +119,7 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
                       l.me || l === lines[0] ? '500' : '400',
                       l.me ? color.volt : l === lines[0] ? color.chalk : color.soft,
                     ),
-                    { maxWidth: 68 },
+                    { maxWidth: 64 },
                   ]}
                 >
                   {l.me ? 'You' : l.name}
