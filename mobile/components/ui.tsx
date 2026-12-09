@@ -96,21 +96,14 @@ export function Coin({
 
 /** A price move as a filled block, green up and red down, the way market apps show a change beside a chart. */
 export function MovePill({ value, small }: { value: number | null | undefined; small?: boolean }) {
+  // Coloured figures, as wallet apps show a move: a filled block on every row made each list a wall of red or green.
   const dir = value == null ? 'none' : value > 0.005 ? 'up' : value < -0.005 ? 'down' : 'flat'
-  const fill = dir === 'up' ? color.up : dir === 'down' ? color.down : color.raised
-  const tone = dir === 'up' || dir === 'down' ? color.ink : dir === 'flat' ? color.chalk : color.soft
+  const tone = dir === 'up' ? color.up : dir === 'down' ? color.down : dir === 'flat' ? color.chalk : color.soft
   return (
     <View
       accessible
       accessibilityLabel={value == null ? 'no price' : `${dir} ${Math.abs(value).toFixed(2)} percent`}
-      style={{
-        alignItems: 'center',
-        backgroundColor: fill,
-        borderRadius: 8,
-        minWidth: small ? 0 : 76,
-        paddingHorizontal: small ? 6 : 8,
-        paddingVertical: small ? 4 : 6,
-      }}
+      style={{ alignItems: 'flex-end', minWidth: small ? 0 : 76 }}
     >
       <Text numberOfLines={1} style={type.mono(small ? 13 : 14, '500', tone)}>
         {value == null ? 'no price' : move(value)}

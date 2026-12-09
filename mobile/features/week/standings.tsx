@@ -7,6 +7,7 @@ import { Button, Coin, Disclaimer, Segments } from '@/components/ui'
 import { onSolana } from '@/features/lists/week-lists'
 import { WeekMovers } from '@/features/week/movers'
 import { StandingRow } from '@/features/week/table'
+import { Timeline } from '@/features/week/timeline'
 import { mine, WeekState, YourWeek } from '@/features/week/your-week'
 import { RoundDetail, Slot, TableRow } from '@/lib/api'
 import { move } from '@/lib/format'
@@ -191,6 +192,14 @@ export function StandingsScreen() {
           ) : (
             <WeekMovers week={week} myPicks={myRow?.picks} myCaptain={myRow?.captain} myVice={myRow?.vice} />
           )}
+
+          {/* The proof comes after the table it proves: the steps and their Solana transactions. */}
+          {week.seal?.root ? (
+            <View style={{ marginTop: 36 }}>
+              <Text style={[type.sans(22, '500'), { marginBottom: 16 }]}>Step by step</Text>
+              <Timeline week={week} />
+            </View>
+          ) : null}
 
           <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginTop: 20, paddingTop: 16 }}>
             <Disclaimer />

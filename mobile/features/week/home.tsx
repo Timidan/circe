@@ -24,8 +24,7 @@ function WhatItIs() {
         Pick five. <Text style={{ color: color.volt }}>Beat your friends.</Text>
       </Text>
       <Text style={[type.sans(15, '400', color.soft), { lineHeight: 22, marginTop: 8 }]}>
-        Pick one from each of five market lists each week. Highest finisher in its list over seven days scores most.
-        Free.
+        One pick from each of five lists of coins, stocks and gold. The best move in each list scores most. Free.
       </Text>
     </View>
   )
@@ -125,7 +124,8 @@ function TablePeek({ week, nickname }: { week: RoundDetail; nickname: string | u
   const you = mine(table, nickname)
   const top = table.slice(0, 3)
   const open = () => router.navigate(`/week/${round.id}`)
-  const linkLabel = table.length > 3 ? `See all ${table.length} players` : `See week ${round.id}`
+  // With everyone already on screen the heading above is the only way in it needs.
+  const more = table.length > top.length + (you >= 3 ? 1 : 0)
   return (
     <View style={{ marginTop: 32 }}>
       {/* The heading is the link, as in the wallet apps' list previews. */}
@@ -155,15 +155,17 @@ function TablePeek({ week, nickname }: { week: RoundDetail; nickname: string | u
           </View>
         ) : null}
       </Pressable>
-      <Press
-        accessibilityRole="link"
-        depth={0.02}
-        onPress={open}
-        style={{ alignItems: 'center', flexDirection: 'row', gap: 4, minHeight: 44 }}
-      >
-        <Text style={type.sans(15, '500', color.volt)}>{linkLabel}</Text>
-        <Icon name="right" size={16} tone={color.volt} />
-      </Press>
+      {more ? (
+        <Press
+          accessibilityRole="link"
+          depth={0.02}
+          onPress={open}
+          style={{ alignItems: 'center', flexDirection: 'row', gap: 4, minHeight: 44 }}
+        >
+          <Text style={type.sans(15, '500', color.volt)}>See all {table.length} players</Text>
+          <Icon name="right" size={16} tone={color.volt} />
+        </Press>
+      ) : null}
     </View>
   )
 }

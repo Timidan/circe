@@ -195,7 +195,7 @@ export function AssetScreen() {
                 adjustsFontSizeToFit
                 minimumFontScale={0.65}
                 numberOfLines={1}
-                style={[type.mono(34), { flexShrink: 1 }]}
+                style={[type.display(40), { flexShrink: 1, fontVariant: ['tabular-nums'] }]}
               >
                 {d.price != null ? usd(d.price) : 'No price'}
               </Text>

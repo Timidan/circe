@@ -4,7 +4,6 @@ import { CountUp } from '@/components/motion'
 import { Button, Countdown } from '@/components/ui'
 import { Card, Hand } from '@/features/week/hand'
 import { Race } from '@/features/week/race'
-import { Timeline } from '@/features/week/timeline'
 import { API, explorerUrl, Race as RaceData, RoundDetail, RoundView, Slot, TableRow } from '@/lib/api'
 import { move, ordinal, short } from '@/lib/format'
 import { scoreRow } from '@/lib/scoring'
@@ -160,13 +159,6 @@ export function YourWeek({
       {race ? (
         <View style={{ marginTop: 28 }}>
           <Race round={round} race={race} />
-        </View>
-      ) : null}
-
-      {seal?.root ? (
-        <View style={{ marginTop: 32 }}>
-          <Text style={[type.sans(22, '500'), { marginBottom: 16 }]}>Week {round.id}, step by step</Text>
-          <Timeline week={week} />
         </View>
       ) : null}
     </View>

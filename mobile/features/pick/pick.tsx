@@ -550,6 +550,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                 Shown in tables. No account needed.
               </Text>
               <TextInput
+                underlineColorAndroid="transparent"
                 accessibilityLabel="Your nickname"
                 autoCapitalize="words"
                 autoCorrect={false}
@@ -649,6 +650,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                     </Text>
                     <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 12 }}>
                       <TextInput
+                        underlineColorAndroid="transparent"
                         accessibilityLabel={`Guess ${tieBreak}'s weekly move, in percent`}
                         keyboardType="numbers-and-punctuation"
                         onChangeText={setGuess}

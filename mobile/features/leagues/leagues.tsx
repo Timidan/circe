@@ -129,6 +129,7 @@ export function LeaguesScreen() {
 
           <Text style={[type.sans(22, '500'), { marginTop: leagues.length ? 32 : 0 }]}>Start a league</Text>
           <TextInput
+            underlineColorAndroid="transparent"
             accessibilityLabel="League name"
             maxLength={40}
             onChangeText={(v) => {
@@ -164,6 +165,7 @@ export function LeaguesScreen() {
           <Text style={[type.sans(22, '500'), { marginTop: 36 }]}>Join with a code</Text>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             <TextInput
+              underlineColorAndroid="transparent"
               accessibilityLabel="League code"
               autoCapitalize="characters"
               autoCorrect={false}

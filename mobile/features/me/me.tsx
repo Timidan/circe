@@ -320,6 +320,7 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
       </Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TextInput
+          underlineColorAndroid="transparent"
           accessibilityLabel="Code from another phone"
           autoCapitalize="characters"
           autoCorrect={false}
