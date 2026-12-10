@@ -44,7 +44,13 @@ export default function Privacy() {
 
       <h2 className={h}>Leaving</h2>
       <p className={p}>
-        Write to <a className="text-chalk underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> to have your player, picks and leagues deleted.
+        {CONTACT ? (
+          <>
+            Write to <a className="text-chalk underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> to have your player, picks and leagues deleted.
+          </>
+        ) : (
+          "To have your player, picks and leagues deleted, write to the support address on circe's Solana dApp Store listing."
+        )}{" "}
         Fingerprints already written to Solana cannot be removed, but they say nothing about you without circe&rsquo;s copy.
       </p>
     </main>
