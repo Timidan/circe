@@ -84,6 +84,12 @@ ALTER TABLE rounds ADD COLUMN results_tx TEXT;
 CREATE TABLE trophies (player_id TEXT NOT NULL, round_id INTEGER NOT NULL, league_id TEXT NOT NULL, kind TEXT NOT NULL,
   points REAL NOT NULL, created_at INTEGER NOT NULL, mint TEXT, tx TEXT, PRIMARY KEY (player_id, round_id, league_id, kind));
 `,
+  `
+-- Whether the player's linked wallet held a Seeker Genesis Token when last checked on mainnet (1 or 0), and when.
+-- Unknown (NULL) until checked; cleared when the wallet changes. Gates Seeker-only leagues.
+ALTER TABLE players ADD COLUMN seeker INTEGER;
+ALTER TABLE players ADD COLUMN seeker_at INTEGER;
+`,
 ];
 
 const g = globalThis as unknown as { __longballDb?: DatabaseSync };

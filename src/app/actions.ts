@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { UserError, tx } from "@/lib/db";
-import { createLeague, joinLeague } from "@/lib/leagues";
+import { createLeague, getLeague, joinLeague } from "@/lib/leagues";
+import { SEEKER_ONLY, holdsGenesisToken, markSeeker, refreshSeeker } from "@/lib/seeker";
 import { saveSquad } from "@/lib/rounds";
 import { SLOTS } from "@/lib/scoring";
 import { cookies, headers } from "next/headers";
@@ -31,6 +32,10 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
     const client = clientOf(await headers());
     // A newcomer who connected a wallet before picking: it becomes the new player's wallet.
     const wallet = player ? null : await heldWallet();
+    // A Seeker league invite is checked before anything is saved, so a refused join says why and saves nothing.
+    const owner = player?.wallet ?? wallet;
+    const seeker = join && getLeague(join)?.rules.seeker ? (owner ? await holdsGenesisToken(owner).catch(() => null) : false) : null;
+    if (seeker === false) throw new UserError(SEEKER_ONLY, 403);
     tx(() => {
       let id = player?.id;
       if (!id) {
@@ -46,6 +51,7 @@ export async function save(_prev: FormState, form: FormData): Promise<FormState>
         }
       }
       saveSquad(id, picks, text(form, "captain"), extras);
+      if (seeker) markSeeker(id, true);
       if (join) joinLeague(join, id);
     });
   } catch (e) {
@@ -72,7 +78,9 @@ export async function startLeague(_prev: FormState, form: FormData): Promise<For
       chips: form.get("chips") === "on",
       differential: form.get("differential") === "on",
       median: form.get("median") === "on",
+      seeker: form.get("seeker") === "on",
     };
+    if (rules.seeker) await refreshSeeker(player.id);
     code = createLeague(player.id, form.get("name"), rules).code;
   } catch (e) {
     return { error: message(e) };
@@ -84,6 +92,7 @@ export async function join(_prev: FormState, form: FormData): Promise<FormState>
   const code = text(form, "code").trim().toUpperCase();
   try {
     const player = await requirePlayer();
+    if (getLeague(code)?.rules.seeker) await refreshSeeker(player.id);
     joinLeague(code, player.id);
   } catch (e) {
     return { error: message(e) };

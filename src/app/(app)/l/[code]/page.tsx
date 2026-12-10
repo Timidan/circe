@@ -76,6 +76,7 @@ export default async function LeaguePage({ params, searchParams }: { params: Pro
   const later = round.id < newest.id ? round.id + 1 : null;
   const facts = [
     ["Format", FORMAT[league.rules.format]],
+    ...(league.rules.seeker ? ([["Who can join", "Seeker owners only"]] as const) : []),
     ["Players", roster.length],
     ["First week", `Week ${league.start_round}`],
     ["Code", <span key="code" className="mono">{league.code}</span>],

@@ -53,7 +53,9 @@ export function LeagueScreen() {
         <>
           <Text style={[type.display(36), { marginTop: 8 }]}>{data.league.name}</Text>
           <Text style={[type.sans(15, '400', color.soft), { marginTop: 8 }]}>
-            {FORMAT[format]} · {data.members} {data.members === 1 ? 'player' : 'players'} · Week {data.round.id}
+            {FORMAT[format]}
+            {data.league.rules.seeker ? ' · Seeker owners only' : ''} · {data.members}{' '}
+            {data.members === 1 ? 'player' : 'players'} · Week {data.round.id}
             {data.round.status === 'live' ? ', live' : data.round.status === 'final' ? ', final' : ', open for picks'}
           </Text>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, marginTop: 20 }}>

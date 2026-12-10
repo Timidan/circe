@@ -80,13 +80,14 @@ export function LeaguesScreen() {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [format, setFormat] = useState<LeagueRules['format']>('classic')
+  const [seeker, setSeeker] = useState(false)
   const [code, setCode] = useState('')
   const opened = async (to: string) => {
     await queryClient.invalidateQueries()
     router.navigate(`/league/${to}`)
   }
   const start = useMutation({
-    mutationFn: () => api<{ code: string }>('/api/leagues', { name: name.trim(), rules: { format } }),
+    mutationFn: () => api<{ code: string }>('/api/leagues', { name: name.trim(), rules: { format, seeker } }),
     onSuccess: (league) => {
       setName('')
       return opened(league.code)
@@ -157,6 +158,32 @@ export function LeaguesScreen() {
           <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20, marginTop: 10 }]}>
             {FORMAT_DOES[format]}
           </Text>
+          {/* One Seeker phone, one seat: every member's wallet must hold a Seeker Genesis Token. */}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: seeker }}
+            onPress={() => setSeeker((v) => !v)}
+            style={{ alignItems: 'center', flexDirection: 'row', gap: 12, marginTop: 12, minHeight: 48 }}
+          >
+            <View
+              style={{
+                alignItems: 'center',
+                backgroundColor: seeker ? color.volt : 'transparent',
+                borderColor: seeker ? color.volt : color.edge,
+                borderRadius: 6,
+                borderWidth: 2,
+                height: 24,
+                justifyContent: 'center',
+                width: 24,
+              }}
+            >
+              {seeker ? <Icon name="check" size={14} tone={color.ink} /> : null}
+            </View>
+            <Text style={[type.sans(15, '400'), { flex: 1 }]}>
+              Seeker owners only
+              <Text style={{ color: color.soft }}>: each wallet must hold a Seeker Genesis Token</Text>
+            </Text>
+          </Pressable>
           {start.isError ? (
             <Text accessibilityRole="alert" style={[type.sans(15, '500', color.down), { marginTop: 12 }]}>
               {start.error.message}

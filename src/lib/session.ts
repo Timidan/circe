@@ -18,6 +18,8 @@ export async function currentPlayer(): Promise<Player | null> {
 export function linkWallet(playerId: string, address: string) {
   const owner = db().prepare("SELECT id FROM players WHERE wallet = ?").get(address) as { id: string } | undefined;
   if (owner && owner.id !== playerId) throw new UserError("This wallet is already linked to another player.", 409);
+  // A different wallet has to be checked again for a Seeker Genesis Token.
+  db().prepare("UPDATE players SET seeker = NULL, seeker_at = NULL WHERE id = ? AND wallet IS NOT ?").run(playerId, address);
   db().prepare("UPDATE players SET wallet = ? WHERE id = ?").run(address, playerId);
 }
 

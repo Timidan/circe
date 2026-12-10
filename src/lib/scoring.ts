@@ -67,9 +67,11 @@ export type Rules = {
   median: boolean;
   /** Survivor only: how many failed rounds a player may have before going out. */
   lives: 1 | 2 | 3;
+  /** Only players whose linked wallet holds a Seeker Genesis Token may start or join it: one Seeker phone, one seat. */
+  seeker: boolean;
 };
 
-export const DEFAULT_RULES: Rules = { format: "classic", captain: "double", vice: "fallback", chips: true, differential: false, median: true, lives: 2 };
+export const DEFAULT_RULES: Rules = { format: "classic", captain: "double", vice: "fallback", chips: true, differential: false, median: true, lives: 2, seeker: false };
 
 const CHOICES: { [K in keyof Rules]: readonly Rules[K][] } = {
   format: ["classic", "h2h", "survivor"],
@@ -79,6 +81,7 @@ const CHOICES: { [K in keyof Rules]: readonly Rules[K][] } = {
   differential: [true, false],
   median: [true, false],
   lives: [1, 2, 3],
+  seeker: [true, false],
 };
 
 /** Build rules from untrusted input: unknown keys are dropped and anything invalid falls back to the default. */

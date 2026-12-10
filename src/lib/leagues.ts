@@ -3,6 +3,7 @@ import { MAX_LEAGUES_PER_PLAYER, MAX_LEAGUE_MEMBERS, firstRoundOf, seasonOf } fr
 import { UserError, db, now, tx } from "./db.ts";
 import { ensureRound, openRoundId, shares, squads, standing, type Points, type Round, type Squad } from "./rounds.ts";
 import { fixtures, matchPoints, median, parseRules, squadScore, survives, type Rules } from "./scoring.ts";
+import { assertSeeker } from "./seeker.ts";
 
 // Private leagues. A player picks one squad a week; each league scores that squad under its own rules.
 
@@ -42,6 +43,7 @@ export function leaguesOf(playerId: string): League[] {
 /** Start a league. It counts from the round that is open now, and its owner is its first member. */
 export function createLeague(ownerId: string, name: unknown, rules: unknown): League {
   const clean = cleanLeagueName(name);
+  if (parseRules(rules).seeker) assertSeeker(ownerId);
   return tx(() => {
     if (leaguesOf(ownerId).length >= MAX_LEAGUES_PER_PLAYER) throw new UserError(`You can be in at most ${MAX_LEAGUES_PER_PLAYER} leagues.`);
     const d = db();
@@ -63,6 +65,7 @@ export function joinLeague(code: string, playerId: string): League {
     if (!league) throw new UserError("No league has that code.", 404);
     const d = db();
     if (d.prepare("SELECT 1 FROM league_members WHERE league_id = ? AND player_id = ?").get(league.id, playerId)) return league;
+    if (league.rules.seeker) assertSeeker(playerId);
     if (members(league.id).length >= MAX_LEAGUE_MEMBERS) throw new UserError(`This league is full (${MAX_LEAGUE_MEMBERS} players).`);
     if (leaguesOf(playerId).length >= MAX_LEAGUES_PER_PLAYER) throw new UserError(`You can be in at most ${MAX_LEAGUES_PER_PLAYER} leagues.`);
     // A survivor league is decided by who has not yet gone out, so nobody can come in after its first deadline.

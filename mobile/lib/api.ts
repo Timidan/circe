@@ -225,6 +225,8 @@ export type LeagueRules = {
   differential: boolean
   median: boolean
   lives: number
+  /** Only players whose wallet holds a Seeker Genesis Token may join. Missing on an older server. */
+  seeker?: boolean
 }
 
 /** One row of a league's table. Head to head adds the match record; survivor adds lives. */

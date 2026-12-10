@@ -138,6 +138,10 @@ export function LeagueForm() {
         )}
       </details>
       {format !== "h2h" && <input type="hidden" name="median" value="on" />}
+      <label className="mt-3 flex min-h-12 items-center gap-3">
+        <input type="checkbox" name="seeker" className="size-5 accent-volt" />
+        <span className="text-[16px]">Seeker owners only: each player&rsquo;s wallet must hold a Seeker Genesis Token</span>
+      </label>
 
       <Problem text={state.error} />
       <button className={`mt-4 ${primary} lg:w-fit lg:min-w-60`} disabled={pending}>
