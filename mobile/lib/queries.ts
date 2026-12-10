@@ -9,6 +9,7 @@ import {
   LeagueDetail,
   Me,
   OpenRound,
+  PlayerRecord,
   Race,
   RoundDetail,
   Trending,
@@ -114,6 +115,16 @@ export function useAsset(round: number, key: string) {
         e instanceof ApiError && e.status === 404 ? null : Promise.reject(e),
       ),
     queryKey: ['asset', round, key],
+    staleTime: 60_000,
+  })
+}
+
+/** A player's public record. Null on an older server or for a name nobody has. */
+export function useRecord(nickname: string | undefined) {
+  return useQuery({
+    enabled: !!nickname,
+    queryFn: () => orNull<PlayerRecord>(`/api/players/${encodeURIComponent(nickname!)}`),
+    queryKey: ['record', nickname],
     staleTime: 60_000,
   })
 }

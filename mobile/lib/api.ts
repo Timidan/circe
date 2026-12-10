@@ -280,3 +280,32 @@ export type AssetDetail = {
     path?: number[] | null
   } | null
 }
+
+/** A player's public record: their weeks once locked, each with its Solana seals, and their trophies. */
+export type PlayerRecord = {
+  nickname: string
+  wallet_linked: boolean
+  rpc: string
+  summary: { weeks: number; wins: number; top3: number; best: number | null; points: number }
+  weeks: {
+    round: number
+    status: 'live' | 'final'
+    place: number
+    of: number
+    total: number | null
+    squad_id: string
+    captain: Slot
+    chip: Chip | null
+    picks: { slot: Slot; key: string; symbol: string; name: string; image: string | null }[]
+    seal_tx: string | null
+    results_tx: string | null
+  }[]
+  trophies: {
+    round_id: number
+    league_id: string
+    league: string | null
+    kind: 'week' | 'season'
+    points: number
+    mint: string | null
+  }[]
+}

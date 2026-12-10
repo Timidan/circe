@@ -6,6 +6,7 @@ import { benchmark, dayMoves, getRound, race, roundAssets, squadById, standing, 
 import { SLOTS, change, slotPoints, squadScore, type Rules } from "./scoring.ts";
 import { SLOT_INFO } from "./slots.ts";
 import { rpcUrl } from "./seal.ts";
+import { trophiesOf } from "./trophies.ts";
 
 // What each JSON route sends. One rule runs through all of it: nobody else's picks leave the server before the deadline.
 
@@ -206,5 +207,50 @@ export async function seasonSoFar(playerId: string) {
     total: Math.round(weeks.reduce((s, w) => s + w.total, 0) * 10) / 10,
     best: best && { week: best.week, total: best.total },
     captain: captain?.captain ? { week: captain.week, ...captain.captain } : null,
+  };
+}
+
+/**
+ * A player's public record: every week they entered that has locked, with place, points, their five and the Solana
+ * transactions that sealed the entries and the results, plus their trophies. The week still taking picks is left out,
+ * since its fives are hidden until the deadline, and so is any wallet address: others only learn that one is linked.
+ */
+export async function recordOf(nickname: string) {
+  const player = db().prepare("SELECT id, nickname, wallet FROM players WHERE nickname = ? COLLATE NOCASE").get(nickname) as
+    | { id: string; nickname: string; wallet: string | null }
+    | undefined;
+  if (!player) return null;
+  const ids = db().prepare("SELECT round_id FROM squads WHERE player_id = ? ORDER BY round_id DESC").all(player.id) as { round_id: number }[];
+  const weeks = [];
+  for (const { round_id } of ids) {
+    const round = getRound(round_id);
+    if (!round || round.status === "open") continue;
+    const { list } = await table(round);
+    const at = list.findIndex((s) => s.player_id === player.id);
+    if (at < 0) continue;
+    const s = list[at];
+    const assets = roundAssets(round.id);
+    weeks.push({
+      round: round.id, status: round.status, place: at + 1, of: list.length, total: s.total, squad_id: s.id,
+      captain: s.captain, chip: s.chip ?? null,
+      picks: SLOTS.flatMap((slot) => {
+        const a = assets.find((x) => x.slot === slot && x.key === s.picks[slot]);
+        return a ? [{ slot, key: a.key, symbol: a.symbol, name: a.name, image: a.image }] : [];
+      }),
+      seal_tx: round.seal_tx, results_tx: round.results_tx,
+    });
+  }
+  const done = weeks.filter((w) => w.total != null);
+  return {
+    nickname: player.nickname, wallet_linked: Boolean(player.wallet), rpc: rpcUrl(),
+    summary: {
+      weeks: weeks.length,
+      wins: weeks.filter((w) => w.place === 1).length,
+      top3: weeks.filter((w) => w.place <= 3).length,
+      best: weeks.length ? Math.min(...weeks.map((w) => w.place)) : null,
+      points: done.length ? Math.round(done.reduce((n, w) => n + w.total!, 0) * 10) / 10 : 0,
+    },
+    weeks,
+    trophies: trophiesOf(player.id),
   };
 }

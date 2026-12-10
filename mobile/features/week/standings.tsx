@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { Icon } from '@/components/icons'
 import { Press } from '@/components/motion'
 import { Screen } from '@/components/shell'
 import { Button, Coin, Disclaimer, Segments } from '@/components/ui'
@@ -143,7 +144,31 @@ export function StandingsScreen() {
                         <StandingRow row={s} you={i === you} first={i === 0} />
                       )}
                       {isOpen && canInspect ? (
-                        <SquadPeek week={week} row={s} myPicks={myRow?.picks} showDiff={i !== you && !!myRow?.picks} />
+                        <>
+                          <SquadPeek
+                            week={week}
+                            row={s}
+                            myPicks={myRow?.picks}
+                            showDiff={i !== you && !!myRow?.picks}
+                          />
+                          <Press
+                            accessibilityRole="link"
+                            depth={0.02}
+                            onPress={() => router.navigate(`/player/${encodeURIComponent(s.nickname)}`)}
+                            style={{
+                              alignItems: 'center',
+                              flexDirection: 'row',
+                              gap: 4,
+                              marginBottom: 8,
+                              minHeight: 44,
+                            }}
+                          >
+                            <Text style={type.sans(14, '500', color.volt)}>
+                              {i === you ? 'Your record' : `${s.nickname}'s record`}
+                            </Text>
+                            <Icon name="right" size={14} tone={color.volt} />
+                          </Press>
+                        </>
                       ) : null}
                     </View>
                   )

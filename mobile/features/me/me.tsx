@@ -1,9 +1,10 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Icon } from '@/components/icons'
+import { Press } from '@/components/motion'
 import { useWallet } from '@/components/wallet-provider'
 import { Screen, WalletAvatar } from '@/components/shell'
 import { Button } from '@/components/ui'
@@ -366,7 +367,20 @@ export function MeScreen() {
   const player = me.data?.player
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
-      <Text style={[type.display(40), { marginBottom: 20, marginTop: 12 }]}>{player ? player.nickname : 'You'}</Text>
+      <Text style={[type.display(40), { marginBottom: player ? 4 : 20, marginTop: 12 }]}>
+        {player ? player.nickname : 'You'}
+      </Text>
+      {player ? (
+        <Press
+          accessibilityRole="link"
+          depth={0.02}
+          onPress={() => router.navigate(`/player/${encodeURIComponent(player.nickname)}`)}
+          style={{ alignItems: 'center', flexDirection: 'row', gap: 4, marginBottom: 12, minHeight: 44 }}
+        >
+          <Text style={type.sans(15, '500', color.volt)}>Your record, sealed on Solana</Text>
+          <Icon name="right" size={16} tone={color.volt} />
+        </Press>
+      ) : null}
       <View style={{ gap: 16 }}>
         {me.isError ? (
           <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 12, padding: 20 }}>
