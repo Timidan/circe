@@ -36,19 +36,15 @@ export default function Privacy() {
 
       <h2 className={h}>Who else is involved</h2>
       <p className={p}>
-        Prices, lists and wallet holdings come from Coingecko&rsquo;s API, called from circe&rsquo;s server; your browser or phone does not
-        send anything to Coingecko. The fingerprints go to a Solana devnet node. circe sells nothing and shows no advertising.
+        Prices, lists and wallet holdings come from Coingecko&rsquo;s API, called from circe&rsquo;s server. Coin logos load straight from
+        Coingecko&rsquo;s image server, which sees your address as any website would. With a wallet connected, the Android app also asks a
+        public Solana mainnet node for that wallet&rsquo;s .skr name and whether it holds a Seeker Genesis Token. The fingerprints go to a
+        Solana devnet node. circe sells nothing and shows no advertising.
       </p>
 
       <h2 className={h}>Leaving</h2>
       <p className={p}>
-        {CONTACT ? (
-          <>
-            Write to <a className="text-chalk underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> from anywhere to have your player, picks and leagues deleted.
-          </>
-        ) : (
-          "Ask from the app to have your player, picks and leagues deleted."
-        )}{" "}
+        Write to <a className="text-chalk underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> to have your player, picks and leagues deleted.
         Fingerprints already written to Solana cannot be removed, but they say nothing about you without circe&rsquo;s copy.
       </p>
     </main>
