@@ -6,7 +6,7 @@ Everything the Publisher Portal (publish.solanamobile.com) asks for, ready to pa
 
 | Field                              | File                                                                                                           |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| APK                                | `mobile/builds/circe-0.1.0-dapp-store.apk` (not in git; signed with the release key, versionCode 1, arm64-v8a) |
+| APK                                | `mobile/builds/circe-0.1.2-dapp-store.apk` (not in git; signed with the release key, versionCode 3, arm64-v8a) |
 | App icon, 512×512, no transparency | `icon-512.png`                                                                                                 |
 | Banner, 1200×600                   | `banner-1200x600.png`                                                                                          |
 | Screenshots, 9:16, 1080×1920       | `1-home.png`, `2-pick.png`, `3-week.png`, `4-asset.png`, `5-you.png` (in this order)                           |
@@ -30,6 +30,8 @@ Everything the Publisher Portal (publish.solanamobile.com) asks for, ready to pa
 - **Support and contact email:** the owner's own address (entered in the portal, kept off the website).
 
 ## Resubmission after the 10 Dec rejection
+
+Approved: 0.1.2 is live in the store since 11 Dec. The description line below goes out as a separate listing update.
 
 The reviewer stopped after picking five: the captain step had no button until a coin was tapped, and the app never used the listing's words "public table". Version 0.1.2 (versionCode 3) fixes both. Create a new submission with:
 

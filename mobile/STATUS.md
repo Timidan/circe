@@ -79,6 +79,10 @@ The owner's Phantom still hung after the 8 Dec change. Cause, found in the code 
 
 v0.1.0 was rejected: "After selecting 5 coins, the process for joining a 'Public Table' is unclear." Walked as a new player on the virtual device: after the fifth pick the Captain step showed no button until a coin was tapped, and no screen used the listing's words "public table" or said that saving joins it. Fixed: the Captain step says "Tap one of your five" and keeps a grey "Tap a coin to choose your captain" button (dock coins choose the captain too); Review says the five play the week on the public table; the save button reads "Join week N"; Home says "You're in, on the public table. Scoring starts when picks close."; Leagues opens with a Public table row. Checked end to end against the local server as a fresh visitor. Build `builds/circe-0.1.2-dapp-store.apk`, versionCode 3, also carries the Phantom deeplinks and the Mint button. Resubmission text (What's new, description line, notes for the reviewer) is in `store-listing/LISTING.md`.
 
+## 11 Dec: live on the Solana dApp Store
+
+v0.1.2 (versionCode 3) passed review and shows **Live** in the Publisher Portal (Releases); v0.1.0 is Deprecated with the FUN-002 note. A listing-only update (the "To play: …" line in the description, same APK) is started in the portal but shows **Action Needed**: the owner still has to press Continue to mint on Store Listing and approve the wallet, and it goes through review again. Phantom sign-in with the real Phantom app is still unchecked. Store screenshots still show the old labels on the pick and captain screens.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
