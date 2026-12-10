@@ -320,12 +320,15 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
           {step === FINISH ? (
             <Button
               disabled={save.isPending}
-              title={save.isPending ? 'Saving' : 'Save your five'}
+              title={save.isPending ? 'Saving' : squad ? 'Save changes' : `Join week ${week.round.id}`}
               onPress={submit}
               style={{ marginTop: 8 }}
             />
           ) : ready ? (
             <Button title={nextLabel} onPress={next} style={{ marginTop: 8 }} />
+          ) : step === ROLES ? (
+            // Never a dead end after the fifth pick: the button stays, saying what it waits for.
+            <Button disabled title="Tap a coin to choose your captain" onPress={next} style={{ marginTop: 8 }} />
           ) : null}
         </View>
       }
@@ -464,6 +467,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
         <Rise style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>Captain</Text>
           <Text style={[type.sans(15, '400', color.soft), { marginTop: 6 }]}>
+            Tap one of your five.{' '}
             {chip === 'triple' ? 'Your captain scores ×3 this week.' : 'Your captain scores double.'}
           </Text>
           <Roles
@@ -498,6 +502,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
       {step === FINISH ? (
         <Rise style={{ marginTop: 12 }}>
           <Text style={type.display(40)}>Review</Text>
+          <Text style={[type.sans(15, '400', color.soft), { lineHeight: 21, marginTop: 6 }]}>
+            Your five play week {week.round.id} on the public table, against everyone. Picks show when they close.
+          </Text>
           <View style={{ flexDirection: 'row', gap: 4, marginTop: 20 }}>
             {inPlay.map((l) => {
               const a = pick(l)
@@ -558,7 +565,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
             <View style={{ marginTop: 28 }}>
               <Text style={type.sans(22, '500')}>Your nickname</Text>
               <Text style={[type.sans(15, '400', color.soft), { marginTop: 4 }]}>
-                Shown in tables. No account needed.
+                Shown on the public table. No account needed.
               </Text>
               <TextInput
                 underlineColorAndroid="transparent"

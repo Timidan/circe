@@ -7,7 +7,7 @@ import { Screen } from '@/components/shell'
 import { Button, Segments } from '@/components/ui'
 import { api, LeagueRef, LeagueRules } from '@/lib/api'
 import { ordinal } from '@/lib/format'
-import { useLeague, useMe } from '@/lib/queries'
+import { useLeague, useMe, useOpenRound } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
 export const FORMAT: Record<LeagueRules['format'], string> = {
@@ -74,6 +74,40 @@ function LeagueLine({ league }: { league: LeagueRef }) {
   )
 }
 
+/** The table everyone plays on: a saved five joins it. In, it opens the week being played; not in, it opens Pick. */
+function PublicTable() {
+  const week = useOpenRound().data
+  if (!week) return null
+  const id = week.round.id
+  const inIt = !!week.me?.squad
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.navigate(inIt ? (id > 1 ? `/week/${id - 1}` : '/') : '/pick')}
+      style={({ pressed }) => ({
+        alignItems: 'center',
+        backgroundColor: pressed ? color.pitch : 'transparent',
+        borderTopColor: color.line,
+        borderTopWidth: 1,
+        flexDirection: 'row',
+        gap: 12,
+        marginHorizontal: -16,
+        minHeight: 64,
+        paddingHorizontal: 16,
+      })}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={type.sans(16, '500')}>Public table</Text>
+        <Text style={type.small}>Everyone, every week</Text>
+      </View>
+      <Text style={type.sans(15, '400', inIt ? color.soft : color.volt)}>
+        {inIt ? `In week ${id}` : 'Pick your five to join'}
+      </Text>
+      <Icon name="right" size={20} tone={color.soft} />
+    </Pressable>
+  )
+}
+
 /** Your leagues, and the two ways into one: start your own, or join with a friend's code. */
 export function LeaguesScreen() {
   const me = useMe()
@@ -107,6 +141,8 @@ export function LeaguesScreen() {
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Text style={[type.display(40), { marginBottom: 16, marginTop: 12 }]}>Leagues</Text>
+      <PublicTable />
+      <View style={{ borderTopColor: color.line, borderTopWidth: 1, marginBottom: 32, marginHorizontal: -16 }} />
       {!me.data ? (
         me.isError ? (
           <View style={{ gap: 16 }}>
@@ -121,8 +157,8 @@ export function LeaguesScreen() {
       ) : !player ? (
         <View style={{ gap: 16 }}>
           <Text style={[type.sans(16, '400', color.soft), { lineHeight: 23 }]}>
-            A league is you and your friends on one table. Pick your five first: that gives you the nickname a league
-            shows.
+            A league is a table of your own with friends. Pick your five first: that puts you on the public table and
+            gives you the nickname a league shows.
           </Text>
           <Button title="Pick your five" onPress={() => router.navigate('/pick')} />
         </View>
