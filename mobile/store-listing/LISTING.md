@@ -15,24 +15,19 @@ Everything the Publisher Portal (publish.solanamobile.com) asks for, ready to pa
 
 - **Package name:** `xyz.timidan.circe` (fixed for good once the listing is created)
 - **App name** (25 max): `circe`
-- **Short description** (50 max): `Pick five each week. Beat your friends.`
-- **Long description:**
+- **Short description** (50 max): `Free weekly fantasy leagues for crypto` (consumer copy written with Neon, 10 Dec)
+- **Description:**
 
-  > circe is a free weekly market game. Each week you pick one asset from each of five lists: a blue-chip coin, a Solana token, a new Solana token, a tokenized stock, and gold or a fund. Over the next seven days, the pick that rises most in its list scores most, and your captain counts double.
-  >
-  > Play the public table or start a league with friends: classic, head to head or survivor. Check in any day to see what moved today, which of this week's coins are trending on Coingecko, and where your five stand in their lists.
-  >
-  > Every squad is sealed on Solana devnet at the deadline, and the results at the end of the week, so anyone can check the table.
-  >
-  > Sign in with your Solana wallet over Mobile Wallet Adapter. Signing is free and sends no transaction.
-  >
-  > Prices, lists and market data: Powered by Coingecko API. A game, not advice: there is no entry fee and nothing of cash value to win.
+  > circe is your fantasy league for crypto. Every week, build a free lineup from five Coingecko lists: a blue-chip coin, a Solana token, a new Solana token, a tokenized stock, and gold or a fund. Name a captain for double points and score as your picks lead their lists over seven days. Play the public table, Seeker-only leagues, or private classic, head to head, and survivor leagues with friends. Check daily movers, live standings, and the race chart. Wallet sign-in is free with no transaction. Every call is sealed on Solana as your public record. Just a game, not financial advice.
 
+- **Editor's Choice headline:** `Turn your market calls into a weekly league`
+- **Editor's Choice tag:** `Fantasy game`
+- **Editor's Choice graphic, 1200×1200:** `editors-choice-1200x1200.png`
 - **What's new:** `First release.`
 - **Website:** https://circe.timidan.xyz
 - **Terms of use:** https://circe.timidan.xyz/terms (live after the next deploy)
 - **Privacy policy:** https://circe.timidan.xyz/privacy (live after the next deploy)
-- **Support and contact email:** chosen by the owner; set the same address as `CIRCE_CONTACT_EMAIL` on the server so the terms and privacy pages show it.
+- **Support and contact email:** the owner's own address (entered in the portal, kept off the website).
 
 ## Owner-only steps
 
