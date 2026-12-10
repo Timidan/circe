@@ -50,6 +50,14 @@ All on an Android 16 virtual device, release APK, fresh install, production serv
 
 **Home.** The owner found it too busy and asked for: what circe is, then the current round, then a peek at the table. A survey of open-source wallet apps' source (Uniswap Wallet, Rainbow, MetaMask Mobile, Backpack; Solana Mobile's own samples) found the same order: status and next action first, a list previewed as 3 to 5 rows with your own rank kept apart, the full list one level down. Home is now one line and one sentence, a round card, and the live week's top three plus your row and a link. The lists moved to Pick, a week's cards, race and seals to its own screen. The You screen opens on the wallet.
 
+## 10 Dec: UI audit and daily reasons to open the app
+
+The owner asked for a UI audit and fixes, and for deeper Coingecko use with a reason to come back every day. A second agent audited every screen and committed the fixes (0197226 to 32cfb7e): reduce-motion respected everywhere, tap targets, error states with retry, 360 px overflow, Pick prices with 7-day sorting and a details button per row, an "All 5 lists" board on a week's screen ranked by this week's Coingecko move with "% picked", tappable rows that open a rival's five and "The favourites", a "since your last visit" line, and opt-in check-in reminders mid-week and 6 hours before scoring ends. Server asks for 24-hour moves, wallet holdings, 30-day charts and Coingecko trending are 6 to 9 in `SERVER-NEEDS.md`; its ranked idea list is in the lead's notes folder, not in the repo.
+
+Then checked on the virtual device and fixed (3b7e318, dafbfb5, 4c15b9f): the "since your last visit" line was overwritten by the 5-minute refetch; moves were filled red and green blocks, now coloured figures; a week's five Solana steps sat above its standings; Home's intro was clipped and its link repeated the heading; the asset price was spaced-out mono; text inputs drew Android's dark bar. The wallet test passes 2 of 2 against the lead's new sign-in routes (`redesign` branch, served locally on a copy of this worktree's database).
+
+**Not checked:** the logged-in states of the new pieces (your pick highlighted on the board, the "since your last visit" line, check-in notifications firing); Phantom on a real phone.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
@@ -133,6 +141,6 @@ cd ~/Desktop/longball-seeker/mobile/android && ./gradlew assembleRelease -Preact
 ## Next
 
 1. Owner installs the phone APK and tries Connect wallet with Phantom on devnet.
-2. Lead adds the routes in `SERVER-NEEDS.md` (1 and 2 first); then remove the phone-only fallback, draw the race, and re-run `npm run e2e`.
+2. Routes 1 to 4 are built on `redesign`; once deployed, remove the phone-only sign-in fallback in `lib/wallet.ts` and re-run `npm run e2e` against production. 6 to 9 are open.
 3. The widget if time allows.
 4. Release key, GitHub release, video, README screenshots.
