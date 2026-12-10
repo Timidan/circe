@@ -14,6 +14,7 @@ import { explorerUrl } from "@/lib/seal";
 import { currentPlayer, heldWallet } from "@/lib/session";
 import { ordinal, short } from "@/lib/time";
 import { trophiesOf } from "@/lib/trophies";
+import { mintTrophyForm } from "@/app/actions";
 import { latestRound, seasonSoFar } from "@/lib/views";
 
 /** This season's weeks the player entered, newest first: place, field size and points, live while the week is played. */
@@ -29,8 +30,10 @@ async function weeksOf(playerId: string, latest: number) {
   return weeks;
 }
 
-export default async function Me() {
+export default async function Me({ searchParams }: { searchParams: Promise<{ mint?: string }> }) {
   await connection();
+  // Why a trophy could not be minted, sent back by the mint action.
+  const mintError = (await searchParams).mint;
   const player = await currentPlayer();
   const latest = latestRound(ensureRound(openRoundId()));
   const chips = player ? chipsLeft(player.id, openRoundId()) : null;
@@ -151,6 +154,11 @@ export default async function Me() {
             {trophies.length > 0 && (
               <Section delay={0.13} className="mt-12">
                 <h2 className="text-[22px] font-semibold">Trophies</h2>
+                {mintError && (
+                  <p role="alert" className="mt-2 text-[14px] text-down">
+                    {mintError}
+                  </p>
+                )}
                 {/* A shelf: one cup per win, in a row to swipe on a phone. The cup is drawn in Solana's gradient. */}
                 <ul className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
                   {trophies.map((t) => (
@@ -164,6 +172,21 @@ export default async function Me() {
                         <span className="display num text-[26px]">{t.points.toFixed(1)}</span>
                         <span className="ml-1 text-[13px] text-soft">points</span>
                       </span>
+                      {/* Minted on request only: it puts the nickname next to the wallet's address on Solana. */}
+                      {t.mint ? (
+                        <a href={explorerUrl(t.mint, "address")} target="_blank" rel="noreferrer" className="mt-2 flex min-h-11 items-center gap-1 text-[13px] text-soft hover:text-chalk">
+                          On Solana <Icon name="external" size={12} />
+                        </a>
+                      ) : player.wallet ? (
+                        <form action={mintTrophyForm} className="mt-2">
+                          <input type="hidden" name="round" value={t.round_id} />
+                          <input type="hidden" name="league" value={t.league_id} />
+                          <input type="hidden" name="kind" value={t.kind} />
+                          <button className="min-h-11 text-[13px] font-semibold text-volt">Mint to wallet</button>
+                        </form>
+                      ) : (
+                        <span className="mt-2 text-[13px] text-soft">Link a wallet to mint</span>
+                      )}
                     </li>
                   ))}
                 </ul>

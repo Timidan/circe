@@ -15,7 +15,7 @@ export const GET = route(async () => {
     chips: chipsLeft(player.id, openRoundId()),
     leagues: leaguesOf(player.id).map((l) => ({ code: l.code, name: l.name, rules: l.rules })),
     // `league` is null for a win across all of circe.
-    trophies: trophiesOf(player.id).map((t) => ({ round: t.round_id, league: t.league, kind: t.kind, points: t.points })),
+    trophies: trophiesOf(player.id).map((t) => ({ round: t.round_id, league: t.league, league_id: t.league_id, kind: t.kind, points: t.points, mint: t.mint })),
     // Null before the first deadline.
     season: await seasonSoFar(player.id),
   });

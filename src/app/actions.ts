@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { UserError, tx } from "@/lib/db";
 import { createLeague, getLeague, joinLeague } from "@/lib/leagues";
+import { mintTrophy } from "@/lib/mint";
+import { revalidatePath } from "next/cache";
 import { SEEKER_ONLY, holdsGenesisToken, markSeeker, refreshSeeker } from "@/lib/seeker";
 import { saveSquad } from "@/lib/rounds";
 import { SLOTS } from "@/lib/scoring";
@@ -208,4 +210,18 @@ export async function walletSignedIn(address: string, signedMessage: string, sig
   } catch (e) {
     return walletFailed(e);
   }
+}
+
+/** Mint one of the signed-in player's trophies to their linked wallet, from the profile's trophy shelf. */
+export async function mintTrophyForm(form: FormData): Promise<void> {
+  const player = await requirePlayer();
+  limit(`mint:${player.id}`, 10, 3600);
+  let failed = "";
+  try {
+    await mintTrophy(player.id, Number(text(form, "round")), text(form, "league"), text(form, "kind"));
+  } catch (e) {
+    failed = message(e);
+  }
+  revalidatePath("/me");
+  if (failed) redirect(`/me?mint=${encodeURIComponent(failed)}`);
 }

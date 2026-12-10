@@ -128,7 +128,15 @@ export type Me = {
 }
 
 /** A trophy, once the server sends them (SERVER-NEEDS.md, 4). `league` is null for the circe-wide one. */
-export type Trophy = { round: number; league: string | null; kind: 'week' | 'season'; points: number }
+export type Trophy = {
+  round: number
+  league: string | null
+  kind: 'week' | 'season'
+  points: number
+  /** The league's id ('' for all of circe), and the Solana asset once minted. Missing on an older server. */
+  league_id?: string
+  mint?: string | null
+}
 
 /** One row of a week's table. Picks and the rest appear once the deadline has passed. */
 export type TableRow = {

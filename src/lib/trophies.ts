@@ -51,13 +51,13 @@ export function awardTrophies(roundId: number) {
   if (season.length >= MIN_PLAYERS) crown(season, "", "season");
 }
 
-export type Trophy = { round_id: number; league_id: string; league: string | null; kind: "week" | "season"; points: number; mint: string | null };
+export type Trophy = { round_id: number; league_id: string; league: string | null; kind: "week" | "season"; points: number; mint: string | null; tx: string | null };
 
 /** A player's trophies, newest first. `league` is null for a win across all of circe. */
 export const trophiesOf = (playerId: string) =>
   db()
     .prepare(
-      `SELECT t.round_id, t.league_id, l.name AS league, t.kind, t.points, t.mint FROM trophies t LEFT JOIN leagues l ON l.id = t.league_id
+      `SELECT t.round_id, t.league_id, l.name AS league, t.kind, t.points, t.mint, t.tx FROM trophies t LEFT JOIN leagues l ON l.id = t.league_id
        WHERE t.player_id = ? ORDER BY t.round_id DESC, t.kind DESC, l.name`,
     )
     .all(playerId) as unknown as Trophy[];

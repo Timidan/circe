@@ -71,6 +71,16 @@ export function RecordScreen() {
                   <Text style={[type.sans(15, '400', color.soft), { fontVariant: ['tabular-nums'] }]}>
                     {t.points.toFixed(1)}
                   </Text>
+                  {t.mint ? (
+                    <Pressable
+                      accessibilityLabel="Minted on Solana"
+                      accessibilityRole="link"
+                      hitSlop={10}
+                      onPress={() => void Linking.openURL(explorerUrl(t.mint!, r.rpc).replace('/tx/', '/address/'))}
+                    >
+                      <SolanaMark size={16} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ))}
             </Rise>

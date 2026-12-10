@@ -31,7 +31,9 @@ export default function Privacy() {
       <h2 className={h}>What is public</h2>
       <p className={p}>
         After each deadline, every squad&rsquo;s fingerprint is written to Solana devnet, and after the week its final points. Tables show
-        nicknames, places and points. Anyone can check a squad against the published fingerprint.
+        nicknames, places and points. Anyone can check a squad against the published fingerprint. If you mint a trophy, it is
+        created on Solana devnet in your wallet, with your nickname in its description, so that wallet is then publicly tied to
+        your nickname. Minting is only ever done when you ask for it.
       </p>
 
       <h2 className={h}>Who else is involved</h2>

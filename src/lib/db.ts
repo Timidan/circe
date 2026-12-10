@@ -90,6 +90,10 @@ CREATE TABLE trophies (player_id TEXT NOT NULL, round_id INTEGER NOT NULL, leagu
 ALTER TABLE players ADD COLUMN seeker INTEGER;
 ALTER TABLE players ADD COLUMN seeker_at INTEGER;
 `,
+  `
+-- When a trophy was minted to its winner's wallet, so minting can be capped per day.
+ALTER TABLE trophies ADD COLUMN minted_at INTEGER;
+`,
 ];
 
 const g = globalThis as unknown as { __longballDb?: DatabaseSync };

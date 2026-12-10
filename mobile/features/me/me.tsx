@@ -2,13 +2,13 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
-import { Icon } from '@/components/icons'
+import { Linking, Pressable, Text, TextInput, View } from 'react-native'
+import { Icon, SolanaMark } from '@/components/icons'
 import { Press } from '@/components/motion'
 import { useWallet } from '@/components/wallet-provider'
 import { Screen, WalletAvatar } from '@/components/shell'
 import { Button } from '@/components/ui'
-import { api, Chip, Trophy } from '@/lib/api'
+import { api, Chip, explorerUrl, Trophy } from '@/lib/api'
 import { short } from '@/lib/format'
 import { useMe, useOpenRound } from '@/lib/queries'
 import { useReminders } from '@/lib/reminders'
@@ -222,33 +222,77 @@ function Reminders() {
 }
 
 /** What a player has won: a week's or a season's top score, across circe or in one league. No money, no prize. */
-function Trophies({ trophies }: { trophies: Trophy[] }) {
+/** One trophy: what it was for, its points, and minting it to the linked wallet (only on request: it puts the
+ *  nickname next to the wallet's address on Solana), or the asset once minted. */
+function TrophyRow({ t, first, walletLinked, rpc }: { t: Trophy; first: boolean; walletLinked: boolean; rpc: string }) {
+  const queryClient = useQueryClient()
+  const mint = useMutation({
+    mutationFn: () =>
+      api<{ mint: string }>('/api/trophies/mint', { kind: t.kind, league: t.league_id ?? '', round: t.round }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  })
+  return (
+    <View style={{ borderTopColor: color.line, borderTopWidth: first ? 0 : 1, paddingVertical: 10 }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 44 }}>
+        <Icon name="leagues" size={22} tone={color.volt} filled />
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={type.sans(16, '500')}>
+            {t.kind === 'season' ? 'Season' : `Week ${t.round}`}, top score
+          </Text>
+          <Text numberOfLines={1} style={type.small}>
+            {t.league ?? 'All of circe'}
+          </Text>
+        </View>
+        <Text style={[type.sans(16, '500'), { fontVariant: ['tabular-nums'] }]}>{t.points.toFixed(1)}</Text>
+      </View>
+      {t.mint ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(explorerUrl(t.mint!, rpc).replace('/tx/', '/address/'))}
+          style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginLeft: 34, minHeight: 36 }}
+        >
+          <SolanaMark size={13} />
+          <Text style={type.small}>Minted to your wallet</Text>
+          <Icon name="external" size={14} tone={color.soft} />
+        </Pressable>
+      ) : t.league_id !== undefined && walletLinked ? (
+        <View style={{ marginLeft: 34 }}>
+          <Press
+            accessibilityRole="button"
+            depth={0.02}
+            disabled={mint.isPending}
+            onPress={() => mint.mutate()}
+            style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: 36 }}
+          >
+            <Text style={type.sans(14, '500', color.volt)}>
+              {mint.isPending ? 'Minting on Solana' : 'Mint to wallet'}
+            </Text>
+          </Press>
+          {mint.isError ? (
+            <Text accessibilityRole="alert" style={type.sans(13, '400', color.down)}>
+              {mint.error.message}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+function Trophies({ trophies, walletLinked }: { trophies: Trophy[]; walletLinked: boolean }) {
+  // Trophies are minted where the weeks are sealed: Solana devnet.
+  const rpc = 'https://api.devnet.solana.com'
   return (
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 16 }}>
       <Text style={type.sans(18, '500')}>Trophies</Text>
       {trophies.map((t, i) => (
-        <View
-          key={i}
-          style={{
-            alignItems: 'center',
-            borderTopColor: color.line,
-            borderTopWidth: i ? 1 : 0,
-            flexDirection: 'row',
-            gap: 12,
-            minHeight: 56,
-          }}
-        >
-          <Icon name="leagues" size={22} tone={color.volt} filled />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={type.sans(16, '500')}>
-              {t.kind === 'season' ? 'Season' : `Week ${t.round}`}, top score
-            </Text>
-            <Text numberOfLines={1} style={type.small}>
-              {t.league ?? 'All of circe'}
-            </Text>
-          </View>
-          <Text style={[type.sans(16, '500'), { fontVariant: ['tabular-nums'] }]}>{t.points.toFixed(1)}</Text>
-        </View>
+        <TrophyRow
+          key={`${t.kind}-${t.round}-${t.league_id ?? t.league}`}
+          t={t}
+          first={i === 0}
+          walletLinked={walletLinked}
+          rpc={rpc}
+        />
       ))}
     </View>
   )
@@ -393,7 +437,7 @@ export function MeScreen() {
         <Wallet />
         {player && me.data?.chips ? <Season streak={me.data.streak ?? 0} chips={me.data.chips} /> : null}
         <Reminders />
-        {me.data?.trophies?.length ? <Trophies trophies={me.data.trophies} /> : null}
+        {me.data?.trophies?.length ? <Trophies trophies={me.data.trophies} walletLinked={!!player?.wallet} /> : null}
         <Transfer signedIn={!!player} />
       </View>
     </Screen>

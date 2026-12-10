@@ -51,6 +51,13 @@ export default async function Record({ params }: Params) {
                 {t.kind === "season" ? "Season" : `Week ${t.round_id}`} winner, {t.league ?? "all of circe"}
               </span>
               <span className="tabular-nums text-soft">{t.points.toFixed(1)}</span>
+              {t.mint ? (
+                <a href={explorerUrl(t.mint, "address")} className="inline-flex items-center gap-1.5 text-[14px] text-soft hover:text-chalk" target="_blank" rel="noreferrer">
+                  <SolanaMark size={13} />
+                  Minted
+                  <Icon name="external" size={13} />
+                </a>
+              ) : null}
             </div>
           ))}
         </Section>
