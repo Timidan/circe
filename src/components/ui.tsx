@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image, { getImageProps } from "next/image";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ATTRIBUTION, ATTRIBUTION_URL } from "@/lib/brand";
@@ -175,7 +176,14 @@ export function Attribution() {
 export function Disclaimer() {
   return (
     <>
-      A game, not advice. Points and lists are worked out by circe. <Attribution />.
+      A game, not advice. Points and lists are worked out by circe. <Attribution />.{" "}
+      <Link href="/terms" className="underline underline-offset-2 hover:text-chalk">
+        Terms
+      </Link>{" "}
+      ·{" "}
+      <Link href="/privacy" className="underline underline-offset-2 hover:text-chalk">
+        Privacy
+      </Link>
     </>
   );
 }
