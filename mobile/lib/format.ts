@@ -14,6 +14,16 @@ export function usd(n: number | null | undefined): string {
 const group = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
 /** A move as "+12.20%" or "−3.40%", with a real minus sign so it never relies on colour. */
+/** A large dollar amount in a few characters: $1.02T, $184.1B, $14.2M, $812K. */
+export const money = (n: number) =>
+  n >= 1e12
+    ? `$${(n / 1e12).toFixed(2)}T`
+    : n >= 1e9
+      ? `$${(n / 1e9).toFixed(1)}B`
+      : n >= 1e6
+        ? `$${(n / 1e6).toFixed(1)}M`
+        : `$${Math.round(n / 1e3)}K`
+
 export const move = (n: number) => `${n < -0.005 ? '−' : '+'}${Math.abs(n).toFixed(2)}%`
 
 /** The start and end of a long hash: 6aadb276…5f63. */

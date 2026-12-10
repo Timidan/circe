@@ -1,7 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { syncClock } from '@/components/ui'
 import { syncReminders } from '@/lib/reminders'
-import { api, ApiError, AssetDetail, LeagueDetail, Me, OpenRound, Race, RoundDetail } from '@/lib/api'
+import {
+  api,
+  ApiError,
+  AssetDetail,
+  AssetMarket,
+  LeagueDetail,
+  Me,
+  OpenRound,
+  Race,
+  RoundDetail,
+  Trending,
+} from '@/lib/api'
 
 /** The week open for picks: its deadline, its five lists and, for a signed-in player, their squad. */
 export function useOpenRound() {
@@ -60,6 +71,38 @@ export function useLeague(code: string | undefined) {
     queryFn: () => api<LeagueDetail>(`/api/leagues/${code}`),
     queryKey: ['league', code],
     staleTime: 60_000,
+  })
+}
+
+/** A 404 from a route an older server lacks reads as "nothing yet", so the screen just leaves that part out. */
+const orNull = <T>(path: string) =>
+  api<T>(path).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e)))
+
+/** The Coingecko ids the signed-in player's own wallet holds on Solana. Empty for a visitor or an unlinked player. */
+export function useHoldings(signedIn: boolean) {
+  return useQuery({
+    enabled: signedIn,
+    queryFn: async () => new Set((await orNull<{ held: string[] }>('/api/wallet/holdings'))?.held ?? []),
+    queryKey: ['holdings'],
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** Which assets in this week's lists are trending on Coingecko or in Solana's pools. */
+export function useTrending() {
+  return useQuery({
+    queryFn: async () => (await orNull<Trending>('/api/market/trending'))?.trending ?? {},
+    queryKey: ['trending'],
+    staleTime: 15 * 60_000,
+  })
+}
+
+/** One asset's 30 days, size and trading from Coingecko. Null on an older server. */
+export function useAssetMarket(round: number, key: string) {
+  return useQuery({
+    queryFn: () => orNull<AssetMarket>(`/api/assets/market?round=${round}&key=${encodeURIComponent(key)}`),
+    queryKey: ['asset-market', round, key],
+    staleTime: 10 * 60_000,
   })
 }
 

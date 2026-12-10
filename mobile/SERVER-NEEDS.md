@@ -4,7 +4,7 @@ For the lead session. The app holds no Coingecko key and calls only `https://cir
 
 Order is the order the app is blocked: 1 and 2 first.
 
-10 Dec: 1 to 4 and the root config in 5 are built on the lead's `redesign` branch (2918f2d, e3d2a4a) and not yet deployed; sign-out is not built; `assetlinks.json` waits for the release key. 6 to 9 are new asks from the 10 Dec pass on daily reasons to open the app.
+10 Dec: 1 to 4 and the root config in 5 are built on the lead's `redesign` branch (2918f2d, e3d2a4a) and not yet deployed; sign-out is not built; `assetlinks.json` waits for the release key. 6 to 9 were added on 10 Dec, by this session at the owner's request, on `seeker-app` (578cfbc): `GET /api/wallet/holdings`, `change_24h` on `/api/round` and a live week's `/api/rounds/{id}` (in percent, from the stored quarter-hour prices rather than a new Coingecko call), `GET /api/market/trending` (shape `{ trending: { key: "coingecko" | "solana" } }`) and `GET /api/assets/market?round=&key=` (instead of the `/api/assets/{key}/market` asked for below). Not deployed.
 
 ## 1. Wallet sign-in over JSON (blocks the track's "connect and sign" against the real server)
 

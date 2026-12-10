@@ -6,8 +6,8 @@ import { Icon } from '@/components/icons'
 import { Button, Coin, MovePill, Segments, Spark } from '@/components/ui'
 import { onSolana, SLOT_SHORT } from '@/features/lists/week-lists'
 import { ATTRIBUTION, ATTRIBUTION_URL, Slot } from '@/lib/api'
-import { move, ordinal, usd } from '@/lib/format'
-import { useAsset, useOpenRound, useRound } from '@/lib/queries'
+import { money, move, ordinal, usd } from '@/lib/format'
+import { useAsset, useAssetMarket, useOpenRound, useRound, useTrending } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
 function Row({ name, children }: { name: string; children: ReactNode }) {
@@ -54,8 +54,11 @@ export function AssetScreen() {
   const round = Number(params.round)
   const insets = useSafeAreaInsets()
   const [width, setWidth] = useState(0)
-  const [chartTab, setChartTab] = useState<'week' | '7d'>('week')
+  const [chartTab, setChartTab] = useState<'week' | '7d' | '30d'>('week')
   const query = useAsset(round, params.key)
+  // Coingecko's view of the asset beyond the game: its month, size, the day's trading and, on Solana, its pool.
+  const market = useAssetMarket(round, params.key).data
+  const trend = useTrending().data?.[params.key]
   // Until the panel's own data arrives (or where the server has none yet), show what the week's lists already said.
   const openQuery = useOpenRound()
   const open = openQuery.data
@@ -123,11 +126,16 @@ export function AssetScreen() {
   const facts = splitFacts(d?.note)
   const strong = type.sans(15, '500')
   const loading = query.isFetching || openQuery.isFetching || playedQuery.isFetching
-  const hasWeekPath = !!(w?.path && w.path.length > 1)
-  const hasSpark = !!(d?.spark && d.spark.length > 1)
-  const activeChart =
-    hasWeekPath && hasSpark ? (chartTab === 'week' ? w!.path! : d!.spark!) : hasWeekPath ? w!.path! : (d?.spark ?? null)
-  const activeChartLabel = hasWeekPath && (!hasSpark || chartTab === 'week') ? `Week ${w!.round}` : 'Last 7 days'
+  // Every range there is data for: the week so far, Coingecko's last 7 days, and its last 30 days.
+  const charts = [
+    { id: 'week' as const, label: `Week ${w?.round}`, values: w?.path },
+    { id: '7d' as const, label: 'Last 7 days', values: d?.spark },
+    { id: '30d' as const, label: 'Last 30 days', values: market?.chart_30d },
+  ].filter((c): c is { id: 'week' | '7d' | '30d'; label: string; values: number[] } => (c.values?.length ?? 0) > 1)
+  const chart = charts.find((c) => c.id === chartTab) ?? charts[0]
+  const activeChart = chart?.values ?? null
+  const activeChartLabel = chart?.label ?? ''
+  const pool = market?.pool
   const pickSharePct = w && totalSquads > 0 ? Math.round((w.picked / totalSquads) * 100) : null
 
   return (
@@ -201,15 +209,15 @@ export function AssetScreen() {
               </Text>
               <MovePill value={w?.moved != null ? w.moved * 100 : d.change_7d} />
             </View>
-            {hasWeekPath && hasSpark ? (
+            {charts.length > 1 ? (
               <View style={{ marginTop: 16 }}>
                 <Segments
                   label="Price chart range"
-                  tabs={[
-                    { id: 'week', label: `Week ${w!.round}` },
-                    { id: '7d', label: 'Last 7 days' },
-                  ]}
-                  chosen={chartTab}
+                  tabs={charts.map((c) => ({
+                    id: c.id,
+                    label: c.id === 'week' ? c.label : c.id === '7d' ? '7 days' : '30 days',
+                  }))}
+                  chosen={chart!.id}
                   onChoose={setChartTab}
                 />
               </View>
@@ -293,6 +301,81 @@ export function AssetScreen() {
                     ) : null}
                   </Text>
                 </Row>
+              </View>
+            ) : null}
+
+            {market || trend ? (
+              <View style={{ marginTop: 24 }}>
+                <Text style={[type.sans(16, '500'), { paddingBottom: 8 }]}>Market</Text>
+                {trend ? (
+                  <Row name="Trending">
+                    <Text style={strong}>{trend === 'coingecko' ? 'On Coingecko' : 'In Solana pools'}</Text>
+                  </Row>
+                ) : null}
+                {market?.market_cap != null ? (
+                  <Row name="Market value">
+                    <Text style={strong}>
+                      {money(market.market_cap)}
+                      {market.rank != null ? (
+                        <Text style={type.sans(14, '400', color.soft)}> · #{market.rank}</Text>
+                      ) : null}
+                    </Text>
+                  </Row>
+                ) : null}
+                {market?.volume_24h != null ? (
+                  <Row name="Traded today">
+                    <Text style={strong}>{money(market.volume_24h)}</Text>
+                  </Row>
+                ) : null}
+                {market?.change_24h != null ? (
+                  <Row name="Last 24 hours">
+                    <MovePill small value={market.change_24h} />
+                  </Row>
+                ) : null}
+                {market?.change_30d != null ? (
+                  <Row name="Last 30 days">
+                    <MovePill small value={market.change_30d} />
+                  </Row>
+                ) : null}
+                {market?.from_high != null ? (
+                  <Row name="Below its high">
+                    <Text style={strong}>{Math.abs(market.from_high).toFixed(0)}%</Text>
+                  </Row>
+                ) : null}
+              </View>
+            ) : null}
+
+            {pool ? (
+              <View style={{ marginTop: 24 }}>
+                <Text style={[type.sans(16, '500'), { paddingBottom: 8 }]}>On Solana today</Text>
+                <Row name="Deepest pool">
+                  <Text numberOfLines={1} style={strong}>
+                    {pool.name}
+                    {pool.dex ? (
+                      <Text style={type.sans(14, '400', color.soft)}>
+                        {' '}
+                        · {pool.dex[0].toUpperCase() + pool.dex.slice(1)}
+                      </Text>
+                    ) : null}
+                  </Text>
+                </Row>
+                <Row name="Buys and sells">
+                  <Text style={strong}>
+                    <Text style={{ color: color.up }}>{pool.buys.toLocaleString('en-US')}</Text>
+                    {' / '}
+                    <Text style={{ color: color.down }}>{pool.sells.toLocaleString('en-US')}</Text>
+                  </Text>
+                </Row>
+                <Row name="Buyers and sellers">
+                  <Text style={strong}>
+                    {pool.buyers.toLocaleString('en-US')} / {pool.sellers.toLocaleString('en-US')}
+                  </Text>
+                </Row>
+                {pool.liquidity != null ? (
+                  <Row name="Liquidity">
+                    <Text style={strong}>{money(pool.liquidity)}</Text>
+                  </Row>
+                ) : null}
               </View>
             ) : null}
 

@@ -52,8 +52,34 @@ export type Asset = {
   note: string | null
   price: number | null
   change_7d: number | null
+  /** Its move over the last 24 hours, in percent. Missing on a server that predates it. */
+  change_24h?: number | null
   /** Coingecko's last 7 days, once the server sends it (SERVER-NEEDS.md, 3). */
   spark?: number[] | null
+}
+
+/** Where an asset is trending now: Coingecko's search trending, or Solana's trending pools. Keyed by asset key. */
+export type Trending = { trending: Record<string, 'coingecko' | 'solana'> }
+
+/** One asset's market from Coingecko. Changes are in percent; a tokenized stock or fund has no chart or pool. */
+export type AssetMarket = {
+  market_cap: number | null
+  volume_24h: number | null
+  change_24h: number | null
+  change_30d: number | null
+  rank: number | null
+  from_high: number | null
+  chart_30d: number[] | null
+  pool: {
+    name: string
+    dex: string | null
+    liquidity: number | null
+    volume_24h: number | null
+    buys: number
+    sells: number
+    buyers: number
+    sellers: number
+  } | null
 }
 
 export type List = { slot: Slot; title: string; rule: string; assets: Asset[] }
@@ -150,6 +176,8 @@ export type WeekAsset = {
   change: number | null
   points: number | null
   share: number
+  /** Its move over the last 24 hours, in percent. Live weeks only. */
+  change_24h?: number | null
 }
 
 /** A week's fingerprint on Solana: the root, how many squads it covers, and the transaction that carries it. */

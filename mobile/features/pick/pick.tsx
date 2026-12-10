@@ -10,7 +10,7 @@ import { Button, Coin, Countdown, Disclaimer, MovePill, Segments, Spark } from '
 import { onSolana, SLOT_SHORT } from '@/features/lists/week-lists'
 import { api, Asset, Chip, List, OpenRound, OwnSquad, Player, Slot } from '@/lib/api'
 import { pointsRange, usd } from '@/lib/format'
-import { useOpenRound } from '@/lib/queries'
+import { useHoldings, useOpenRound, useTrending } from '@/lib/queries'
 import { color, type } from '@/lib/theme'
 
 // Picking as a market app would do it: one step on screen at a time. A step for each list, then captain and backup,
@@ -18,21 +18,25 @@ import { color, type } from '@/lib/theme'
 // them is always the next step. The web app's picker (src/components/picker.tsx), as native views.
 
 const DOCK: Record<Slot, string> = { blue: 'Blue chip', gold: 'Gold', new: 'New', sol: 'Solana', stock: 'Stock' }
-type SortMode = 'rank' | 'up' | 'down'
+type SortMode = 'rank' | 'up' | 'down' | 'day'
 const SORTS: { id: SortMode; label: string }[] = [
   { id: 'rank', label: 'List order' },
+  { id: 'day', label: 'Today' },
   { id: 'up', label: '7d gainers' },
   { id: 'down', label: '7d dip' },
 ]
 
 function sortAssets(assets: Asset[], mode: SortMode): Asset[] {
   if (mode === 'rank') return assets
-  const dir = mode === 'up' ? -1 : 1
+  const of = (a: Asset) => (mode === 'day' ? a.change_24h : a.change_7d) ?? null
+  const dir = mode === 'down' ? 1 : -1
   return [...assets].sort((a, b) => {
-    if (a.change_7d == null && b.change_7d == null) return 0
-    if (a.change_7d == null) return 1
-    if (b.change_7d == null) return -1
-    return (a.change_7d - b.change_7d) * dir
+    const x = of(a)
+    const y = of(b)
+    if (x == null && y == null) return 0
+    if (x == null) return 1
+    if (y == null) return -1
+    return (x - y) * dir
   })
 }
 const BOOSTS: { id: Chip | ''; icon: IconName | null; name: string; does: string }[] = [
@@ -148,6 +152,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
   const [extras, setExtras] = useState(!!squad?.chip || squad?.guess != null)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const queryClient = useQueryClient()
+  // From Coingecko: what this player's own wallet already holds, and what is trending now.
+  const held = useHoldings(!!player?.wallet).data
+  const trend = useTrending().data
 
   const list = inPlay[step] as List | undefined
   const orderedAssets = list ? sortAssets(list.assets, sort) : []
@@ -365,7 +372,9 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
           <View style={{ marginBottom: 10, marginTop: 4 }}>
             <Segments label="Sort list" tabs={SORTS} chosen={sort} onChoose={setSort} />
           </View>
-          <Text style={[type.small, { paddingBottom: 8, textAlign: 'right' }]}>Price · last 7 days</Text>
+          <Text style={[type.small, { paddingBottom: 8, textAlign: 'right' }]}>
+            Price · {sort === 'day' ? 'last 24 hours' : 'last 7 days'}
+          </Text>
           <View accessibilityLabel={list.title} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }}>
             {orderedAssets.map((a) => {
               const on = picks[list.slot] === a.key
@@ -394,6 +403,8 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                       </Text>
                       <Text numberOfLines={1} style={type.small}>
                         {a.name}
+                        {held?.has(a.key) ? <Text style={{ color: color.volt }}> · In your wallet</Text> : null}
+                        {trend?.[a.key] ? <Text style={{ color: color.chalk }}> · Trending</Text> : null}
                       </Text>
                     </View>
                     {a.spark ? <Spark values={a.spark} width={44} height={22} /> : null}
@@ -403,7 +414,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                           {usd(a.price)}
                         </Text>
                       ) : null}
-                      <MovePill small value={a.change_7d} />
+                      <MovePill small value={sort === 'day' ? a.change_24h : a.change_7d} />
                     </View>
                     <Pressable
                       accessibilityLabel={`Details for ${a.name}`}
