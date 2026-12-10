@@ -64,6 +64,13 @@ Second pass, signed in as a seeded player on the local `redesign` server, then t
 
 At the owner's request this session built SERVER-NEEDS 6 to 9 on the server (578cfbc) and showed them in the app (6f3c26f): "In your wallet" and "Trending" on Pick rows, a "Today" sort on Pick and a "This week / Today" switch on a week's board, and on the asset sheet Coingecko's last 30 days, market value and rank, the day's trading, 24-hour and 30-day moves, distance from its high and, for a Solana token, its deepest pool's buys and sells. Checked on the virtual device against a local server running this branch; the 24-hour moves used test prices added to the local database. `seeker-app`, with the lead's `redesign` merged in, is now a local `main` (fast-forward of origin/main, not pushed). The release APKs point at production, where none of the new routes exist until a deploy: there the app hides those parts and signs in with the phone-only check.
 
+## 10 Dec, evening: deployed, in dApp Store review, trophies mintable
+
+- `main` is deployed to circe.timidan.xyz (twice today; the second added trophy minting). Database at version 8. Rollback for the last deploy: `~/longball-prev-20261210-0432`, image `longball-web:predeploy-20261210-0432`, database copy `~/backups/circe-predeploy-20261210-0432` on LuxVPS. `main` is not pushed to GitHub.
+- Solana dApp Store: listing published and release v0.1.0 (versionCode 1) In Review since 10 Dec; listing files in `store-listing/`. Release key `~/.config/circe/circe-release.jks`, password in `~/.gradle/gradle.properties`; back both up.
+- New since the APK under review (needs an update release with versionCode 2): the Mint button on trophies in You.
+- Trophy minting checked with one real devnet mint in a throwaway container (asset `2ZeQAU11…rgsD`, owned by its throwaway winner); no production trophy exists yet, so no real player has minted.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
