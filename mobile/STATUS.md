@@ -71,6 +71,10 @@ At the owner's request this session built SERVER-NEEDS 6 to 9 on the server (578
 - New since the APK under review (needs an update release with versionCode 2): the Mint button on trophies in You.
 - Trophy minting checked with one real devnet mint in a throwaway container (asset `2ZeQAU11…rgsD`, owned by its throwaway winner); no production trophy exists yet, so no real player has minted.
 
+## 10 Dec, night: Phantom, for real this time
+
+The owner's Phantom still hung after the 8 Dec change. Cause, found in the code rather than guessed: circe's website never signs in with Phantom over the Mobile Wallet Adapter on phones; it uses Phantom's own deeplinks (`src/lib/phantom.ts`). The 8 Dec note above wrongly said the app now matched the website. The app now has "Use Phantom": connect and signMessage through `phantom.com/ul/v1`, replies on `circe://phantom/<step>` encrypted with NaCl box (`lib/phantom.ts`), signature checked on the phone and by `/api/wallet/signed-in`. Checked end to end on the virtual device against a local server with a script playing Phantom's side of the protocol (same encryption and replies), and the release build reaches production's sign-in route and opens Phantom's link. **Not yet checked with the real Phantom app.** The Mobile Wallet Adapter test still passes 2 of 2. Build `builds/circe-0.1.1-dapp-store.apk`, versionCode 2, also carries the trophy Mint button.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
