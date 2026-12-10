@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "xyz.timidan.circe",
+      "sha256_cert_fingerprints": ["48:94:95:CF:42:DE:9B:76:B1:AF:62:2F:75:92:30:1F:3D:83:5F:13:D3:AF:40:8E:17:65:11:2E:13:D4:DD:15"]
+    }
+  }
+]
