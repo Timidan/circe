@@ -20,19 +20,20 @@ export type WalletStep = {
 
 type SignIn = (payload: SignInPayload) => Promise<SignedIn>
 
-export async function walletSignIn(signIn: SignIn): Promise<WalletStep> {
-  let input: SignInPayload
-  let server = true
+/** The sign-in request: from the server, or written on this phone while the server has no sign-in route. */
+export async function requestSignIn(): Promise<{ input: SignInPayload; server: boolean }> {
   try {
-    input = await api<SignInPayload>('/api/wallet/sign-in', {})
+    return { input: await api<SignInPayload>('/api/wallet/sign-in', {}), server: true }
   } catch (e) {
     if (!(e instanceof ApiError) || e.status !== 404) throw e
     // ponytail: until the server has the routes in SERVER-NEEDS.md (1), the phone writes the request itself and
     // checks the answer itself. That proves the wallet flow; it links nothing. Delete this branch once they exist.
-    server = false
-    input = localInput()
+    return { input: localInput(), server: false }
   }
-  const signed = await signIn(input)
+}
+
+/** Check the wallet's answer here, then hand it to the server, which links or signs in the wallet. */
+export async function finishSignIn(input: SignInPayload, server: boolean, signed: SignedIn): Promise<WalletStep> {
   await check(input, signed)
   if (!server) return { address: signed.address, done: 'checked', nickname: '' }
   const step = await api<Pick<WalletStep, 'done' | 'nickname'>>('/api/wallet/signed-in', {
@@ -43,7 +44,27 @@ export async function walletSignIn(signIn: SignIn): Promise<WalletStep> {
   return { ...step, address: signed.address }
 }
 
-function localInput(): SignInPayload {
+/** Sign in over Mobile Wallet Adapter, in one trip to the wallet. */
+export async function walletSignIn(signIn: SignIn): Promise<WalletStep> {
+  const { input, server } = await requestSignIn()
+  return finishSignIn(input, server, await signIn(input))
+}
+
+/** The Sign In With Solana text for this request and address, line for line as the server checks it. */
+export const signInText = (p: SignInPayload, address: string) =>
+  [
+    `${p.domain} wants you to sign in with your Solana account:`,
+    address,
+    '',
+    p.statement ?? '',
+    '',
+    `URI: ${p.uri}`,
+    `Version: ${p.version ?? '1'}`,
+    `Nonce: ${p.nonce}`,
+    `Issued At: ${p.issuedAt}`,
+  ].join('\n')
+
+export function localInput(): SignInPayload {
   const host = new URL(API).host
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
   return {

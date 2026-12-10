@@ -18,6 +18,8 @@ type WalletContext = {
   /** The address proven by the last sign-in on this phone, until disconnected. */
   address?: string
   signIn: (payload: SignInPayload) => Promise<SignedIn>
+  /** Keep an address proven some other way (Phantom's own links). */
+  remember: (address: string) => Promise<void>
   disconnect: () => Promise<void>
 }
 
@@ -36,6 +38,10 @@ export function WalletProvider({ children }: PropsWithChildren) {
   const value = useMemo<WalletContext>(
     () => ({
       address,
+      async remember(proven) {
+        await AsyncStorage.setItem(KEY, proven)
+        queryClient.setQueryData([KEY], proven)
+      },
       async disconnect() {
         await AsyncStorage.removeItem(KEY)
         queryClient.setQueryData([KEY], null)

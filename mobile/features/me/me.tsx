@@ -1,7 +1,7 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { router } from 'expo-router'
+import { useState } from 'react'
 import { Linking, Pressable, Text, TextInput, View } from 'react-native'
 import { Icon, SolanaMark } from '@/components/icons'
 import { Press } from '@/components/motion'
@@ -14,6 +14,7 @@ import { useMe, useOpenRound } from '@/lib/queries'
 import { useReminders } from '@/lib/reminders'
 import { useGenesisToken, useSkrName } from '@/lib/seeker'
 import { color, type } from '@/lib/theme'
+import { startPhantom } from '@/lib/phantom'
 import { walletSignIn, WalletStep } from '@/lib/wallet'
 
 /** What a finished sign-in did, in the player's words. */
@@ -63,16 +64,11 @@ function Wallet() {
     }
   }
 
-  // Arriving from the top bar's Connect wallet: start the flow once for that tap.
-  const { connect: asked } = useLocalSearchParams<{ connect?: string }>()
-  const answered = useRef<string | undefined>(undefined)
-  const connectRef = useRef(connect)
-  connectRef.current = connect
-  useEffect(() => {
-    if (!asked || answered.current === asked || address) return
-    answered.current = asked
-    void connectRef.current()
-  }, [address, asked])
+  // Phantom's own links: the answer comes back on circe://phantom/<step>, not here.
+  function phantom() {
+    setError(null)
+    void startPhantom().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  }
 
   return (
     <View style={{ backgroundColor: color.pitch, borderRadius: 18, gap: 16, padding: 20 }}>
@@ -112,11 +108,14 @@ function Wallet() {
           ) : null}
           {/* Connected earlier but not signed in on this server: one approval links it, with no need to disconnect first. */}
           {!step && player?.wallet !== account.address ? (
-            <Button
-              disabled={busy}
-              title={busy ? 'Waiting for the wallet' : 'Sign in with this wallet'}
-              onPress={() => void connect()}
-            />
+            <>
+              <Button
+                disabled={busy}
+                title={busy ? 'Waiting for the wallet' : 'Sign in with this wallet'}
+                onPress={() => void connect()}
+              />
+              <Button kind="secondary" disabled={busy} title="Sign in with Phantom" onPress={phantom} />
+            </>
           ) : null}
           <Button
             kind="secondary"
@@ -137,6 +136,8 @@ function Wallet() {
             title={busy ? 'Waiting for the wallet' : 'Connect wallet'}
             onPress={() => void connect()}
           />
+          {/* Phantom does not finish a wallet adapter request from an app, so it gets its own links, as on the website. */}
+          <Button kind="secondary" disabled={busy} title="Use Phantom" onPress={phantom} />
         </>
       )}
       {error ? (
