@@ -23,6 +23,10 @@ export type VisitDelta = {
 }
 
 const MIN_GAP_MS = 15 * 60_000
+/** Opens closer together than this count as one visit. */
+const VISIT_MS = 60 * 60_000
+/** The baseline this visit is compared with, and where the week stood when last seen. */
+type Stored = { base: VisitSnapshot | null; last: VisitSnapshot }
 const KEY = (roundId: number) => `visit:round:${roundId}`
 
 /** Plain-English age for a prior visit: "earlier", "4h ago", "yesterday", "2d ago". */
@@ -86,8 +90,8 @@ export function useVisitDelta(
   ranks: Partial<Record<Slot, number>>,
 ): VisitDelta | null {
   const [delta, setDelta] = useState<VisitDelta | null>(null)
-  // The snapshot as it was when this screen opened. The week refetches every few minutes while you look at it; each
-  // refetch is compared with this, not with the snapshot the previous refetch saved, so "since yesterday" stays put.
+  // What this visit is compared with, fixed when the screen opens: the week refetches every few minutes while you look
+  // at it, and each refetch must not become the new "last visit".
   const base = useRef<{ round: number; snap: VisitSnapshot | null } | null>(null)
   const ranksJson = JSON.stringify(ranks)
 
@@ -98,13 +102,17 @@ export function useVisitDelta(
     const current = { place, ranks: parsedRanks, total }
     void (async () => {
       try {
+        const nowMs = Date.now()
         if (base.current?.round !== roundId) {
           const raw = await AsyncStorage.getItem(KEY(roundId))
-          base.current = { round: roundId, snap: raw ? (JSON.parse(raw) as VisitSnapshot) : null }
+          const saved = raw ? (JSON.parse(raw) as Stored) : null
+          // Opening the week again within the hour is the same visit: keep yesterday's baseline, not a minute ago's.
+          const snap = !saved ? null : nowMs - saved.last.at > VISIT_MS ? saved.last : saved.base
+          base.current = { round: roundId, snap }
         }
-        const nowMs = Date.now()
         if (active) setDelta(computeVisitDelta(base.current.snap, current, nowMs))
-        await AsyncStorage.setItem(KEY(roundId), JSON.stringify({ ...current, at: nowMs }))
+        const next: Stored = { base: base.current.snap, last: { ...current, at: nowMs } }
+        await AsyncStorage.setItem(KEY(roundId), JSON.stringify(next))
       } catch {
         // Storage failure never blocks the week screen.
       }

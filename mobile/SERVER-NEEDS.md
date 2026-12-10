@@ -136,7 +136,7 @@ Lets Pick subtly label coins the player already holds on Solana ("In your wallet
 
 ### `change_24h` on `GET /api/round` and `GET /api/rounds/{id}`
 
-- On `GET /api/round` (`lists[].assets[]`): add `change_24h: number | null` (percentage, e.g. `-4.12`), `volume_24h: number | null`, and `market_cap: number | null`. Already present in Coingecko's `GET /coins/markets` and `GET /rwas/markets` responses in `src/lib/slots.ts`, and refreshed at zero extra quota via `GET /simple/price?include_24hr_change=true` in `prices()`.
+- On `GET /api/round` (`lists[].assets[]`): add `change_24h: number | null` (percentage, e.g. `-4.12`), `volume_24h: number | null`, and `market_cap: number | null`. Coingecko's `GET /coins/markets` and `GET /rwas/markets`, which `src/lib/slots.ts` already calls, return these fields. `prices()` calls `GET /simple/price` without `include_24hr_change` today; adding `&include_24hr_change=true` to that same call returns the 24-hour change for coins with no extra request.
 - On `GET /api/rounds/{id}` (`assets[]`): add `change_24h: number | null` (fractional move over the last 24 hours, computed from `price_points` at `now - 86400` vs `price_now`, or null in the first 24 hours of a week).
 
 ```json

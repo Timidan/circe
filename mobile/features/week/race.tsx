@@ -13,7 +13,7 @@ import { color, type } from '@/lib/theme'
 const H = 190
 /** Room kept on the right for a name at the end of each line. */
 const NAMES = 110
-/** Names are written at the end of this many lines at most: the leader, you and whoever is next. */
+/** For a visitor, names are written at the end of this many lines at most, from the top. */
 const NAMED = 4
 
 export function Race({ round, race }: { round: RoundView; race: RaceData }) {
@@ -43,10 +43,16 @@ export function Race({ round, race }: { round: RoundView; race: RaceData }) {
   const pad = (hi - lo || 1) * 0.14
   const yOf = (v: number) => H - ((v - lo + pad) / (hi - lo + 2 * pad)) * H
   const start = lines[0].pts[0][1]
-  const named = [...new Set([lines[0], ...lines.filter((l) => l.me), ...lines])].slice(
-    0,
-    lines.length <= NAMED + 1 ? lines.length : NAMED,
-  )
+  // Your line is named with the leader and whoever is just ahead of you, the one you are chasing. Naming the top few
+  // instead pushed their labels down beside your line when they finished close together.
+  const meIdx = lines.findIndex((l) => l.me)
+  const named = [
+    ...new Set(
+      meIdx < 0
+        ? lines.slice(0, lines.length <= NAMED + 1 ? lines.length : NAMED)
+        : [lines[0], lines[Math.max(0, meIdx - 1)], lines[meIdx]],
+    ),
+  ]
   // Labels sit at their line's end. Ones that would overlap are moved apart top to bottom, then clamped from the bottom up.
   const labels = named
     .map((l) => ({ l, y: Math.max(9, Math.min(H - 10, yOf(l.total!))) }))
