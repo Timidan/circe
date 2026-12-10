@@ -56,7 +56,9 @@ The owner asked for a UI audit and fixes, and for deeper Coingecko use with a re
 
 Then checked on the virtual device and fixed (3b7e318, dafbfb5, 4c15b9f): the "since your last visit" line was overwritten by the 5-minute refetch; moves were filled red and green blocks, now coloured figures; a week's five Solana steps sat above its standings; Home's intro was clipped and its link repeated the heading; the asset price was spaced-out mono; text inputs drew Android's dark bar. The wallet test passes 2 of 2 against the lead's new sign-in routes (`redesign` branch, served locally on a copy of this worktree's database).
 
-**Not checked:** the logged-in states of the new pieces (your pick highlighted on the board, the "since your last visit" line, check-in notifications firing); Phantom on a real phone.
+Second pass, signed in as a seeded player on the local `redesign` server, then the final release build on production: your pick highlighted on the board, a rival's five opened, the race drawn from the new route, a head-to-head league, the boost and tie-break step, both reminder kinds scheduled in Android's alarm list, a 360 dp screen, and Android's "remove animations" setting (lines and names still drawn). That pass also fixed the race naming the wrong players and the "since your last visit" baseline being lost on a reopen (19f8953). Screenshots are `evidence/10dec-*.png`; the `-local` ones are the local server's seeded players, not production.
+
+**Not checked:** a survivor league screen (the seeded player has none); the "since your last visit" line on screen, which needs a second visit after prices move; a reminder actually firing; Phantom on a real phone.
 
 ## Motion
 
