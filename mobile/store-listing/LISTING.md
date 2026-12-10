@@ -29,6 +29,26 @@ Everything the Publisher Portal (publish.solanamobile.com) asks for, ready to pa
 - **Privacy policy:** https://circe.timidan.xyz/privacy (live after the next deploy)
 - **Support and contact email:** the owner's own address (entered in the portal, kept off the website).
 
+## Resubmission after the 10 Dec rejection
+
+The reviewer stopped after picking five: the captain step had no button until a coin was tapped, and the app never used the listing's words "public table". Version 0.1.2 (versionCode 3) fixes both. Create a new submission with:
+
+- **APK:** `mobile/builds/circe-0.1.2-dapp-store.apk`
+- **What's new:** `Clearer first week: the captain step always shows its next step, and saving your five now says you've joined the week's public table.`
+- **Description:** the one above, with this added after "...survivor leagues with friends.":
+
+  > To play: tap Pick your five to join, pick one from each list, tap one of your five to make it captain, then tap Join week. You're on the public table, and scoring starts when picks close.
+
+- **Notes for the reviewer** (in the submission's notes field, if it has one, or in a reply to the rejection email):
+
+  > Thank you for the review. The steps to join the public table are now shown in the app:
+  > 1. On Home, tap "Pick your five to join".
+  > 2. Pick one asset from each of the five lists. Each tap moves to the next list.
+  > 3. On the Captain step, tap one of your five. The button reads "Tap a coin to choose your captain" until you do. Then tap "Next: review".
+  > 4. Type a nickname (no account or wallet needed) and tap "Join week N".
+  > 5. Home now says "You're in, on the public table". The Leagues tab also has a Public table row.
+  > Scoring for a week starts when its picks close, so a new entry has no points yet. The week being played is shown under "Week N Live" on Home, with its full table one tap away. Wallet sign-in is optional and sends no transaction.
+
 ## Owner-only steps
 
 1. Sign up at publish.solanamobile.com, create the publisher profile, and complete KYC. No app can be added until KYC is approved.
