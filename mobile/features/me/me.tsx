@@ -333,7 +333,15 @@ function Transfer({ signedIn }: { signedIn: boolean }) {
           placeholderTextColor="rgba(155,155,155,0.6)"
           style={[
             type.mono(16),
-            { borderColor: color.edge, borderRadius: 12, borderWidth: 1, flex: 1, height: 48, paddingHorizontal: 12 },
+            {
+              backgroundColor: 'transparent',
+              borderColor: color.edge,
+              borderRadius: 12,
+              borderWidth: 1,
+              flex: 1,
+              height: 48,
+              paddingHorizontal: 12,
+            },
           ]}
           value={typed}
         />

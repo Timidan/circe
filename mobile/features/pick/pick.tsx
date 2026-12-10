@@ -559,6 +559,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                 style={[
                   type.body,
                   {
+                    backgroundColor: 'transparent',
                     borderColor: color.edge,
                     borderRadius: 12,
                     borderWidth: 1,
@@ -659,6 +660,7 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                         style={[
                           type.mono(16),
                           {
+                            backgroundColor: 'transparent',
                             borderColor: color.edge,
                             borderRadius: 12,
                             borderWidth: 1,

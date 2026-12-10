@@ -23,7 +23,14 @@ const FORMAT_DOES: Record<LeagueRules['format'], string> = {
 
 export const field = [
   type.body,
-  { borderColor: color.edge, borderRadius: 12, borderWidth: 1, height: 48, paddingHorizontal: 12 },
+  {
+    backgroundColor: 'transparent',
+    borderColor: color.edge,
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 48,
+    paddingHorizontal: 12,
+  },
 ]
 
 /** One of your leagues: its name, its format, and where you stand in it once the table has loaded. */
@@ -179,6 +186,7 @@ export function LeaguesScreen() {
               style={[
                 type.mono(16),
                 {
+                  backgroundColor: 'transparent',
                   borderColor: color.edge,
                   borderRadius: 12,
                   borderWidth: 1,

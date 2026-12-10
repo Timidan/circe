@@ -31,7 +31,7 @@ centre() {
     const [file, q, exact] = process.argv.slice(1)
     const nodes = JSON.parse(require("fs").readFileSync(file, "utf8")).filter((w) => w.type === "APPLICATION").flatMap((w) => w.content || [])
     const is = (v) => v != null && (exact ? v === q : v.includes(q))
-    const hit = nodes.find((n) => is(n.text) || is(n["content-desc"]) || (n["resource-id"] || "").endsWith("/" + q))
+    const hit = nodes.find((n) => n.center && (is(n.text) || is(n["content-desc"]) || (n["resource-id"] || "").endsWith("/" + q)))
     if (!hit) process.exit(1)
     console.log(hit.center.replace(/[\[\]]/g, "").replace(",", " "))' "$SNAP" "$1" "${2:-}"
 }
