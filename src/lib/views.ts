@@ -2,7 +2,7 @@ import { ROUNDS_PER_SEASON, firstRoundOf, seasonOf } from "./config.ts";
 import { leagueFixtures, leagueTable, leaguesOf, members, type League } from "./leagues.ts";
 import { ordinal } from "./time.ts";
 import { db } from "./db.ts";
-import { benchmark, getRound, race, roundAssets, squadById, standing, table, tieBreakActual, type Round, type Squad } from "./rounds.ts";
+import { benchmark, dayMoves, getRound, race, roundAssets, squadById, standing, table, tieBreakActual, type Round, type Squad } from "./rounds.ts";
 import { SLOTS, change, slotPoints, squadScore, type Rules } from "./scoring.ts";
 import { SLOT_INFO } from "./slots.ts";
 import { rpcUrl } from "./seal.ts";
@@ -61,6 +61,7 @@ export async function roundDetail(round: Round, viewerId?: string) {
   const points = standing(round);
   const entered = round.seal_count ?? list.length;
   const bench = benchmark(round);
+  const day = round.status === "live" ? dayMoves(round.id) : {};
   return {
     round: roundView(round),
     table: list.map((s, i) => {
@@ -83,6 +84,8 @@ export async function roundDetail(round: Round, viewerId?: string) {
           price_start: a.price_lock, price: round.status === "final" ? a.price_final : (a.price_now ?? a.price_lock),
           change: round.status === "final" ? a.change : change(a.price_lock, a.price_now ?? a.price_lock),
           points: points?.[a.slot]?.[a.key] ?? null, share: entered ? a.picked / entered : 0,
+          // What moved today, for a player checking in mid-week. Live weeks only.
+          change_24h: day[a.key] != null ? day[a.key] * 100 : null, // percent
         }))
       : [],
     winners: round.status === "final"

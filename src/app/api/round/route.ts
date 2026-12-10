@@ -2,7 +2,7 @@ import { seasonOf } from "@/lib/config";
 import { ATTRIBUTION } from "@/lib/coingecko";
 import { now } from "@/lib/db";
 import { route } from "@/lib/http";
-import { chipsLeft, ensureRound, openRoundId, roundAssets, squadOf, streak } from "@/lib/rounds";
+import { chipsLeft, dayMoves, ensureRound, openRoundId, roundAssets, squadOf, streak } from "@/lib/rounds";
 import { SLOTS } from "@/lib/scoring";
 import { currentPlayer } from "@/lib/session";
 import { SLOT_INFO, ruleOf } from "@/lib/slots";
@@ -14,6 +14,7 @@ export const GET = route(async () => {
   const round = ensureRound(openRoundId());
   const assets = roundAssets(round.id);
   const squad = player ? squadOf(round.id, player.id) : undefined;
+  const day = dayMoves(round.id);
   return Response.json({
     now: now(),
     round: { ...roundView(round), season: seasonOf(round.id), lists_ready: assets.length > 0 },
@@ -21,6 +22,7 @@ export const GET = route(async () => {
       slot, title: SLOT_INFO[slot].title, rule: ruleOf(slot, assets),
       assets: assets.filter((a) => a.slot === slot).map((a) => ({
         key: a.key, name: a.name, symbol: a.symbol, image: a.image, note: a.note, price: a.price_now ?? a.price_listed, change_7d: a.change_7d,
+        change_24h: day[a.key] != null ? day[a.key] * 100 : null, // percent, as change_7d
         // Coingecko's 7-day sparkline, thinned: enough to draw a row's small chart without a call per row.
         spark: a.spark ? thin(JSON.parse(a.spark) as number[], 42) : null,
       })),

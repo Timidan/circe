@@ -108,6 +108,24 @@ export function pricePaths(roundId: number, from: number): Map<string, number[]>
   return out;
 }
 
+/**
+ * Each asset's move over the last 24 hours, from its quarter-hour prices: the first point a day ago against the latest
+ * price. An asset with no point within an hour of a day ago has no move yet.
+ */
+export function dayMoves(roundId: number, t = now()): Record<string, number> {
+  const from = t - 86_400;
+  // SQLite takes `price` from the row that holds MIN(t).
+  const rows = db()
+    .prepare("SELECT p.key, p.price, MIN(p.t) AS at, a.price_now FROM price_points p JOIN round_assets a ON a.round_id = p.round_id AND a.key = p.key WHERE p.round_id = ? AND p.t >= ? GROUP BY p.key")
+    .all(roundId, from - POINT_SECONDS) as { key: string; price: number; at: number; price_now: number | null }[];
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    const moved = r.at <= from + 3600 ? change(r.price, r.price_now) : null;
+    if (moved != null) out[r.key] = moved;
+  }
+  return out;
+}
+
 /** Some assets' prices at each quarter hour from `from` on, with the time: for charts drawn against the clock. */
 export function priceSeries(roundId: number, from: number, keys: string[]): { t: number; price: Record<string, number> }[] {
   if (!keys.length) return [];
