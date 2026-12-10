@@ -60,6 +60,10 @@ Second pass, signed in as a seeded player on the local `redesign` server, then t
 
 **Not checked:** a survivor league screen (the seeded player has none); the "since your last visit" line on screen, which needs a second visit after prices move; a reminder actually firing; Phantom on a real phone.
 
+## 10 Dec, later: four Coingecko routes and main
+
+At the owner's request this session built SERVER-NEEDS 6 to 9 on the server (578cfbc) and showed them in the app (6f3c26f): "In your wallet" and "Trending" on Pick rows, a "Today" sort on Pick and a "This week / Today" switch on a week's board, and on the asset sheet Coingecko's last 30 days, market value and rank, the day's trading, 24-hour and 30-day moves, distance from its high and, for a Solana token, its deepest pool's buys and sells. Checked on the virtual device against a local server running this branch; the 24-hour moves used test prices added to the local database. `seeker-app`, with the lead's `redesign` merged in, is now a local `main` (fast-forward of origin/main, not pushed). The release APKs point at production, where none of the new routes exist until a deploy: there the app hides those parts and signs in with the phone-only check.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).
