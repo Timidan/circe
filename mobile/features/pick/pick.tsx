@@ -278,7 +278,8 @@ function Picker({ week, squad, player }: { week: OpenRound; squad: OwnSquad | nu
                   }
                   accessibilityRole="tab"
                   accessibilityState={{ selected: step === i }}
-                  onPress={() => go(i)}
+                  // On the captain step a coin here makes it captain, as the button under it asks.
+                  onPress={() => (step === ROLES && a ? makeCaptain(l.slot) : go(i))}
                   style={{
                     alignItems: 'center',
                     backgroundColor: step === i ? 'rgba(255,255,255,0.16)' : 'transparent',

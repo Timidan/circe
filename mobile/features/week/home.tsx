@@ -43,7 +43,7 @@ function ThisRound({ week }: { week: OpenRound }) {
     ? [
         ...(squad.carried ? ['Kept from last week'] : []),
         ...(squad.chip === 'shield' ? ['Safety net on'] : []),
-        'Everyone sees them when picks close',
+        'Scoring starts when picks close',
       ].join(' · ')
     : ''
   return (
@@ -104,7 +104,7 @@ function ThisRound({ week }: { week: OpenRound }) {
             })}
           </View>
           <Text style={[type.sans(14, '400', color.soft), { lineHeight: 20 }]}>
-            <Text style={{ color: color.chalk }}>You&apos;re in, on the public table.</Text> {statusNotes}
+            <Text style={{ color: color.chalk }}>You&apos;re in, on the public table.</Text> {statusNotes}.
           </Text>
           <Button kind="secondary" title="Change your five" onPress={() => router.navigate('/pick')} />
         </>

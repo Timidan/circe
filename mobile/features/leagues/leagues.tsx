@@ -74,7 +74,7 @@ function LeagueLine({ league }: { league: LeagueRef }) {
   )
 }
 
-/** The table everyone plays on: a saved five joins it. In, it opens the week being played; not in, it opens Pick. */
+/** The table everyone plays on: a saved five joins it. In, it opens Home with your five; not in, it opens Pick. */
 function PublicTable() {
   const week = useOpenRound().data
   if (!week) return null
@@ -83,7 +83,7 @@ function PublicTable() {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.navigate(inIt ? (id > 1 ? `/week/${id - 1}` : '/') : '/pick')}
+      onPress={() => router.navigate(inIt ? '/' : '/pick')}
       style={({ pressed }) => ({
         alignItems: 'center',
         backgroundColor: pressed ? color.pitch : 'transparent',
