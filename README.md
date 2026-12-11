@@ -57,7 +57,7 @@ server, which is the only thing that calls Coingecko.
 | --- | --- |
 | `/coins/markets` | Builds the blue-chip list (the 15 largest coins, without stablecoins and wrapped or staked copies), with each coin's 7-day change and sparkline. |
 | `/onchain/pools/megafilter` (network `solana`) | Builds both Solana lists from DEX pools. "Solana token": the busiest pools older than 90 days with at least $250,000 of liquidity. "New on Solana": pools 7 to 90 days old with at least $100,000 of liquidity and $50,000 traded in a day, on tokens Coingecko lists. |
-| `/onchain/networks/solana/tokens/{address}/info` | Screens every new token before it can be picked: at least 1,000 holders, the top 10 holding 35% or less, and no live mint or freeze authority. |
+| `/onchain/networks/solana/tokens/{address}/info` | Screens every new token before it can be picked: at least 1,000 holders, the top 10 holding 35% or less, not flagged as a honeypot, and, where Coingecko has checked, nobody able to mint more or freeze wallets. |
 | `/rwas/markets` | Builds the stock list (the 15 largest tokenized stocks with at least $500,000 traded in a day, leaving out pre-IPO tokens) and the gold-or-fund list (tokenized commodities and unleveraged funds), and prices them. |
 | `/simple/price` | Prices every coin every five minutes while a week is open or in play, and fixes the starting price at the deadline and the final price when the week ends. |
 | `/coins/{id}`, `/coins/{id}/market_chart`, `/onchain/networks/solana/tokens/{address}/pools` | An asset's sheet in the app: market value, 24-hour and 30-day moves, a 30-day chart, and a Solana token's top pool. |
