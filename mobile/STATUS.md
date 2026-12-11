@@ -87,7 +87,7 @@ v0.1.2 (versionCode 3) passed review and shows **Live** in the Publisher Portal 
 
 A fresh install of 0.1.2 (arm64 + x86_64 build, release key) on the Android 16 virtual device, against production, as a visitor: Connect wallet opened the Fake Wallet, the approval came back, and circe showed "Connected, not signed in" with "No connection. Check the network and try again." Twice. Cause, read from `dumpsys netpolicy`: Android blocks a background app's network (`blocked=APP_BACKGROUND`, lifted only in the foreground); while the wallet is on screen circe is `procState=LAST` with that block in effect, and circe sent the signature to `/api/wallet/signed-in` the moment the wallet answered. Earlier wallet tests passed only because they ran against a local server through `adb reverse`, and loopback is not blocked. Fix: `finishSignIn` (both Connect wallet and Use Phantom go through it) waits for `AppState` to be active before calling the server. 0.1.3 (versionCode 4), same test with 15 s on the wallet screen: "Connected. It becomes your wallet when you save your first five". No player was created (a held wallet lives in server memory and a cookie only). Screenshots in `evidence/11dec-*`. The live store 0.1.2 still has the bug until 0.1.3 passes review (`store-listing/LISTING.md`).
 
-The Fake Wallet still shows "Status: Verification failed" with 0.1.3, although production serves `/.well-known/assetlinks.json` (200, `application/json`) with the release fingerprint the APK is signed with, and the wallet can see circe's package. Its log says only "Package verification failed for callingPackage=xyz.timidan.circe". Cause not found; sign-in works regardless.
+The Fake Wallet showed "Status: Verification failed" with 0.1.3 too. Cause, read in Solana Mobile's verifier (`digital-asset-links-android`, `URISourceVerifier.java`): it requires the Content-Type of `/.well-known/assetlinks.json` to be exactly `application/json`, and Next served `application/json; charset=UTF-8`, so it threw before comparing the fingerprint. Fixed in `next.config.ts` (0b60c11) and deployed 11 Dec 23:36 UTC (rollback `~/longball-prev-20261211-2336`, image `longball-web:predeploy-20261211-2336`). The Fake Wallet now shows "Status: Verification successful" and logs "App-scoped authorization succeeded for 'xyz.timidan.circe'".
 
 Judge APK: `builds/circe-0.1.3-release.apk`, arm64-v8a and x86_64, 35 MB, SHA-256 `089208c6270ab635e46d1380f5b6706572357eb32b23a0fd807f3001b42a332c`.
 
@@ -131,7 +131,7 @@ Against Lasseter's principles, as the owner's rule asks:
 - **Linking a wallet to a player.** The server has no sign-in route yet, so the app checks the signature on the phone and says "Signature checked on this phone". It links nothing until the lead adds the routes; then the fallback in `lib/wallet.ts` goes.
 - **Saving a squad from the app on production.** Only done against the local server, to keep test players out of production.
 - **A reminder actually ringing.** Only its scheduling was checked. Android may deliver it up to an hour late (no exact-alarm permission).
-- **The wallet reports circe as unverified.** The fake wallet shows "Status: Verification failed" because the site has no `/.well-known/assetlinks.json` naming the app (`SERVER-NEEDS.md`, 5). A real wallet may warn in the same place.
+- **The wallet reports circe as verified** since 11 Dec 23:36 UTC (see "11 Dec, late" above for why it failed before).
 
 ## Not started
 
