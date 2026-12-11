@@ -4,7 +4,7 @@ A free weekly market game for Android, live on the Solana dApp Store. Pick one a
 from Coingecko data, name a captain, and play your friends on points.
 
 - **Android app:** on the Solana dApp Store, or install the APK from the
-  [v0.1.2 release](https://github.com/Timidan/circe/releases/tag/v0.1.2) (arm64 and x86_64, so it runs on a phone or
+  [v0.1.3 release](https://github.com/Timidan/circe/releases/tag/v0.1.3) (arm64 and x86_64, so it runs on a phone or
   an emulator).
 - **Web:** https://circe.timidan.xyz, the same game on the same server.
 
@@ -25,7 +25,7 @@ seal.
 1. On an Android phone or emulator, install Solana Mobile's
    [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases), or use a Seeker or any wallet that
    supports Mobile Wallet Adapter.
-2. Install the circe APK from the [v0.1.2 release](https://github.com/Timidan/circe/releases/tag/v0.1.2) and open it.
+2. Install the circe APK from the [v0.1.3 release](https://github.com/Timidan/circe/releases/tag/v0.1.3) and open it.
 3. **Connect the wallet:** You, then **Connect wallet**. The wallet asks you to sign in once; signing sends no
    transaction and costs nothing. Connected before you have played, the wallet becomes yours when you join the week.
 4. **Play:** Pick, choose one asset from each list, tap one to make it your captain, enter a nickname and tap
@@ -90,8 +90,9 @@ out by circe, and the app says so beside the credit.
   address, read from mainnet with Solana Mobile's own packages.
 - **Reminders.** The phone reminds you a day and two hours before picks close (unless your five are in), and checks in
   halfway through a live week and six hours before it ends. Both are opt-in, on the You screen.
-- **Solana dApp Store.** circe 0.1.2 is published there. 0.1.0 was turned back by review because joining the week's
-  public table after the fifth pick was unclear; 0.1.2 fixed that and passed.
+- **Solana dApp Store.** circe is published there. 0.1.0 was turned back by review because joining the week's public
+  table after the fifth pick was unclear; 0.1.2 fixed that and passed. The APK linked above is 0.1.3, which also
+  fixes wallet sign-in on Android 15 and later (the app now sends the signature only once it is back in front).
 
 ## How Solana is used beyond the phone
 
