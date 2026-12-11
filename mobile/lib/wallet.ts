@@ -1,8 +1,24 @@
 import { SignInPayload } from '@solana-mobile/mobile-wallet-adapter-protocol'
 import { Address, getPublicKeyFromAddress, SignatureBytes, verifySignature } from '@solana/kit'
+import { AppState } from 'react-native'
 import { fromByteArray } from 'react-native-quick-base64'
 import { SignedIn } from '@/components/wallet-provider'
 import { API, api, ApiError } from '@/lib/api'
+
+/**
+ * Resolves once circe is in front again. Android 15 and later cut a background app off the network, and the wallet
+ * answers while it is still on screen, so a call to the server made at that moment fails with "No connection".
+ */
+function untilActive(): Promise<void> {
+  if (AppState.currentState === 'active') return Promise.resolve()
+  return new Promise((resolve) => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return
+      sub.remove()
+      resolve()
+    })
+  })
+}
 
 // Sign in with Solana, in one trip to the wallet: it connects and signs the message in a single approval. No
 // transaction is sent and nothing is paid. The server issues the nonce and checks the answer (src/lib/wallet.ts there).
@@ -36,6 +52,7 @@ export async function requestSignIn(): Promise<{ input: SignInPayload; server: b
 export async function finishSignIn(input: SignInPayload, server: boolean, signed: SignedIn): Promise<WalletStep> {
   await check(input, signed)
   if (!server) return { address: signed.address, done: 'checked', nickname: '' }
+  await untilActive()
   const step = await api<Pick<WalletStep, 'done' | 'nickname'>>('/api/wallet/signed-in', {
     address: signed.address,
     signature: fromByteArray(signed.signature),

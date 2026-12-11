@@ -83,6 +83,14 @@ v0.1.0 was rejected: "After selecting 5 coins, the process for joining a 'Public
 
 v0.1.2 (versionCode 3) passed review and shows **Live** in the Publisher Portal (Releases); v0.1.0 is Deprecated with the FUN-002 note. A listing-only update (the "To play: …" line in the description, same APK) is started in the portal but shows **Action Needed**: the owner still has to press Continue to mint on Store Listing and approve the wallet, and it goes through review again. Phantom sign-in with the real Phantom app is still unchecked. Store screenshots still show the old labels on the pick and captain screens.
 
+## 11 Dec, late: wallet sign-in broken against production on Android 15+, fixed in 0.1.3
+
+A fresh install of 0.1.2 (arm64 + x86_64 build, release key) on the Android 16 virtual device, against production, as a visitor: Connect wallet opened the Fake Wallet, the approval came back, and circe showed "Connected, not signed in" with "No connection. Check the network and try again." Twice. Cause, read from `dumpsys netpolicy`: Android blocks a background app's network (`blocked=APP_BACKGROUND`, lifted only in the foreground); while the wallet is on screen circe is `procState=LAST` with that block in effect, and circe sent the signature to `/api/wallet/signed-in` the moment the wallet answered. Earlier wallet tests passed only because they ran against a local server through `adb reverse`, and loopback is not blocked. Fix: `finishSignIn` (both Connect wallet and Use Phantom go through it) waits for `AppState` to be active before calling the server. 0.1.3 (versionCode 4), same test with 15 s on the wallet screen: "Connected. It becomes your wallet when you save your first five". No player was created (a held wallet lives in server memory and a cookie only). Screenshots in `evidence/11dec-*`. The live store 0.1.2 still has the bug until 0.1.3 passes review (`store-listing/LISTING.md`).
+
+The Fake Wallet still shows "Status: Verification failed" with 0.1.3, although production serves `/.well-known/assetlinks.json` (200, `application/json`) with the release fingerprint the APK is signed with, and the wallet can see circe's package. Its log says only "Package verification failed for callingPackage=xyz.timidan.circe". Cause not found; sign-in works regardless.
+
+Judge APK: `builds/circe-0.1.3-release.apk`, arm64-v8a and x86_64, 35 MB, SHA-256 `089208c6270ab635e46d1380f5b6706572357eb32b23a0fd807f3001b42a332c`.
+
 ## Motion
 
 Added 7 Dec after the owner asked for the kind of animation good React Native apps have. The app was already React Native with Reanimated 4 installed; it simply was not using it. Everything below runs on the UI thread, and Android's "remove animations" setting skips it. Seen frame by frame in recordings of the release build (`evidence/motion-release-build.mp4`).

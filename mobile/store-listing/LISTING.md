@@ -44,12 +44,20 @@ The reviewer stopped after picking five: the captain step had no button until a 
 - **Notes for the reviewer** (in the submission's notes field, if it has one, or in a reply to the rejection email):
 
   > Thank you for the review. The steps to join the public table are now shown in the app:
+  >
   > 1. On Home, tap "Pick your five to join".
   > 2. Pick one asset from each of the five lists. Each tap moves to the next list.
   > 3. On the Captain step, tap one of your five. The button reads "Tap a coin to choose your captain" until you do. Then tap "Next: review".
   > 4. Type a nickname (no account or wallet needed) and tap "Join week N".
   > 5. Home now says "You're in, on the public table". The Leagues tab also has a Public table row.
-  > Scoring for a week starts when its picks close, so a new entry has no points yet. The week being played is shown under "Week N Live" on Home, with its full table one tap away. Wallet sign-in is optional and sends no transaction.
+  >    Scoring for a week starts when its picks close, so a new entry has no points yet. The week being played is shown under "Week N Live" on Home, with its full table one tap away. Wallet sign-in is optional and sends no transaction.
+
+## Update 0.1.3 (versionCode 4)
+
+0.1.2 cannot finish a wallet sign-in on Android 15 and later: the wallet approves, then circe shows "No connection. Check the network and try again." Android cuts a background app off the network, and circe sent the signature to its server while the wallet was still on screen. 0.1.3 waits until circe is back in front. Releases > New Version:
+
+- **APK:** `mobile/builds/circe-0.1.3-release.apk` (arm64-v8a and x86_64, release key)
+- **What's new:** `Fixes wallet sign-in on newer Android phones, where approving in the wallet ended with "No connection".`
 
 ## Owner-only steps
 
