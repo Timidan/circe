@@ -3,9 +3,11 @@
 A free weekly market game for Android, live on the Solana dApp Store. Pick one asset from each of five lists built
 from Coingecko data, name a captain, and play your friends on points.
 
-- **Android app:** on the Solana dApp Store, or install the APK from the
+- **Android app:** install the APK from the
   [v0.1.3 release](https://github.com/Timidan/circe/releases/tag/v0.1.3) (arm64 and x86_64, so it runs on a phone or
-  an emulator).
+  an emulator). circe is also on the Solana dApp Store, but the store still serves 0.1.2 until 0.1.3 clears review,
+  and 0.1.2 cannot finish a wallet sign-in on Android 15 and later. Use the release APK.
+- **Demo video (68 s):** https://youtu.be/26fLDzgIfu0
 - **Web:** https://circe.timidan.xyz, the same game on the same server.
 
 Built for Long Tail, the Coingecko API hackathon on Solana, Seeker Mobile Apps track. Everything here was built from
